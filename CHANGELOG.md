@@ -12,6 +12,8 @@ start with `## [X.Y.Z] - YYYY-MM-DD` on its own line for the parser to find it.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-11-29
+
 New Features and improvements:
 - The Scramble for Africa and Conquest of the New World Deluxe scenarios are playable.
 - The mod speaks Czech with the Czech fan translation.
