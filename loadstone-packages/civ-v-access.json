@@ -219,6 +219,9 @@
       "as": "${gameDir}/Assets/DLC/DLC_CivVAccess.backup/cinematics/Civ5XP2_Opening_Movie_ru_RU.wma"
     }
   ],
+  "cleanupLegacy": [
+    "${game.civVAccessLocal}/Installer"
+  ],
   "install": [
     {
       "step": "expect",
@@ -273,6 +276,66 @@
             "ru": "Civ V Access требует дополнение Brave New World. Установите его или проверьте целостность файлов игры в Steam, затем повторите попытку.",
             "zh-Hant": "Civ V Access 需要 Brave New World 資料片。請安裝資料片，或在 Steam 驗證遊戲檔案，然後再試一次。"
           }
+        },
+        {
+          "not": {
+            "fileContains": {
+              "file": "${gameDir}/Assets/DLC/DLC_CivVAccess.backup/CvGameCore_Expansion2.vanilla.dll",
+              "text": "CivVAccess"
+            }
+          },
+          "message": {
+            "en": "The game's CvGameCore_Expansion2.dll is still the Civ V Access engine from an earlier install, and no copy of the original was kept. Verify the game files in Steam, then install again.",
+            "de": "Die Datei CvGameCore_Expansion2.dll des Spiels ist noch die Civ V Access-Engine aus einer früheren Installation, und vom Original wurde keine Kopie aufbewahrt. Überprüfen Sie die Spieldateien in Steam und installieren Sie dann erneut.",
+            "es": "El archivo CvGameCore_Expansion2.dll del juego sigue siendo el motor de Civ V Access de una instalación anterior, y no se guardó ninguna copia del original. Verifica los archivos del juego en Steam y vuelve a instalar.",
+            "fr": "Le fichier CvGameCore_Expansion2.dll du jeu est encore le moteur de Civ V Access d'une installation précédente, et aucune copie de l'original n'a été conservée. Vérifiez les fichiers du jeu dans Steam, puis relancez l'installation.",
+            "it": "Il file CvGameCore_Expansion2.dll del gioco è ancora il motore di Civ V Access di un'installazione precedente, e non è stata conservata alcuna copia dell'originale. Verifica i file di gioco su Steam, poi ripeti l'installazione.",
+            "ja": "ゲームの CvGameCore_Expansion2.dll が以前のインストールによる Civ V Access のエンジンのままで、元のファイルのコピーが残っていません。Steam でゲームファイルの整合性を確認してから、もう一度インストールしてください。",
+            "ko": "게임의 CvGameCore_Expansion2.dll이 이전 설치에서 남은 Civ V Access 엔진이며, 원본 파일의 사본이 보관되지 않았습니다. Steam에서 게임 파일 무결성을 확인한 후 다시 설치해 주십시오.",
+            "pl": "Plik CvGameCore_Expansion2.dll gry to nadal silnik Civ V Access z wcześniejszej instalacji, a kopia oryginału nie została zachowana. Zweryfikuj pliki gry w Steam, a następnie zainstaluj ponownie.",
+            "ru": "Файл CvGameCore_Expansion2.dll игры по-прежнему является движком Civ V Access от предыдущей установки, а копия оригинала не сохранилась. Проверьте целостность файлов игры в Steam и повторите установку.",
+            "zh-Hant": "遊戲的 CvGameCore_Expansion2.dll 仍是先前安裝留下的 Civ V Access 引擎，且未保留原始檔案的副本。請在 Steam 驗證遊戲檔案，然後再次安裝。"
+          }
+        },
+        {
+          "not": {
+            "fileContains": {
+              "file": "${gameDir}/lua51_original.dll",
+              "text": "lua51_original.dll"
+            }
+          },
+          "message": {
+            "en": "The game's lua51_Win32.dll is still the Civ V Access speech proxy from an earlier install, and no copy of the original was kept. Verify the game files in Steam, then install again.",
+            "de": "Die Datei lua51_Win32.dll des Spiels ist noch der Civ V Access-Sprachausgabe-Proxy aus einer früheren Installation, und vom Original wurde keine Kopie aufbewahrt. Überprüfen Sie die Spieldateien in Steam und installieren Sie dann erneut.",
+            "es": "El archivo lua51_Win32.dll del juego sigue siendo el proxy de voz de Civ V Access de una instalación anterior, y no se guardó ninguna copia del original. Verifica los archivos del juego en Steam y vuelve a instalar.",
+            "fr": "Le fichier lua51_Win32.dll du jeu est encore le proxy vocal de Civ V Access d'une installation précédente, et aucune copie de l'original n'a été conservée. Vérifiez les fichiers du jeu dans Steam, puis relancez l'installation.",
+            "it": "Il file lua51_Win32.dll del gioco è ancora il proxy vocale di Civ V Access di un'installazione precedente, e non è stata conservata alcuna copia dell'originale. Verifica i file di gioco su Steam, poi ripeti l'installazione.",
+            "ja": "ゲームの lua51_Win32.dll が以前のインストールによる Civ V Access の音声プロキシのままで、元のファイルのコピーが残っていません。Steam でゲームファイルの整合性を確認してから、もう一度インストールしてください。",
+            "ko": "게임의 lua51_Win32.dll이 이전 설치에서 남은 Civ V Access 음성 프록시이며, 원본 파일의 사본이 보관되지 않았습니다. Steam에서 게임 파일 무결성을 확인한 후 다시 설치해 주십시오.",
+            "pl": "Plik lua51_Win32.dll gry to nadal pośrednik mowy Civ V Access z wcześniejszej instalacji, a kopia oryginału nie została zachowana. Zweryfikuj pliki gry w Steam, a następnie zainstaluj ponownie.",
+            "ru": "Файл lua51_Win32.dll игры по-прежнему является речевым прокси Civ V Access от предыдущей установки, а копия оригинала не сохранилась. Проверьте целостность файлов игры в Steam и повторите установку.",
+            "zh-Hant": "遊戲的 lua51_Win32.dll 仍是先前安裝留下的 Civ V Access 語音代理程式，且未保留原始檔案的副本。請在 Steam 驗證遊戲檔案，然後再次安裝。"
+          }
+        },
+        {
+          "not": {
+            "fileContains": {
+              "file": "${gameDir}/Assets/DLC/DLC_CivVAccess.backup/Expansion2.Civ5Pkg.stock",
+              "text": "MinorCivSounds_VoxPopuli"
+            }
+          },
+          "message": {
+            "en": "The game's Expansion2.Civ5Pkg has been replaced by Vox Populi's version, and no copy of the original was kept. Verify the game files in Steam, then install again.",
+            "de": "Die Datei Expansion2.Civ5Pkg des Spiels wurde durch die Version von Vox Populi ersetzt, und vom Original wurde keine Kopie aufbewahrt. Überprüfen Sie die Spieldateien in Steam und installieren Sie dann erneut.",
+            "es": "El archivo Expansion2.Civ5Pkg del juego fue reemplazado por la versión de Vox Populi, y no se guardó ninguna copia del original. Verifica los archivos del juego en Steam y vuelve a instalar.",
+            "fr": "Le fichier Expansion2.Civ5Pkg du jeu a été remplacé par la version de Vox Populi, et aucune copie de l'original n'a été conservée. Vérifiez les fichiers du jeu dans Steam, puis relancez l'installation.",
+            "it": "Il file Expansion2.Civ5Pkg del gioco è stato sostituito dalla versione di Vox Populi, e non è stata conservata alcuna copia dell'originale. Verifica i file di gioco su Steam, poi ripeti l'installazione.",
+            "ja": "ゲームの Expansion2.Civ5Pkg が Vox Populi 版に置き換えられており、元のファイルのコピーが残っていません。Steam でゲームファイルの整合性を確認してから、もう一度インストールしてください。",
+            "ko": "게임의 Expansion2.Civ5Pkg가 Vox Populi 버전으로 교체되었으며, 원본 파일의 사본이 보관되지 않았습니다. Steam에서 게임 파일 무결성을 확인한 후 다시 설치해 주십시오.",
+            "pl": "Plik Expansion2.Civ5Pkg gry został zastąpiony wersją z Vox Populi, a kopia oryginału nie została zachowana. Zweryfikuj pliki gry w Steam, a następnie zainstaluj ponownie.",
+            "ru": "Файл Expansion2.Civ5Pkg игры заменён версией из Vox Populi, а копия оригинала не сохранилась. Проверьте целостность файлов игры в Steam и повторите установку.",
+            "zh-Hant": "遊戲的 Expansion2.Civ5Pkg 已被 Vox Populi 的版本取代，且未保留原始檔案的副本。請在 Steam 驗證遊戲檔案，然後再次安裝。"
+          }
         }
       ]
     },
@@ -306,6 +369,7 @@
         "${gameDir}/CivVAccess",
         "${gameDir}/Assets/DLC/CivVAccess/**/*",
         "${gameDir}/Assets/DLC/CivVAccess",
+        "${gameDir}/Assets/DLC/DLC_CivVAccess.backup/CvGameCore_Expansion2.lekmod-stock.dll",
         "${userData}/MODS/Civ-V-Access (v 1)/**/*",
         "${userData}/MODS/Civ-V-Access (v 1)"
       ]

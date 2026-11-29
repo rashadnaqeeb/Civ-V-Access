@@ -174,8 +174,19 @@ Two independent implementations exist; their currency requirements differ:
   every Loadstone install first removes the previous install's files and puts back
   the stock files it replaced (its `preserve` list, which reuses the retired C# installer's
   backup paths so it adopts their backups), then deletes whatever a hand install
-  or the C# installer left in the removable footprint. A change to the matrix or the
-  footprint must update it too.
+  or the C# installer left in the removable footprint. Loadstone copies the
+  `preserve` originals aside before any step runs, so the first `expect` step
+  checks those kept copies: an engine DLL backup holding `CivVAccess`, a
+  `lua51_original.dll` holding `lua51_original.dll` (our proxy), or an
+  `Expansion2.Civ5Pkg.stock` holding `MinorCivSounds_VoxPopuli` means no stock
+  original survived, and the install stops (rolling back) and asks the player to
+  verify the game files in Steam, rather than record a modded file as the
+  original. `cleanupLegacy` removes the C# installer's download cache and logs
+  under `%LOCALAPPDATA%\CivVAccess\Installer` (the `civVAccessLocal` game path).
+  The rest of the legacy footprint stays in the install's `delete-files` step, not
+  `cleanupLegacy`: `cleanupLegacy` takes no globs (`LEKMOD*`) and runs before the
+  steps, so a refused install would already have deleted it. A change to the
+  matrix or the footprint must update it too.
 
 The dev scripts and the Loadstone package cannot share code, so this document is
 the shared spec both conform to. When a re-pin or a mod change alters teardown,

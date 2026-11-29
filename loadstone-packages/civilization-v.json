@@ -9,5 +9,8 @@
   },
   "userData": {
     "windows": "${documents}/My Games/Sid Meier's Civilization 5"
+  },
+  "paths": {
+    "civVAccessLocal": "${localAppData}/CivVAccess"
   }
 }
