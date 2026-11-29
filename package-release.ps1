@@ -543,6 +543,10 @@ Write-Host ""
 # their own zip before writing, so other components' zips are left intact.
 if ($Only) {
     New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+    # loadstone-release.json hashes every zip, so a rebuilt zip makes it stale. Remove it so
+    # package-loadstone.sh has to run again before anything is uploaded.
+    $loadstoneJson = Join-Path $releaseDir 'loadstone-release.json'
+    if (Test-Path $loadstoneJson) { Remove-Item -LiteralPath $loadstoneJson -Force }
 } else {
     New-CleanDir $releaseDir
 }
@@ -598,6 +602,8 @@ if ($Only) {
 
     Write-Host ""
     Write-Host "Release packaged: $($artifacts.Count) artifacts + SHA256SUMS in $releaseDir"
-    Write-Host "Next: git tag v$modVersion, push the tag, create a GitHub Release,"
-    Write-Host "      attach all .zip files plus SHA256SUMS, and publish."
+    Write-Host "Next: run ./package-loadstone.sh on the Mac to write loadstone-release.json"
+    Write-Host "      (Loadstone cannot install a release without it), then follow RELEASING.md:"
+    Write-Host "      the release carries the twelve zips, SHA256SUMS and loadstone-release.json,"
+    Write-Host "      and ./verify-release.sh v$modVersion checks it after publishing."
 }

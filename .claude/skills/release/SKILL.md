@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a new GitHub Release of Civ V Access. Use when the user says "/release X.Y.Z" or asks to ship/publish a new version. Bumps versions.json (mod plus per-component), updates CHANGELOG.md, rebuilds any changed components, packages the release zips and the Loadstone release manifest, smoke-tests the local install, commits, tags, pushes, and creates the GitHub Release with all assets attached.
+description: Cut a new GitHub Release of Civ V Access. Use when the user says "/release X.Y.Z" or asks to ship/publish a new version. Bumps versions.json (mod plus per-component), updates CHANGELOG.md, rebuilds any changed components, packages the release zips and the Loadstone release manifest (loadstone-release.json), smoke-tests the local install, commits, tags, pushes, creates the GitHub Release with all assets attached, and verifies the published assets by name and hash.
 ---
 
 # Cut a Civ V Access release
@@ -8,6 +8,8 @@ description: Cut a new GitHub Release of Civ V Access. Use when the user says "/
 ## Goal
 
 Take the maintainer's chosen mod version `X.Y.Z` and produce a published GitHub Release at tag `vX.Y.Z` with the fourteen assets Loadstone and installers from before Loadstone expect: twelve component zips, `SHA256SUMS`, and `loadstone-release.json`. The twelve zips are the five vanilla components (`core-blind`, `core-sighted`, `engine`, `runtime`, `cinematics`) plus the seven mod-state components (`vp-overlay`, `cp-overlay`, `lekmod-overlay`, `vp-modpack`, `cp-modpack`, `vp-runtime`, `lekmod-dlc`). Dropping any mod-state zip strands every VP / CP / LekMod player - no installer can fetch a component the release doesn't carry. `docs/llm-docs/installer-states.md` is the authoritative component catalog.
+
+`loadstone-release.json` is what makes the release installable at all: Loadstone fetches `releases/latest/download/loadstone-release.json`, so a release without it leaves every Loadstone player unable to install or update. Check the release by asset names, never by count alone: v2.4.0 was published with fourteen assets and no `loadstone-release.json` (the old installer's `CivVAccessInstaller.exe` filled the fourteenth slot), and a count check passed it. `./verify-release.sh vX.Y.Z` does the name, hash and validation checks; the release is not done until it passes.
 
 This skill is the executable form of `RELEASING.md`. It does the per-step work end-to-end. The diff vs. the prev tag is enough to decide bump levels and draft the changelog body, so the only human gate is the final push (a remote action). Everything else runs.
 
@@ -126,7 +128,21 @@ After it succeeds, verify all twelve expected zips exist with the expected names
 - `dist/release/lekmod-dlc-<lekmod_dlc-version>.zip`
 - `dist/release/SHA256SUMS`
 
-Then write the Loadstone release manifest: run `./package-loadstone.sh` on the Mac (the repo folder is shared between the Mac and the Windows VM; when this session runs on Windows, ask the user to run it there). It writes `dist/release/loadstone-release.json`: `loadstone-packages/civ-v-access.json` frozen for this version, each of the twelve zips hashed and tagged with the install options it serves, and this version's CHANGELOG section as the notes, so step 5 must be done first. It names each zip by its exact file name, so run it after the final `package-release.ps1` run, and re-run it if any zip is rebuilt. It needs the Loadstone checkout at `../../loadstone` or `LOADSTONE_DIR`.
+### Step 6b: write the Loadstone release manifest
+
+Run `./package-loadstone.sh` on the Mac. `package-release.ps1` is Windows-only, but this script runs on the Mac: the repo folder is shared between the Mac and the Windows VM, so it sees the zips the Windows run wrote. When this session runs on Windows, ask the user to run it on the Mac and wait for its output. It needs the Loadstone checkout at `../../loadstone` (github.com/rashadnaqeeb/loadstone) or wherever `LOADSTONE_DIR` points, and builds the Loadstone CLI there with cargo.
+
+It writes `dist/release/loadstone-release.json` through `loadstone package`:
+
+- `loadstone-packages/civ-v-access.json` frozen for this version (manifestVersion 2, because its text is translated).
+- Each of the twelve zips by exact file name, with its sha256 and the install options it serves.
+- This version's `CHANGELOG.md` section as the release notes, so step 5 must be done first. If the repo has translated changelogs (`CHANGELOG.<lang>.md`, for example `CHANGELOG.fr.md`), the script adds each one's section for this version as a translation (`--notes-file <lang>=<file>`), and fails if any of them lacks that section: translate it or remove the file. Today there are none.
+
+Then it runs `loadstone validate --scope loadstone-packages` on the result and checks it against the zips on disk (version, the twelve file names, every hash). If any step fails it deletes the output, so a stale or half-written manifest can never be uploaded. Expect it to end with `Checked .../loadstone-release.json (vX.Y.Z, 12 artifacts, ...)`. With no translated changelogs, validate prints one warning, `releaseNotes: not translated`; that is expected. Any error is not: stop and fix it.
+
+The manifest names each zip by its exact file name and hash, so it must come after the final `package-release.ps1` run. A `-Only` run of the packager deletes `loadstone-release.json` for this reason (a full run wipes `dist/release/`); re-run `./package-loadstone.sh` after any rebuild.
+
+Do not go on to step 7 until `dist/release/` holds exactly fourteen files: the twelve zips above, `SHA256SUMS` and `loadstone-release.json`.
 
 ### Step 7: smoke test
 
@@ -199,7 +215,15 @@ gh release create vX.Y.Z dist/release/core-blind-*.zip dist/release/core-sighted
 
 The body intentionally points at the changelog rather than duplicating it. Loadstone shows the version's CHANGELOG section from `loadstone-release.json`, and installers from before Loadstone parse `CHANGELOG.md` for the slice between the player's old and new versions; the GitHub Release body is just a courtesy for humans browsing the Releases page.
 
-After it returns, run `gh release view vX.Y.Z --json name,tagName,assets --jq '{name, tagName, count: (.assets | length), assets: [.assets[].name]}'` and verify all 14 assets are listed (twelve zips + `SHA256SUMS` + `loadstone-release.json`).
+If `dist/release/loadstone-release.json` is missing when you get here, step 6b did not run or a later rebuild removed it: run it now, before creating the release.
+
+After it returns, run `./verify-release.sh vX.Y.Z` (on the Mac; it needs `gh`, `python3` and the Loadstone checkout). It checks the published release, not the local folder:
+
+- the twelve zips named from the tag's `versions.json`, `SHA256SUMS` and `loadstone-release.json` are all attached, and nothing else is;
+- the attached `loadstone-release.json` is for vX.Y.Z, names exactly those twelve zips, and each sha256 in it equals GitHub's digest for the uploaded asset;
+- `loadstone validate` accepts the attached copy.
+
+It must end with `OK: every expected asset is attached and loadstone-release.json matches the uploaded zips` and exit 0. If it reports `missing asset: loadstone-release.json`, upload it with `gh release upload vX.Y.Z dist/release/loadstone-release.json` and run it again. If it reports a missing zip, upload that zip the same way. If a hash does not match, a zip changed after step 6b: re-run `./package-loadstone.sh`, then `gh release upload vX.Y.Z dist/release/loadstone-release.json --clobber`, and verify again. Never report the release as done while it fails.
 
 ### Step 12: report and hand off the round-trip check
 
@@ -208,7 +232,7 @@ Tell the user:
 - The new mod version, plus per-component versions (which bumped, which stayed).
 - The CHANGELOG entry that was committed.
 - That the smoke test passed (manifest read back the new versions), noting it covered only the vanilla-blind path.
-- That the release is published with all 14 assets.
+- That the release is published and `./verify-release.sh vX.Y.Z` passed: quote its OK line, which confirms the fourteen assets by name, including `loadstone-release.json`, and that the manifest's hashes match the uploaded zips.
 - **Action item for the user**: install Civ V Access from Loadstone on a clean machine (or after `./deploy.ps1 -Uninstall` locally). Confirm it detects the game install, asks the profile and game-version questions, downloads the chosen components, verifies their hashes, and lands a working install. Exercise at least one mod state (Vox Populi, Community Patch, or LekMod) - that's the only check the mod-state zips were uploaded and resolve, since the skill's smoke test is vanilla-only. For an upgrade test, press Update on an existing Loadstone install; confirm the digest skip excludes unchanged components and the changelog slice shows what changed.
 
 The Loadstone round-trip can't be automated from this skill - it is interactive. The user does it manually and reports back if anything's off.
@@ -219,6 +243,7 @@ Don't open a PR. The release commit goes straight on main; tags + GitHub Release
 
 - Component versions only bump when their source diff vs. the prev tag is non-empty. Bumping a component whose digest is identical to last release just makes the changelog noisier without saving anything.
 - The release carries twelve component zips, not five. Always attach all twelve in `gh release create`; the seven mod-state zips (`vp-overlay`, `cp-overlay`, `lekmod-overlay`, `vp-modpack`, `cp-modpack`, `vp-runtime`, `lekmod-dlc`) are as load-bearing as the vanilla five. Fourteen assets total.
+- Every release carries `loadstone-release.json`, generated by `./package-loadstone.sh` after the final packager run and confirmed attached by `./verify-release.sh`. Without it Loadstone cannot install the release. An asset count is not a substitute for that check.
 - Mod-state component versions follow the step 2 rules, not a raw source diff: a plain release leaves the modpack / runtime / DLC versions alone, bumps the overlays when `core` bumps, and bumps the embedding component when its fork (`engine_vp` / `engine_lekmod`) moved. Never hand-bump `vp_modpack` / `cp_modpack` for a plain release - re-baking needs manual merged-DB sessions and a needless bump forces a ~600 MB redownload.
 - Heed the packager's fork-staleness warning. A fork rebuilt without bumping the component that embeds it ships a stale fork inside the reused prior zip - a silent MP desync.
 - Mod version always bumps - it's the release tag and the changelog key.
@@ -232,10 +257,20 @@ Don't open a PR. The release commit goes straight on main; tags + GitHub Release
 ## What NOT to do
 
 - Don't skip step 3 (rebuilds) if a component's source changed. The packager will fail anyway, but the failure mode is downstream and confusing; running the right builder up front is the cheap path. The same goes for the mod-state build inputs (vendor trees, modpack bakes, LekMod clone) when a mod-state component builds from source - stage them first or stop and tell the user what's missing.
-- Don't upload only the vanilla zips. The packager builds all twelve; an upload missing the mod-state ones publishes a release that strands VP / CP / LekMod players. Verify fourteen assets after publishing.
+- Don't upload only the vanilla zips. The packager builds all twelve; an upload missing the mod-state ones publishes a release that strands VP / CP / LekMod players. Run `./verify-release.sh vX.Y.Z` after publishing.
+- Don't create the release without `dist/release/loadstone-release.json`, and don't upload one left over from an earlier run: `./package-loadstone.sh` rewrites it from scratch, so run it after the final packager run. Don't skip `./verify-release.sh` or treat an asset count as passing.
 - Don't skip the smoke test (step 7). It's the last barrier between a typo in versions.json and a broken install.
-- Don't include `dist/release/` zips or `SHA256SUMS` in the commit. Those are release artifacts, not source; only the `gh release create` upload needs them.
+- Don't include `dist/release/` zips, `SHA256SUMS` or `loadstone-release.json` in the commit. Those are release artifacts, not source; only the `gh release create` upload needs them.
 - Don't run `./test.ps1`. It's a Lua harness; it can't see the version bump or the build artifacts. The deploy + manifest read in step 7 is the relevant smoke test.
 - Don't force-push. Don't push tags before main. Don't skip the user's push confirmation.
 - Don't try to verify the Loadstone round-trip yourself. It's interactive; the user does it.
 - Don't draft a long GitHub Release body. The body points at CHANGELOG.md and that's it - by design, so the changelog stays the single source of truth.
+
+## Backfilling `loadstone-release.json` on a published release
+
+If `./verify-release.sh` shows an older release without `loadstone-release.json` (v2.4.0 is one), it can be added without touching the release's zips. This is a remote action: confirm with the user before the upload.
+
+1. Get that release's zips: `dist/release/` if it still holds exactly that release's set, otherwise `gh release download vX.Y.Z --pattern '*.zip' --dir <empty folder>`.
+2. `./package-loadstone.sh --ref vX.Y.Z --release-dir <that folder> --out <scratch>/loadstone-release.json`. `--ref` reads `versions.json` and the changelogs from the tag, so unreleased edits in the working tree don't leak in. The project manifest comes from the working tree, since older tags predate it, so first check that `loadstone-packages/civ-v-access.json` has no uncommitted edits and that its install steps fit that release's zips (the zip layouts come from `package-release.ps1`; `git diff vX.Y.Z -- package-release.ps1` should show nothing that changes them).
+3. `./verify-release.sh vX.Y.Z --json <scratch>/loadstone-release.json --allow-extra` must pass: it compares the file's hashes against GitHub's digests for the uploaded zips. `--allow-extra` tolerates the old `CivVAccessInstaller.exe` on releases from before Loadstone.
+4. With the user's go-ahead: `gh release upload vX.Y.Z <scratch>/loadstone-release.json`, then `./verify-release.sh vX.Y.Z --allow-extra`.
