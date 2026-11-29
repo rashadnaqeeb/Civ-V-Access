@@ -86,6 +86,12 @@ include("CivVAccess_UnitSpeech")
 -- international-project status, so the shared module must load first.
 include("CivVAccess_ProductionHelpText")
 include("CivVAccess_CitySpeech")
+-- Vox Populi's group aircraft commands, which the action menu offers; inert
+-- unless the VP WorldView body that defines them is the one loaded.
+include("CivVAccess_AirGroupActions")
+-- Vox Populi's move-and-act orders for the move picker's Ctrl+Enter; inert
+-- on the other engines' WorldView bodies, like the air commands.
+include("CivVAccess_MoveAndAct")
 include("CivVAccess_UnitActionMenu")
 include("CivVAccess_CursorActivate")
 include("CivVAccess_CursorPedia")
@@ -178,9 +184,10 @@ include("CivVAccess_NotificationAnnounce")
 -- LekModAlertAnnounce speaks LekMod custom-civ ability feedback, re-raised at
 -- its push site on LuaEvents.CivVAccessLekModAlert by the vendored per-civ
 -- Lekmod_<civ>.lua shadows (NOT a listener on Events.GameplayAlertMessage,
--- which the engine floods with already-announced combat / diplo floats). Inert
--- on vanilla / VP. Loads after MessageBuffer (it appends) and
--- NotificationAnnounce (sibling announcer).
+-- which the engine floods with already-announced combat / diplo floats). The
+-- Community Patch Worker Planner notices and FireTuner refusal arrive the same
+-- way on LuaEvents.CivVAccessVendorAlert. Inert on vanilla. Loads after
+-- MessageBuffer (it appends) and NotificationAnnounce (sibling announcer).
 include("CivVAccess_LekModAlertAnnounce")
 -- ShadowedTextPopupAnnounce opens a dismiss menu for text popups shadowed by a
 -- mod's own TextPopup.lua (the restyled Firaxis scenarios), staying out of the

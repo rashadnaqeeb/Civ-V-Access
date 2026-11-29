@@ -371,6 +371,21 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_COMMIT"] = "Enter"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_COMMIT"] = "Commit the action against the target tile"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_QUEUE"] = "Shift plus enter"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_QUEUE"] = "Queue the action onto the unit's mission list"
+-- Vox Populi only, in the Move To picker: the keyboard form of VP's Ctrl +
+-- right-click, a move followed by the unit's on-arrival order (alert for
+-- military units, dig, repair or improve, spread religion, remove heresy,
+-- diplomatic mission, a great person's special improvement).
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_MOVE_ACT"] = "Control plus enter"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_MOVE_ACT"] =
+    "Move there, then act on arrival: alert, dig, repair or improve, spread religion, remove heresy, diplomatic mission, or a great person's improvement"
+-- Spoken on Ctrl+Enter once the move and its on-arrival order are sent.
+-- {1_Action} is the order's game name ("Alert", "Mine").
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_QUEUED"] = "moving, then {1_Action}"
+-- Spoken on Ctrl+Enter when the unit has no on-arrival order for the tile
+-- (a worker on a tile with nothing to repair or improve, an artist); nothing
+-- moves.
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_NONE"] = "nothing to do on arrival there"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_CANNOT_BUILD"] = "cannot build {1_Build} there"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_CANCEL"] = "Escape"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL"] = "Cancel target mode"
 -- Generic "the action was abandoned" feedback. Spoken when a target-picker
@@ -582,6 +597,31 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"] = "no rebas
 -- the destination by name from the action menu; the confirm names what
 -- they picked.
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASED_TO"] = "rebased to {1_Name}"
+-- Vox Populi group aircraft commands in the unit action menu, which VP's own
+-- screen binds only to Shift / Alt + right-click. They act on every aircraft
+-- of the selected unit's type on its base. AIRCRAFT_COUNT is appended after a
+-- comma to the massed strike entry, to each group rebase destination and to
+-- the group rebase confirm ("rebased to Rome, 3 aircraft").
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_AIRCRAFT_COUNT"] = {
+    one = "{1_N} aircraft",
+    other = "{1_N} aircraft",
+}
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE"] = "Massed strike"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_HELP"] =
+    "Every aircraft of this type on the base strikes the target in turn, healthiest first, until each is out of attacks. Against a city it stops once the city is down to 1 hit point."
+-- Spoken on Enter in the massed strike's target mode when the tile has no
+-- enemy you are at war with. A single air strike there would ask to declare
+-- war; the massed strike does not start one.
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_NO_ENEMY"] = "no enemy at war with you here"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_LAUNCHED"] = "massed strike launched"
+-- Spoken once the last aircraft of the wave is done.
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_DONE"] = "massed strike finished"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_ALL"] = "Rebase all of this type"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_ALL_HELP"] =
+    "Every aircraft of this type on the base that can reach the destination rebases there."
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_DAMAGED"] = "Rebase damaged of this type"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_DAMAGED_HELP"] =
+    "Only the damaged aircraft of this type on the base rebase, most damaged first, so they can heal while the healthy ones stay."
 -- Airlift sub-menu. Two-stage picker: pick a destination city from this
 -- list (own-team cities with airports that have at least one valid hex
 -- around them), then the cursor jumps there and target mode opens so the
@@ -1771,9 +1811,10 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_PROD_PURCHASE"] = "Purchase with
 -- Hex map sub-handler (§3.2). Arrow keys walk the cursor across the city's
 -- own tile, its workable ring, and purchasable tiles. Tile announcement
 -- composes yield line, worked-state word, buy cost, and PlotComposers.glance.
--- Enter over a workable ring plot issues TASK_CHANGE_WORKING_PLOT; over an
--- affordable purchasable plot issues SendCityBuyPlot; over an unaffordable
--- purchasable plot speaks "cannot afford" without sending.
+-- Enter over a workable ring plot issues TASK_CHANGE_WORKING_PLOT; over a
+-- ring plot another of the owner's cities holds, the same task hands the plot
+-- to this city; over an affordable purchasable plot issues SendCityBuyPlot;
+-- over an unaffordable purchasable plot speaks "cannot afford" without sending.
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HUB_HEX"] = "Manage territory"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_MODE"] = "manage territory"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_WORKED"] = "worked"
@@ -1789,13 +1830,19 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_PINNED"] = "pinned"
 -- (an Enter press here triggers TASK_CHANGE_WORKING_PLOT to assign one).
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_BLOCKED"] = "blocked"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_WORKED"] = "not worked"
+-- A tile another of the player's cities controls. SWAPPABLE: Enter hands it
+-- to the city being viewed. NOT_SWAPPABLE: the engine would refuse (a city in
+-- resistance, a blockade, a puppet's assignment, a view-only city screen).
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_SWAPPABLE"] = "swappable"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_SWAPPABLE"] = "not swappable"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_BUY_COST"] = "purchasable, {1_Gold} gold"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_BUY_UNAFFORDABLE"] = "purchasable, {1_Gold} gold, cannot afford"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_CANNOT_AFFORD"] = "cannot afford"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_MOVE"] = "Q A Z E D C"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_MOVE"] = "Move cursor across city tiles"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_ENTER"] = "Enter"
-CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_ENTER"] = "Work or buy tile"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_ENTER"] =
+    "Work tile, swap it from another of your cities, or buy it"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_BACK"] = "Escape"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_BACK"] = "Back to city hub"
 -- Ranged strike sub-handler (§3.5). Hub item closes the city screen, enters

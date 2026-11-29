@@ -71,13 +71,21 @@ end
 -- plot; the engine's check covers range, capacity, canLoad, and same-plot
 -- exclusion in one call. Dedupe by plot index in case a carrier sits on
 -- a city tile.
-local function rebaseDestinations(unit)
+--
+-- `reachable` (optional) replaces the unit's own canRebaseAt test with
+-- function(x, y) -> truthy, for the group rebase commands, where a
+-- destination qualifies when any aircraft of the group can reach it. Its
+-- value is kept on the entry as `reach`.
+local function rebaseDestinations(unit, reachable)
     local startPlot = unit:GetPlot()
     local ux, uy = unit:GetX(), unit:GetY()
     local actorID = unit:GetID()
     local player = Players[Game.GetActivePlayer()]
     local seen = {}
     local out = {}
+    reachable = reachable or function(x, y)
+        return unit:CanRebaseAt(startPlot, x, y)
+    end
 
     local function add(plot, label, pediaName)
         if plot == nil then
@@ -88,7 +96,8 @@ local function rebaseDestinations(unit)
             return
         end
         local x, y = plot:GetX(), plot:GetY()
-        if not unit:CanRebaseAt(startPlot, x, y) then
+        local reach = reachable(x, y)
+        if not reach then
             return
         end
         seen[idx] = true
@@ -98,6 +107,7 @@ local function rebaseDestinations(unit)
             dist = Map.PlotDistance(ux, uy, x, y),
             label = label,
             pediaName = pediaName,
+            reach = reach,
         }
     end
 
@@ -153,6 +163,46 @@ local function buildRebaseDestinationItems(unit)
         -- has nowhere to go. Without an entry the menu would silently drop
         -- Rebase, leaving the user wondering. Surface a single info Choice
         -- that speaks the empty-list reason on activate; no engine call.
+        items[#items + 1] = BaseMenuItems.Choice({
+            labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"),
+            activate = function()
+                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"))
+            end,
+        })
+    end
+    return items
+end
+
+-- Destinations for a Vox Populi group rebase (AirGroupActions): every
+-- friendly city or carrier at least one aircraft of `group` can reach, each
+-- naming how many of them will go. The group is read fresh on every drill.
+local function buildGroupRebaseItems(unit, damagedOnly)
+    local group = AirGroupActions.rebaseGroup(unit, damagedOnly)
+    local destinations = rebaseDestinations(unit, function(x, y)
+        local movers = AirGroupActions.reachers(group, x, y)
+        return #movers > 0 and movers or nil
+    end)
+    local items = {}
+    for _, d in ipairs(destinations) do
+        local x, y, destLabel, movers = d.x, d.y, d.label, d.reach
+        local count = Text.formatPlural("TXT_KEY_CIVVACCESS_UNIT_AIRCRAFT_COUNT", #movers, #movers)
+        local labelText = Text.formatPlural("TXT_KEY_CIVVACCESS_UNIT_REBASE_DEST", d.dist, destLabel, d.dist)
+            .. ", "
+            .. count
+        items[#items + 1] = BaseMenuItems.Choice({
+            labelText = labelText,
+            pediaName = d.pediaName,
+            activate = function()
+                HandlerStack.removeByName("UnitActionMenu", false)
+                AirGroupActions.rebase(unit, movers, x, y)
+                SpeechPipeline.speakInterrupt(
+                    Text.format("TXT_KEY_CIVVACCESS_UNIT_REBASED_TO", destLabel) .. ", " .. count
+                )
+            end,
+        })
+    end
+    if #items == 0 then
+        -- Same empty-list answer as the single Rebase entry.
         items[#items + 1] = BaseMenuItems.Choice({
             labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"),
             activate = function()
@@ -1052,6 +1102,67 @@ local function buildBuildItems(unit, availableRows, disabledRows)
     return items
 end
 
+-- Vox Populi's group aircraft commands (AirGroupActions), each placed after
+-- the single-aircraft entry it extends and offered only when it would move
+-- more than that entry does: the massed strike and the rebase-all list with
+-- a second aircraft of the type on the base, the rebase-damaged list with a
+-- damaged one among two or more.
+local function appendAirGroupItems(items, unit, action, iAction)
+    if not AirGroupActions.available(unit) then
+        return
+    end
+    if action.Type == "INTERFACEMODE_AIRSTRIKE" then
+        local size = #AirGroupActions.strikeGroup(unit)
+        if size < 2 then
+            return
+        end
+        local name = Text.key("TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE")
+        items[#items + 1] = BaseMenuItems.Choice({
+            labelText = name .. ", " .. Text.formatPlural("TXT_KEY_CIVVACCESS_UNIT_AIRCRAFT_COUNT", size, size),
+            tooltipFn = function()
+                return Text.key("TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_HELP")
+            end,
+            activate = function()
+                HandlerStack.removeByName("UnitActionMenu", false)
+                -- Rides the air strike's own target mode, so the picker,
+                -- its target list and its Space preview are the single
+                -- strike's; only Enter launches the whole wave.
+                Game.HandleAction(iAction)
+                UnitTargetMode.enter(unit, iAction, UI.GetInterfaceMode(), {
+                    label = name,
+                    commit = AirGroupActions.launchStrike,
+                })
+            end,
+        })
+    elseif action.Type == "INTERFACEMODE_REBASE" then
+        if #AirGroupActions.rebaseGroup(unit, false) < 2 then
+            return
+        end
+        items[#items + 1] = BaseMenuItems.Group({
+            labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_ALL"),
+            tooltipFn = function()
+                return Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_ALL_HELP")
+            end,
+            cached = false,
+            itemsFn = function()
+                return buildGroupRebaseItems(unit, false)
+            end,
+        })
+        if #AirGroupActions.rebaseGroup(unit, true) > 0 then
+            items[#items + 1] = BaseMenuItems.Group({
+                labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_DAMAGED"),
+                tooltipFn = function()
+                    return Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_DAMAGED_HELP")
+                end,
+                cached = false,
+                itemsFn = function()
+                    return buildGroupRebaseItems(unit, true)
+                end,
+            })
+        end
+    end
+end
+
 local function buildTopLevelItems(unit, buckets)
     local items = {}
     for _, row in ipairs(buckets.plain) do
@@ -1120,6 +1231,9 @@ local function buildTopLevelItems(unit, buckets)
                     HandlerStack.removeByName("UnitActionMenu", false)
                 end,
             })
+        end
+        if label ~= "" then
+            appendAirGroupItems(items, unit, action, iAction)
         end
     end
     -- A visible-but-disabled upgrade (tech / target / moves satisfy the

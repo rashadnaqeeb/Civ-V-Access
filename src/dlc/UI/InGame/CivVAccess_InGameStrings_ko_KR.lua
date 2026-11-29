@@ -82,6 +82,12 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_COMMIT"] = "Enter"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_COMMIT"] = "대상 타일에 대한 행동 실행"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_QUEUE"] = "Shift 플러스 Enter"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_QUEUE"] = "유닛의 임무 목록에 행동 추가"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_MOVE_ACT"] = "Ctrl+Enter"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_MOVE_ACT"] =
+    "그곳으로 이동한 뒤 도착 시 행동: 경계, 발굴, 수리 또는 시설 건설, 종교 전파, 이단 제거, 외교 임무, 위인 특수 시설"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_QUEUED"] = "이동 중, 이후 {1_Action}"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_NONE"] = "이곳에서 도착 후 할 행동 없음"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_CANNOT_BUILD"] = "이곳에 {1_Build} 건설 불가"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_CANCEL"] = "Escape"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL"] = "대상 선택 모드 취소"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CANCELED"] = "취소됨"
@@ -208,6 +214,21 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_DEST"] = {
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"] =
     "사거리 내에 재주둔 가능한 목적지 없음"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASED_TO"] = "{1_Name}(으)로 재주둔했습니다."
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_AIRCRAFT_COUNT"] = {
+    other = "항공기 {1_N}대",
+}
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE"] = "집중 공습"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_HELP"] =
+    "기지에 있는 같은 종류의 모든 항공기가 체력이 가장 높은 순서대로 차례로 대상을 공격하며, 각 항공기의 공격 횟수가 소진될 때까지 계속됩니다. 도시가 대상이면 도시 체력이 1이 되는 시점에 중단됩니다."
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_NO_ENEMY"] = "이곳에 교전 중인 적 없음"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_LAUNCHED"] = "집중 공습 개시"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_DONE"] = "집중 공습 종료"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_ALL"] = "같은 종류 모두 재주둔"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_ALL_HELP"] =
+    "기지에 있는 같은 종류의 항공기 중 목적지에 도달할 수 있는 모든 항공기가 그곳으로 재주둔합니다."
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_DAMAGED"] = "같은 종류 손상된 항공기 재주둔"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_DAMAGED_HELP"] =
+    "기지에 있는 같은 종류의 항공기 중 손상된 항공기만 가장 많이 손상된 순서대로 재주둔하므로, 온전한 항공기는 남아 있는 동안 손상된 항공기는 회복할 수 있습니다."
 
 -- Airlift sub-menu
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_AIRLIFT_PREAMBLE"] =
@@ -1014,13 +1035,16 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_WORKED"] = "작업 중"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_PINNED"] = "고정됨"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_BLOCKED"] = "막힘"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_WORKED"] = "작업 안 됨"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_SWAPPABLE"] = "교환 가능"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_SWAPPABLE"] = "교환 불가"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_BUY_COST"] = "구매 가능, {1_Gold} 금"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_BUY_UNAFFORDABLE"] = "구매 가능, {1_Gold} 금, 구매 불가"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_CANNOT_AFFORD"] = "구매 불가"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_MOVE"] = "Q A Z E D C"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_MOVE"] = "도시 타일에서 커서 이동"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_ENTER"] = "Enter"
-CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_ENTER"] = "타일 작업 또는 구매"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_ENTER"] =
+    "타일 작업, 다른 도시와 교환 또는 구매"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_BACK"] = "Escape"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_BACK"] = "도시 허브로 돌아가기"
 

@@ -711,6 +711,24 @@ local function playersItems()
             end
         end,
     })
+    -- Community Patch adds a host-only button that turns every open, unjoined
+    -- slot into an AI player, up to the map's player limit. The body hides it
+    -- for non-hosts, once the host readies, and on a loaded game, and disables
+    -- it when no slot qualifies, so our item inherits all of that. Each slot it
+    -- fills is spoken by the slot-status delta announcer. The control exists
+    -- only on that body.
+    if Controls.FillAIButton ~= nil then
+        items[#items + 1] = BaseMenuItems.Button({
+            controlName = "FillAIButton",
+            textKey = "TXT_KEY_MP_FILL_AI_BUTTON",
+            tooltipKey = "TXT_KEY_MP_FILL_AI_BUTTON_TT",
+            activate = function()
+                if type(OnFillAIButton) == "function" then
+                    OnFillAIButton()
+                end
+            end,
+        })
+    end
     -- LekMod adds a Civilopedia button to the lobby (its draft is where a
     -- player weighs civs they may never have played). It queues the same
     -- front-end pedia the Other menu opens, over the lobby, and LekMod's

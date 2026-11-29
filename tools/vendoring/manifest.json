@@ -939,6 +939,13 @@
       "suffix": "\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_WonderPopupAccess\")\r\n"
     },
     "InGame/Popups/WonderPopup.xml": {},
+    "InGame/Popups/WorkerPlanner.lua": {
+      "engines": [
+        "vp",
+        "cp"
+      ],
+      "prefix": "-- Civ V Access (Community Patch): the Worker Planner reports plans that\r\n-- became buildable or blocked at the start of a turn only through\r\n-- Events.GameplayAlertMessage. We cannot listen to that event directly (the\r\n-- engine floods it with already-announced combat / diplo floats), so a\r\n-- file-local shadow of Events re-raises every Events.GameplayAlertMessage(text)\r\n-- push on LuaEvents.CivVAccessVendorAlert (spoken and buffered by\r\n-- CivVAccess_LekModAlertAnnounce) then forwards to the real engine push,\r\n-- keeping the on-screen float for a sighted partner. All other Events.X access\r\n-- falls through to the real engine table.\r\nlocal _civvaccessRealEvents = Events\r\nlocal Events = setmetatable({\r\n\tGameplayAlertMessage = function(civvaccessAlertText)\r\n\t\tLuaEvents.CivVAccessVendorAlert(civvaccessAlertText)\r\n\t\t_civvaccessRealEvents.GameplayAlertMessage(civvaccessAlertText)\r\n\tend,\r\n}, { __index = _civvaccessRealEvents })\r\n\r\n"
+    },
     "InGame/WorldView/Advisors.lua": {
       "suffix": "\r\n\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_AdvisorsAccess\")\r\n"
     },
@@ -951,6 +958,21 @@
           "new": "-- Stock InputHandler grabbed Tab on KeyUp and called Controls.ChatEntry:\r\n-- TakeFocus(), trapping the keyboard inside the engine chat edit box --\r\n-- arrows then move the text cursor and never reach our BaseMenu nav.\r\n-- Mod-bound `\\` opens an accessible chat panel via CivVAccess_ChatAccess\r\n-- with proper focus handling, so DiploCorner has no reason to intercept\r\n-- input at all.\r\n"
         }
       ],
+      "vp": {
+        "edits": [
+          {
+            "old": "function InputHandler( uiMsg, wParam, lParam )\r\n    if( m_bChatOpen \r\n        and uiMsg == KeyEvents.KeyUp\r\n        and wParam == Keys.VK_TAB ) then\r\n        Controls.ChatEntry:TakeFocus();\r\n        return true;\r\n    end\r\n\r\n    -- Ctrl+Shift+T: enable FireTuner in a multiplayer game\r\n",
+            "new": "-- Stock InputHandler also grabbed Tab on KeyUp and called Controls.ChatEntry:\r\n-- TakeFocus(), trapping the keyboard inside the engine chat edit box --\r\n-- arrows then move the text cursor and never reach our BaseMenu nav.\r\n-- Mod-bound `\\` opens an accessible chat panel via CivVAccess_ChatAccess\r\n-- with proper focus handling, so that branch is dropped. The handler\r\n-- keeps Community Patch's own chord.\r\nfunction InputHandler( uiMsg, wParam, lParam )\r\n    -- Ctrl+Shift+T: enable FireTuner in a multiplayer game\r\n"
+          },
+          {
+            "old": "\t\tEvents.GameplayAlertMessage(\r\n\t\t\tLocale.ConvertTextKey( sKey, tostring(sReason) )\r\n\t\t);\r\n",
+            "new": "\t\t-- CivVAccess: a refused FireTuner request is reported only as\r\n\t\t-- on-screen alert text, which nothing speaks. Re-raise it on\r\n\t\t-- LuaEvents.CivVAccessVendorAlert (spoken and buffered by\r\n\t\t-- CivVAccess_LekModAlertAnnounce) alongside the engine push.\r\n\t\tlocal civvaccessAlertText = Locale.ConvertTextKey( sKey, tostring(sReason) );\r\n\t\tLuaEvents.CivVAccessVendorAlert( civvaccessAlertText );\r\n\t\tEvents.GameplayAlertMessage( civvaccessAlertText );\r\n"
+          }
+        ]
+      },
+      "cp": {
+        "alias": "vp"
+      },
       "lekmod": {
         "edits": []
       }

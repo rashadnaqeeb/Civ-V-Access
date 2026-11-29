@@ -247,6 +247,39 @@ local function slotLabel(slot)
     return Text.format("TXT_KEY_CIVVACCESS_RELIGION_SLOT_UNCHOSEN", slotName)
 end
 
+-- Beliefs already picked in the other slots, in the order Community Patch
+-- hands them to Game.ScoreBelief so each candidate is scored against the
+-- rest of the religion being assembled. Mirrors the vendor's
+-- GetOtherBeliefSlots: founding weighs founder, follower, pantheon (only
+-- while the pantheon is still being picked here) and bonus; enhancing
+-- weighs the second follower and the enhancer. Empty on vanilla, which
+-- has no scoring.
+local function otherPickedBeliefs(slot)
+    local others = {}
+    if not IS_CP then
+        return others
+    end
+    local candidates
+    if g_bFoundingReligion then
+        candidates = { SLOT_FOUNDER, SLOT_FOLLOWER }
+        if not Players[Game.GetActivePlayer()]:HasCreatedPantheon() then
+            candidates[#candidates + 1] = SLOT_PANTHEON
+        end
+        candidates[#candidates + 1] = SLOT_BONUS
+    else
+        candidates = { SLOT_FOLLOWER2, SLOT_ENHANCER }
+    end
+    for _, other in ipairs(candidates) do
+        if other ~= slot then
+            local beliefID = g_tSelectedBeliefs[other.cpIndex]
+            if beliefID ~= nil and beliefID ~= BeliefTypes.NO_BELIEF then
+                others[#others + 1] = beliefID
+            end
+        end
+    end
+    return others
+end
+
 -- Drill-in children for an editable slot. Rebuilt on every drill
 -- (cached=false on the Group) so dedup reflects the latest committed-
 -- belief state.
@@ -288,7 +321,7 @@ local function buildBeliefChoices(slot)
     end)
 
     -- Engine advisor ranking (empty map on vanilla).
-    local advisor = BeliefAdvisor.labelSuffixes(offeredIDs)
+    local advisor = BeliefAdvisor.labelSuffixes(offeredIDs, otherPickedBeliefs(slot))
 
     local items = {}
     for _, row in ipairs(rows) do

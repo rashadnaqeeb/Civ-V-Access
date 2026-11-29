@@ -110,6 +110,12 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_COMMIT"] = "Enter"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_COMMIT"] = "Wykonaj akcję na wskazanym polu"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_QUEUE"] = "Shift plus enter"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_QUEUE"] = "Ustaw akcję w kolejce misji jednostki"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_MOVE_ACT"] = "Control plus enter"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_MOVE_ACT"] =
+    "Przejdź tam i działaj po dotarciu: czuwanie, wykopaliska, naprawa lub ulepszenie, szerzenie religii, usuwanie herezji, misja dyplomatyczna lub ulepszenie wielkiej postaci"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_QUEUED"] = "w drodze, potem: {1_Action}"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_NONE"] = "nic do zrobienia tutaj po dotarciu"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_CANNOT_BUILD"] = "nie można tutaj zbudować: {1_Build}"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_CANCEL"] = "Escape"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL"] = "Anuluj tryb wyboru celu"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CANCELED"] = "anulowano"
@@ -258,6 +264,23 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_DEST"] = {
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"] = "brak miejsc docelowych zmiany bazy w zasięgu"
 -- Spoken on rebase resolution.
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASED_TO"] = "zmieniono bazę na {1_Name}"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_AIRCRAFT_COUNT"] = {
+    one = "{1_N} samolot",
+    few = "{1_N} samoloty",
+    many = "{1_N} samolotów",
+}
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE"] = "Zmasowany atak powietrzny"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_HELP"] =
+    "Każdy samolot tego typu stacjonujący w bazie po kolei atakuje cel, zaczynając od najzdrowszego, aż wyczerpie swoje ataki. W przypadku miasta atak kończy się, gdy miasto ma już tylko 1 pż."
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_NO_ENEMY"] = "brak tu wroga, z którym jesteś w stanie wojny"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_LAUNCHED"] = "zmasowany atak rozpoczęty"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_DONE"] = "zmasowany atak zakończony"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_ALL"] = "Zmień bazę wszystkich samolotów tego typu"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_ALL_HELP"] =
+    "Każdy samolot tego typu stacjonujący w bazie, który może dolecieć do miejsca docelowego, zmienia tam bazę."
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_DAMAGED"] = "Zmień bazę uszkodzonych samolotów tego typu"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_DAMAGED_HELP"] =
+    "Bazę zmieniają tylko uszkodzone samoloty tego typu stacjonujące w bazie, najbardziej uszkodzone jako pierwsze, aby mogły się leczyć, a zdrowe zostają na miejscu."
 -- Airlift sub-menu.
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_AIRLIFT_PREAMBLE"] =
     "Wybierz miasto, do którego przetransportować tę jednostkę. Po wyborze wskaż dokładny heks lądowania, nie może być dalej niż 1 pole od miasta."
@@ -1150,13 +1173,16 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_PINNED"] = "przypięte"
 -- (an Enter press here triggers TASK_CHANGE_WORKING_PLOT to assign one).
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_BLOCKED"] = "zablokowane"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_WORKED"] = "nieuprawiane"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_SWAPPABLE"] = "do zamiany"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_SWAPPABLE"] = "nie do zamiany"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_BUY_COST"] = "do kupienia, {1_Gold} złoto"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_BUY_UNAFFORDABLE"] = "do kupienia, {1_Gold} złoto, nie stać"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_CANNOT_AFFORD"] = "nie stać"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_MOVE"] = "Q A Z E D C"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_MOVE"] = "Przesuń kursor po polach miasta"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_ENTER"] = "Enter"
-CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_ENTER"] = "Uprawiaj lub kup pole"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_ENTER"] =
+    "Uprawiaj pole, zamień je z innym swoim miastem lub kup"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_BACK"] = "Escape"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_BACK"] = "Wróć do centrum miasta"
 -- Ranged strike sub-handler (ss3.5). Hub item closes the city screen, enters

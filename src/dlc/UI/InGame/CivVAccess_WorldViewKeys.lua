@@ -66,4 +66,28 @@ end)
 -- rather than relying on Boot's ordering above it.
 TickPump.install(ContextPtr)
 
+-- Vox Populi's massed air strike (Shift + right-click with an aircraft)
+-- sequences its strikes from this Context's update: the body arms
+-- SetUpdate(MassedStrikeUpdate) and ends the run with ClearUpdate. The first
+-- unhooks TickPump for the length of the strike and the second leaves it
+-- unhooked for the rest of the session, which stops every deferred
+-- announcement with nothing in the log. The body passes MassedStrikeUpdate by
+-- global name at arming time, so wrapping the global keeps the pump turning
+-- while a strike runs and re-arms it once the strike clears its own update
+-- (g_MassedStrike goes nil on every exit path). Absent on the other engines'
+-- WorldView bodies. The Tab menu's massed strike (AirGroupActions) hands
+-- this same global to SetUpdate, so its runs are covered too, and each step
+-- lets it announce the end of a run it launched.
+local baseMassedStrikeUpdate = MassedStrikeUpdate
+if type(baseMassedStrikeUpdate) == "function" then
+    MassedStrikeUpdate = function(fDTime)
+        baseMassedStrikeUpdate(fDTime)
+        if g_MassedStrike == nil then
+            TickPump.install(ContextPtr)
+        end
+        Log.tryCall("AirGroupActions.onStrikeStep", AirGroupActions.onStrikeStep)
+        TickPump.tick()
+    end
+end
+
 Log.info("CivVAccess_WorldViewKeys: installed InputHandler over base WorldView")

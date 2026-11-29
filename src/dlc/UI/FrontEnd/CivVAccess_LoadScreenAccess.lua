@@ -88,6 +88,14 @@ local function uniqueItem(labelKey, uniqueDesc, replacesDesc)
     return BaseMenuItems.Text({ labelText = table.concat(parts, ", ") })
 end
 
+-- Visibility gate for items that only make sense while loading: stands in for
+-- a control that is "hidden" once the Begin button has been revealed.
+local stillLoading = {
+    IsHidden = function()
+        return not Controls.ActivateButton:IsHidden()
+    end,
+}
+
 local function buildItems()
     local items = {}
 
@@ -102,6 +110,22 @@ local function buildItems()
             OnActivateButtonClicked()
         end,
     })
+
+    -- Loading status, while the Begin button is still hidden. Community
+    -- Patch names the label on the loading meter and counts a "Preparing
+    -- map" percentage up on it while it lays the map out after the game has
+    -- initialized, which can take a while on large maps; reading it live
+    -- answers "is it still working". Left unspoken on its own so it never
+    -- talks over the Dawn of Man narration. The label has no ID on the base
+    -- screen, so the item is built only where it exists.
+    if Controls.LoadingLabel ~= nil then
+        items[#items + 1] = BaseMenuItems.Text({
+            visibilityControl = stillLoading,
+            labelFn = function()
+                return controlText(Controls.LoadingLabel)
+            end,
+        })
+    end
 
     -- Leader and civilization names: read live from the base-set labels
     -- so the localized value matches what sighted players see.
@@ -176,32 +200,54 @@ local handler = BaseMenu.install(ContextPtr, {
 
 civvaccess_shared.loadScreenHandler = handler
 
--- Register fresh on every Context include (no civvaccess_shared install-
--- once flag): the flag persists across Context re-inits but the listener
--- it gates is stranded with a dead env. handlerRefresh below resolves
--- the live handler off civvaccess_shared at fire time, so the listener
--- body itself does not capture a stale ref; only the body's upvalues
--- (Log, pcall, Events, PreGame) need a live env, which the re-include
--- supplies.
-Log.installEvent(
-    Events,
-    "SequenceGameInitComplete",
-    Log.safeListener("LoadScreenAccess.onSequenceGameInitComplete", function()
-        if PreGame.IsMultiplayerGame() or PreGame.IsHotSeatGame() then
-            return
-        end
-        local h = civvaccess_shared.loadScreenHandler
-        if h == nil then
-            return
-        end
-        -- Land on the Begin button (item 1) and run the re-activation
-        -- path of onActivate, which speakInterrupts the current item's
-        -- announce. The user hears "Begin Game" / "Continue" the moment
-        -- Enter will fire. setIndex clears any live type-ahead search so
-        -- a buffer the user typed during the load doesn't route the
-        -- next Up/Down through stale match results.
-        h.setIndex(1)
-        h.onActivate()
-    end),
-    "LoadScreenAccess"
-)
+-- Resolves the live handler off civvaccess_shared at fire time rather than
+-- capturing the local, so a re-created Context's handler gets the cursor
+-- reset and announcement.
+local function announceReady()
+    if PreGame.IsMultiplayerGame() or PreGame.IsHotSeatGame() then
+        return
+    end
+    local h = civvaccess_shared.loadScreenHandler
+    if h == nil then
+        return
+    end
+    -- Land on the Begin button (item 1) and run the re-activation
+    -- path of onActivate, which speakInterrupts the current item's
+    -- announce. The user hears "Begin Game" / "Continue" the moment
+    -- Enter will fire. setIndex clears any live type-ahead search so
+    -- a buffer the user typed during the load doesn't route the
+    -- next Up/Down through stale match results.
+    h.setIndex(1)
+    h.onActivate()
+end
+
+-- When the Begin button appears. On the base body that is
+-- Events.SequenceGameInitComplete itself. Community Patch instead spreads
+-- the map layout over the frames after that event and reveals the button
+-- from CompleteGameInit once it is done, so announcing on the event would
+-- speak a button that is still hidden and say nothing when it appears.
+-- There we wrap CompleteGameInit: the body passes it by global name at
+-- event time, so the wrapper is what its layout loop calls.
+--
+-- That layout loop drives itself through this Context's SetUpdate and ends
+-- with ClearUpdate. Both unhook the TickPump that BaseMenu.install wired
+-- here, so the wrapper re-arms it before announcing.
+--
+-- Both paths register fresh on every Context include (no civvaccess_shared
+-- install-once flag): the flag would persist across Context re-inits while
+-- the listener or wrapper it gates is stranded with a dead env.
+local baseCompleteGameInit = CompleteGameInit
+if type(baseCompleteGameInit) == "function" then
+    CompleteGameInit = function(...)
+        baseCompleteGameInit(...)
+        TickPump.install(ContextPtr)
+        Log.tryCall("LoadScreenAccess.announceReady", announceReady)
+    end
+else
+    Log.installEvent(
+        Events,
+        "SequenceGameInitComplete",
+        Log.safeListener("LoadScreenAccess.onSequenceGameInitComplete", announceReady),
+        "LoadScreenAccess"
+    )
+end

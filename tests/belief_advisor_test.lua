@@ -91,6 +91,24 @@ function M.test_two_beliefs_rank_gold_and_silver()
     T.eq(suffixes[2], "silver", "lower of two is silver")
 end
 
+-- The religion chooser scores a candidate against the beliefs picked in the
+-- other slots, and a synergy can reorder the tiers. Dropping those arguments
+-- still returns scores, so the trophies would be wrong with nothing to show
+-- for it.
+function M.test_other_picked_beliefs_reach_the_scorer()
+    setup({})
+    Game.ScoreBelief = function(_, beliefID, other1, other2, other3)
+        if beliefID == 2 and other1 == 7 and other2 == 9 and other3 == nil then
+            return 50
+        end
+        return beliefID
+    end
+    local suffixes = BeliefAdvisor.labelSuffixes({ 1, 2, 3 }, { 7, 9 })
+    T.eq(suffixes[2], "gold", "synergy with the other picks lifts belief 2 to gold")
+    T.eq(suffixes[3], "silver", "belief 3 drops to silver")
+    T.eq(suffixes[1], "bronze", "belief 1 drops to bronze")
+end
+
 -- All-equal scores (including all-zero) mark every belief gold; the vendor
 -- shows a gold trophy on each, so speech mirrors the screen.
 function M.test_uniform_scores_mark_everything_gold()

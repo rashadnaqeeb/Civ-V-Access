@@ -17,6 +17,12 @@ New Features and improvements:
 - The mod now speaks Czech when the game runs the Czech fan translation.
 - Civ V Access now installs and updates through the Loadstone mod manager, which replaces the old installer. It asks the same profile and game-version questions as the old installer, keeps the original game files it replaces and puts them back on uninstall, and picks up an install made by the old installer, backups included.
 - The Conquest of the New World Deluxe scenario is playable from the Scenarios menu.
+- Vox Populi and Community Patch support now tracks Vox Populi 5.5.
+- In Vox Populi, an aircraft's action menu (Tab) has the group commands the game otherwise puts on Shift or Alt with a right-click: Massed strike sends every aircraft of that type on the base against one target in turn, and Rebase all of this type and Rebase damaged of this type move the whole group, or only its damaged aircraft, to a city or carrier you pick from a list.
+- In Vox Populi, Ctrl+Enter while picking a Move To target moves the unit and then carries out its order on arrival, the keyboard form of the game's Ctrl + right-click: military units go on alert, workers repair or build the improvement the resource needs, archaeologists dig, missionaries spread religion, inquisitors remove heresy, diplomatic units conduct their mission, and great people build their special improvement.
+
+Bug fixes:
+- You can now swap tiles between your cities, as the game always allowed. On the city screen's tile map, the cursor reaches tiles controlled by another of your cities, which it reads as swappable, and pressing Enter on one swaps it to the city you are viewing. In Vox Populi this also works for puppets.
 
 ## [2.4.0] - 2026-10-22
 

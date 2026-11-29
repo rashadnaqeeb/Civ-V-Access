@@ -106,6 +106,74 @@ local function isInWorkingArea(city, plot)
     return workingCity:GetID() == city:GetID() and workingCity:GetOwner() == city:GetOwner()
 end
 
+-- The other city of the same owner that currently holds a tile inside this
+-- city's ring, or nil. These are the tiles the city screen marks as worked by
+-- (or assigned to) another city: clicking one hands it to the city being
+-- viewed, whose governor then decides whether to work it. Ownership of the
+-- tile does not change, only which city may work it.
+local function otherCityHolding(city, plot)
+    if city == nil or plot == nil or plot:IsCity() then
+        return nil
+    end
+    if plot:GetOwner() ~= city:GetOwner() then
+        return nil
+    end
+    local holder = plot:GetWorkingCity()
+    if holder == nil then
+        return nil
+    end
+    if holder:GetID() == city:GetID() and holder:GetOwner() == city:GetOwner() then
+        return nil
+    end
+    if plotIndexInRing(city, plot) == nil then
+        return nil
+    end
+    return holder
+end
+
+-- Community Patch lets a puppet pull in tiles its owner's other cities hold,
+-- the one write a puppet's viewing-mode screen allows. Mirrors the body's
+-- CanSwapPuppetPlot for the parts otherCityHolding has not already checked.
+-- The base game has no such rule, so viewing mode blocks the action there.
+local function puppetMayTakeTiles(city)
+    return Game.IsCustomModOption ~= nil
+        and city:IsPuppet()
+        and not city:IsIgnoreCityForHappiness()
+        and city:GetOwner() == Game.GetActivePlayer()
+end
+
+-- Would the engine hand this held tile to the viewed city on Enter? Mirrors
+-- each engine's DoAlterWorkingPlot so the announcement never promises a swap
+-- that the engine then drops.
+-- * Base game: refused only when a puppet holds the tile by an assignment
+--   (its working-city override), and from a view-only city screen.
+-- * Community Patch: refused while either city is in resistance or being
+--   razed, or the tile is blockaded; from a view-only screen, allowed only
+--   for an eligible puppet. The engine tests the tile's natural city, which
+--   Lua can't read; that is the holder unless a third city borrowed it.
+local function canSwapTile(city, holder, plot)
+    if isForeign(city) then
+        return false
+    end
+    if Game.IsCustomModOption == nil then
+        if UI.IsCityScreenViewingMode() then
+            return false
+        end
+        local override = plot:GetWorkingCityOverride()
+        return override == nil or not override:IsPuppet()
+    end
+    if UI.IsCityScreenViewingMode() and not puppetMayTakeTiles(city) then
+        return false
+    end
+    if city:IsResistance() or city:IsIgnoreCityForHappiness() then
+        return false
+    end
+    if holder:IsResistance() or holder:IsIgnoreCityForHappiness() then
+        return false
+    end
+    return not plot:IsBlockaded(city:GetOwner())
+end
+
 -- Worked and pinned are orthogonal engine flags, not a single state:
 -- pinned tiles whose citizen was displaced (enemy adjacent, blockade) end
 -- up pinned-but-not-worked, and the flag doesn't auto-clear. Report each
@@ -137,19 +205,26 @@ local function hexTileAnnouncement(plot)
     local parts = {}
     local px, py = plot:GetX(), plot:GetY()
     local isCenter = (px == city:GetX() and py == city:GetY())
-    -- Three disjoint cases that lead the announcement:
+    -- Four disjoint cases that lead the announcement:
     -- 1) Center -- the yield line and glance cover it; skip state.
     -- 2) In working area (this city owns and can reach the tile) -- emit
     --    worked / pinned / blocked tokens.
-    -- 3) Purchasable -- emit buy cost (affordable or "cannot afford"). A
-    --    tile can be in nav ring but not working area (out of current
-    --    radius) and not purchasable (already owned by another city of
-    --    ours); we fall through silently for those -- the glance tells
-    --    the user who owns it.
+    -- 3) Held by another of the owner's cities -- "swappable", or "not
+    --    swappable" when the engine would refuse the swap. Not the holder's
+    --    worked state: "worked" / "not worked" would read as this city's.
+    --    The economy line below names the holder ("controlled by X").
+    -- 4) Purchasable -- emit buy cost (affordable or "cannot afford").
     if not isCenter then
+        local holder = otherCityHolding(city, plot)
         if isInWorkingArea(city, plot) then
             for _, t in ipairs(workedStateTokens(city, plot)) do
                 parts[#parts + 1] = t
+            end
+        elseif holder ~= nil then
+            if canSwapTile(city, holder, plot) then
+                parts[#parts + 1] = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_SWAPPABLE")
+            else
+                parts[#parts + 1] = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_SWAPPABLE")
             end
         elseif city:CanBuyPlotAt(px, py, true) then
             -- On a foreign / spy city, suppress the gold cost. The number
@@ -204,6 +279,11 @@ local function hexMapScope(x, y)
     -- Any tile this city actually owns (covers worked, blocked, out-of-
     -- current-radius-but-owned edge cases).
     if isInWorkingArea(c, plot) then
+        return true
+    end
+    -- Tiles in the ring that another of the owner's cities holds, which
+    -- this city can take over.
+    if otherCityHolding(c, plot) ~= nil then
         return true
     end
     -- Any purchasable tile, including unaffordable ones so the user can
@@ -264,6 +344,28 @@ local function activateHexTile()
             )
             return
         end
+        Network.SendDoTask(city:GetID(), TaskTypes.TASK_CHANGE_WORKING_PLOT, ringIdx, -1, false, false, false, false)
+        TickPump.runOnce(function()
+            SpeechPipeline.speakInterrupt(hexTileAnnouncement(Map.GetPlot(cx, cy)))
+        end)
+        return
+    end
+    -- Tile held by another of our cities: the same task hands it to this
+    -- city and lets the governor decide whether to work it. canSwapTile
+    -- screens out the requests the engine would drop, which are refused
+    -- here with the same "not swappable" the tile announces. The re-read
+    -- after sending still speaks whatever the engine settled on.
+    local holder = otherCityHolding(city, plot)
+    if holder ~= nil then
+        if isForeign(city) then
+            refuseForeign("TXT_KEY_CIVVACCESS_CITYVIEW_FOREIGN_NO_WORK_TILE")
+            return
+        end
+        if not canSwapTile(city, holder, plot) then
+            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_SWAPPABLE"))
+            return
+        end
+        local ringIdx = plotIndexInRing(city, plot)
         Network.SendDoTask(city:GetID(), TaskTypes.TASK_CHANGE_WORKING_PLOT, ringIdx, -1, false, false, false, false)
         TickPump.runOnce(function()
             SpeechPipeline.speakInterrupt(hexTileAnnouncement(Map.GetPlot(cx, cy)))

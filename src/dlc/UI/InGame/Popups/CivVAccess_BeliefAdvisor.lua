@@ -12,16 +12,23 @@ BeliefAdvisor = {}
 -- for unranked beliefs. Mirrors the vendor's ranking exactly: the three
 -- highest scores in the list are the tier thresholds and ties share a
 -- tier, so more than three beliefs can carry trophies.
-function BeliefAdvisor.labelSuffixes(beliefIDs)
+--
+-- otherBeliefIDs (optional) are the beliefs already picked in the other
+-- slots of the religion being assembled. The religion chooser scores each
+-- candidate against them, so the same belief can rank differently
+-- depending on what else is chosen; the pantheon chooser has no other
+-- slots and passes none.
+function BeliefAdvisor.labelSuffixes(beliefIDs, otherBeliefIDs)
     local suffixes = {}
     if Game.ScoreBelief == nil or OptionsManager.IsNoBasicHelp() then
         return suffixes
     end
     local ePlayer = Game.GetActivePlayer()
+    local others = otherBeliefIDs or {}
     local scores = {}
     local rank1, rank2, rank3 = 0, 0, 0
     for _, beliefID in ipairs(beliefIDs) do
-        local score = Game.ScoreBelief(ePlayer, beliefID)
+        local score = Game.ScoreBelief(ePlayer, beliefID, unpack(others))
         scores[beliefID] = score
         if score >= rank1 then
             rank3 = rank2

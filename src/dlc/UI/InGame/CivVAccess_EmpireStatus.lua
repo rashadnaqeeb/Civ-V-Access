@@ -1407,11 +1407,11 @@ local function policyDetail()
 
         -- The Community Patch tooltip's policy-cost block: the reductions and
         -- the tenet surcharge moving the next policy away from its base cost.
-        -- The tier explainer appears once the ideology tiers can be reached,
-        -- matching the engine's own threshold.
+        -- The tier explainer appears once the ideology tiers can be reached or
+        -- a tenet is already adopted, matching the engine's own condition.
         local changes = EngineData.policyCostChanges(player)
         if changes ~= nil then
-            if changes.policiesAdopted >= TENET_EXPLAINER_POLICIES then
+            if changes.policiesAdopted >= TENET_EXPLAINER_POLICIES or changes.tenetsAdopted > 0 then
                 d.add(
                     Text.format(
                         "TXT_KEY_TP_POLICY_TENET_PENALTY_EXPLAINER",
@@ -1435,8 +1435,11 @@ local function policyDetail()
                 moves[#moves + 1] = Text.format("TXT_KEY_TP_POLICY_DISCOUNT_FROM_TRAITS", changes.fromTraits)
             end
             if changes.tenetPenalty > 0 and changes.tenetsAdopted > 0 then
-                moves[#moves + 1] =
-                    Text.format("TXT_KEY_TP_POLICY_TENET_PENALTY", changes.tenetPenalty, changes.tenetsAdopted)
+                -- The engine's line takes the surcharge as a ready-made cost
+                -- factor ("times 1.12"), not a bare percent.
+                local factor =
+                    Text.format("TXT_KEY_TP_COST_FACTOR_TIMES", cityCostPercentText((100 + changes.tenetPenalty) / 100))
+                moves[#moves + 1] = Text.format("TXT_KEY_TP_POLICY_TENET_PENALTY", factor, changes.tenetsAdopted)
             end
             if #moves > 0 then
                 d.add(Text.key("TXT_KEY_TP_POLICY_DISCOUNT_HEADER"))

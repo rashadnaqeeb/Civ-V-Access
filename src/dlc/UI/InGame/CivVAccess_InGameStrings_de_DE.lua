@@ -112,6 +112,12 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_COMMIT"] = "Eingabe"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_COMMIT"] = "Aktion auf dem Zielfeld bestätigen"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_QUEUE"] = "Umschalt plus Eingabe"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_QUEUE"] = "Aktion in die Missionsliste der Einheit einreihen"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_MOVE_ACT"] = "Strg plus Eingabe"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_MOVE_ACT"] =
+    "Dorthin ziehen und bei Ankunft handeln: Alarmbereitschaft, Ausgrabung, Reparatur oder Verbesserung, Religion verbreiten, Häresie beseitigen, diplomatische Mission oder die Geländeverbesserung einer Großen Persönlichkeit"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_QUEUED"] = "unterwegs, dann {1_Action}"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_NONE"] = "bei Ankunft hier nichts zu tun"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_CANNOT_BUILD"] = "{1_Build} hier nicht möglich"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_CANCEL"] = "Escape"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL"] = "Zielmodus abbrechen"
 -- Generic "the action was abandoned" feedback.
@@ -283,6 +289,22 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"] = "keine Ve
 -- the destination by name from the action menu; the confirm names what
 -- they picked.
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASED_TO"] = "verlegt nach {1_Name}"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_AIRCRAFT_COUNT"] = {
+    one = "{1_N} Flugzeug",
+    other = "{1_N} Flugzeuge",
+}
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE"] = "Gebündelter Luftangriff"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_HELP"] =
+    "Jedes Flugzeug dieses Typs auf dem Stützpunkt greift nacheinander das Ziel an, beginnend mit dem gesündesten, bis keines mehr Angriffe übrig hat. Gegen eine Stadt endet der Angriff, sobald die Stadt nur noch 1 Trefferpunkt hat."
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_NO_ENEMY"] = "hier kein Feind, mit dem Sie im Krieg sind"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_LAUNCHED"] = "gebündelter Luftangriff gestartet"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_DONE"] = "gebündelter Luftangriff beendet"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_ALL"] = "Alle Flugzeuge dieses Typs verlegen"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_ALL_HELP"] =
+    "Jedes Flugzeug dieses Typs auf dem Stützpunkt, das das Ziel erreichen kann, wird dorthin verlegt."
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_DAMAGED"] = "Beschädigte Flugzeuge dieses Typs verlegen"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_UNIT_REBASE_DAMAGED_HELP"] =
+    "Nur die beschädigten Flugzeuge dieses Typs auf dem Stützpunkt werden verlegt, die am stärksten beschädigten zuerst, damit sie sich erholen können, während die unversehrten bleiben."
 -- Airlift sub-menu. Two-stage picker: pick a destination city from this
 -- list (own-team cities with airports that have at least one valid hex
 -- around them), then the cursor jumps there and target mode opens so the
@@ -1189,13 +1211,16 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_WORKED"] = "bebaut"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_PINNED"] = "angeheftet"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_BLOCKED"] = "blockiert"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_WORKED"] = "nicht bebaut"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_SWAPPABLE"] = "tauschbar"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_SWAPPABLE"] = "nicht tauschbar"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_BUY_COST"] = "käuflich, {1_Gold} Gold"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_BUY_UNAFFORDABLE"] = "käuflich, {1_Gold} Gold, nicht leistbar"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_CANNOT_AFFORD"] = "nicht leistbar"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_MOVE"] = "Q A Z E D C"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_MOVE"] = "Cursor über Stadtfelder bewegen"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_ENTER"] = "Enter"
-CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_ENTER"] = "Feld bebauen oder kaufen"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_ENTER"] =
+    "Feld bebauen, mit einer anderen Ihrer Städte tauschen oder kaufen"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_BACK"] = "Escape"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_BACK"] = "Zurück zum Stadtüberblick"
 

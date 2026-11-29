@@ -117,14 +117,15 @@ def check_clean_db(gameplay_db, allow_squads, cp_only):
 ADDINS = [
     "CameraView", "EventChoicePopupCity", "CityEventPopup", "Destination",
     "EspionageChoicePopup", "EventPopup", "EventChoicePopup", "EventOverview",
-    "GlobalCityBombardRange", "CBP_IncaFunctions", "CorporationsOverview",
-    "GlobalArchaeologistDigSites", "OverlayAntiquities_MiniMapOverlayHook",
-    "OverlayAntiquities", "RandomVCPopup", "VassalageOverview",
+    "GlobalCityBombardRange", "WorkerPlanner", "CBP_IncaFunctions",
+    "CorporationsOverview", "GlobalArchaeologistDigSites",
+    "OverlayAntiquities_MiniMapOverlayHook", "OverlayAntiquities",
+    "RandomVCPopup", "VassalageOverview",
 ]
 CP_ADDINS = [
     "CameraView", "EventChoicePopupCity", "CityEventPopup", "Destination",
     "EspionageChoicePopup", "EventPopup", "EventChoicePopup", "EventOverview",
-    "GlobalCityBombardRange",
+    "GlobalCityBombardRange", "WorkerPlanner",
 ]
 
 # Mod folders to embed, in load order. Names match the clone's folders.

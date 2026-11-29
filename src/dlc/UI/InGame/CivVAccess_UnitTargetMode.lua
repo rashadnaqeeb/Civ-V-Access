@@ -31,6 +31,7 @@ UnitTargetMode = {}
 
 local MOD_NONE = 0
 local MOD_SHIFT = 1
+local MOD_CTRL = 2
 
 -- Tracks the actor's unit ID while this handler is on the stack.
 -- Exposed via UnitTargetMode.currentActorID so UnitControl's selection-
@@ -998,8 +999,10 @@ local function commitAtCursor(self, queued)
         return
     end
 
-    -- Queued melee rejection: combat doesn't queue meaningfully.
-    if queued and isMeleeAttackMode(mode) then
+    -- Queued melee rejection: combat doesn't queue meaningfully. A commit
+    -- override (the massed strike) is a whole wave of attacks, which queues
+    -- no better.
+    if queued and (isMeleeAttackMode(mode) or self._commit ~= nil) then
         SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_NOT_QUEUEABLE"))
         return
     end
@@ -1100,6 +1103,16 @@ local function commitAtCursor(self, queued)
     end
 
     self._pendingFallback = nil
+    -- A commit override runs in place of the mode's own mission once the
+    -- mode's gate has passed. It returns whether it committed and what to
+    -- speak; target mode closes either way, as the gate failures above do.
+    if self._commit ~= nil then
+        local _, text = self._commit(self._actor, plot)
+        SpeechPipeline.speakInterrupt(text)
+        HandlerStack.removeByName("UnitTargetMode", false)
+        restoreSelection()
+        return
+    end
     if queued then
         -- Route-to mirrors the route-summary speech the plain-Enter
         -- path now speaks. On an empty queue the worker will route
@@ -1139,14 +1152,51 @@ local function commitAtCursor(self, queued)
     restoreSelection()
 end
 
+-- Ctrl+Enter in move mode (Vox Populi): move to the cursor, then carry out
+-- the unit's on-arrival order (MoveAndAct). Only a clean move to the cursor
+-- tile qualifies: a path failure would leave the unit short of the tile the
+-- order is for, and an enemy there turns the move into an attack, so both
+-- speak the move diagnostic and stay in target mode. With no order for the
+-- unit or tile, the reason is spoken and nothing moves.
+local function commitMoveAndAct(self)
+    local plot = cursorPlot()
+    if plot == nil then
+        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_ACTION_FAILED"))
+        return
+    end
+    local order, reason = MoveAndAct.followUp(self._actor, plot)
+    if order == nil then
+        SpeechPipeline.speakInterrupt(reason)
+        return
+    end
+    local text, commitPlot, canCommit = moveModePreview(self._actor, plot)
+    if commitPlot ~= nil or not canCommit then
+        SpeechPipeline.speakInterrupt(text)
+        return
+    end
+    self._pendingFallback = nil
+    pushMission(self, GameInfoTypes.MISSION_MOVE_TO, plot, self._mode, false)
+    MoveAndAct.push(order)
+    SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_QUEUED", order.label))
+    HandlerStack.removeByName("UnitTargetMode", false)
+    restoreSelection()
+end
+
 local bind = HandlerStack.bind
 
 -- Push target-mode handler. `actor` is the unit the action is being
 -- committed against; `iAction` is the hash that entered this mode (kept
 -- for logging / future verb-display use); `mode` is the engine interface
 -- mode the menu commit just set (so we don't re-read UI.GetInterfaceMode
--- and race the engine's own transitions).
-function UnitTargetMode.enter(actor, iAction, mode)
+-- and race the engine's own transitions). `opts` is optional:
+--   label  -- spoken ahead of "target mode" on entry, naming the verb when
+--             it is not the mode's own (the massed strike rides the air
+--             strike mode).
+--   commit -- function(actor, plot) -> ok, text. Replaces the mode's
+--             mission push on Enter once the mode's gate passes; Shift+Enter
+--             is refused as not queueable.
+function UnitTargetMode.enter(actor, iAction, mode, opts)
+    opts = opts or {}
     if actor == nil then
         Log.warn("UnitTargetMode.enter: nil actor; aborting")
         return
@@ -1174,6 +1224,7 @@ function UnitTargetMode.enter(actor, iAction, mode)
         -- Space / Enter that returns no commitPlot for the same plot.
         -- See the block comment on commitAtCursor for the state machine.
         _pendingFallback = nil,
+        _commit = opts.commit,
     }
     self.bindings = {
         bind(Keys.VK_SPACE, MOD_NONE, function()
@@ -1231,6 +1282,16 @@ function UnitTargetMode.enter(actor, iAction, mode)
             UnitActionMenu.open(actor)
         end, "Switch verb"),
     }
+    -- Vox Populi's move-and-act, on the chord its Ctrl + right-click maps
+    -- to. Bound only in the single-unit Move To mode on that engine (the
+    -- order goes to the selected unit, not a group): everywhere else
+    -- Ctrl+Enter falls through to Baseline's end turn as before.
+    local moveAndAct = mode == InterfaceModeTypes.INTERFACEMODE_MOVE_TO and MoveAndAct.available()
+    if moveAndAct then
+        self.bindings[#self.bindings + 1] = bind(Keys.VK_RETURN, MOD_CTRL, function()
+            commitMoveAndAct(self)
+        end, "Move, then act on arrival")
+    end
     -- Block Baseline's Alt+QAZEDC direct-move and Alt+letter quick-actions
     -- (fortify / heal / pillage / wake / etc.) while the engine is mid-target
     -- mode; without the blocks a stray Alt+key commits against the actor and
@@ -1272,6 +1333,12 @@ function UnitTargetMode.enter(actor, iAction, mode)
             description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL",
         },
     }
+    if moveAndAct then
+        table.insert(self.helpEntries, 5, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_MOVE_ACT",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_MOVE_ACT",
+        })
+    end
     -- onDeactivate always restores the selection mode. Belt-and-
     -- suspenders: every binding that pops also calls restoreSelection,
     -- but an external popAbove / popByName could still unwind us.
@@ -1281,7 +1348,11 @@ function UnitTargetMode.enter(actor, iAction, mode)
         restoreSelection()
     end
     self.onActivate = function()
-        speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_MODE"))
+        local modeText = Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_MODE")
+        if opts.label ~= nil then
+            modeText = opts.label .. ", " .. modeText
+        end
+        speakInterrupt(modeText)
     end
     if HandlerStack.push(self) then
         _currentActorID = actor:GetID()

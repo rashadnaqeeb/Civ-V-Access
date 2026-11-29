@@ -202,7 +202,7 @@ globals = {
     "ScenarioRegistry", "ScenarioBriefing",
     "GameScreens", "LaunchBar",
     "Turn", "TurnTimer",
-    "UnitSpeech", "UnitActionMenu", "UnitTargetMode", "UnitControl",
+    "UnitSpeech", "UnitActionMenu", "UnitTargetMode", "UnitControl", "AirGroupActions", "MoveAndAct",
     "UnitControlCombat", "UnitControlMovement", "UnitControlSelection",
     -- Squad layer (Community Patch / Vox Populi only).
     "SquadRoster", "SquadSpeech", "SquadFocusCore",
@@ -253,6 +253,14 @@ globals = {
     "SetSelected", "SortByName", "SortByLastModified",
     "ShowResolutionCountdown", "ShowLanguageCountdown",
     "StartCountdown", "StopCountdown",
+    -- Community Patch bodies that drive a Context's SetUpdate themselves:
+    -- LoadScreen's CompleteGameInit (called once its deferred map layout
+    -- ends) and WorldView's MassedStrikeUpdate, whose run is live while
+    -- g_MassedStrike is set. Wrapped so TickPump survives them.
+    "CompleteGameInit", "MassedStrikeUpdate", "g_MassedStrike",
+    -- Vox Populi WorldView's aircraft ordering helpers, read by
+    -- AirGroupActions for the group aircraft commands.
+    "getOrderedAircraft", "highHpThenHighLevelFirst", "lowHpFirst",
     "Validate", "ValidateText", "View",
     "RefreshDLC", "RefreshMods", "SetupFileButtonList",
     "SortAndDisplayListings", "ModListPreamble", "DEFAULT_BACKGROUND",

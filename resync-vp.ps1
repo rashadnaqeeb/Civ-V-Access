@@ -214,6 +214,17 @@ function Assert-UpstreamRemote {
     }
 }
 
+# True when civvaccess is already based on $NewTag. The second test excludes a
+# same-tag smoke test and a downgrade, where $NewTag is in the fork's history
+# only because $OldTag descends from it.
+function Test-ForkAlreadyOn {
+    param([string]$OldTag)
+    & git -C $ClonePath merge-base --is-ancestor "refs/tags/$NewTag" civvaccess 2>$null
+    if ($LASTEXITCODE -ne 0) { return $false }
+    & git -C $ClonePath merge-base --is-ancestor "refs/tags/$NewTag" "refs/tags/$OldTag" 2>$null
+    return ($LASTEXITCODE -ne 0)
+}
+
 # ---------------------------------------------------------------- phases
 
 function Invoke-EnginePhase {
@@ -234,27 +245,37 @@ function Invoke-EnginePhase {
         Write-Host "NewTag equals the current pin: this is a no-op re-pin / plumbing smoke test." -ForegroundColor Yellow
     }
 
-    $replay = Get-Git @('log', '--oneline', "$OldTag..civvaccess")
-    Write-Host "Fork commits to replay onto ${NewTag}:`n$replay"
+    if (Test-ForkAlreadyOn -OldTag $OldTag) {
+        # The resume path after a conflict stop: the fork was rebased by hand.
+        # Rebasing $OldTag..civvaccess again would replay every upstream commit
+        # between the tags, and re-snapshotting would overwrite the pre-rebase
+        # backup with the rebased branch.
+        $carried = Get-Git @('log', '--oneline', "$NewTag..civvaccess")
+        Write-Host "civvaccess already sits on $NewTag (rebased by hand); skipping the snapshot and rebase. Fork commits:`n$carried" -ForegroundColor Yellow
+    }
+    else {
+        $replay = Get-Git @('log', '--oneline', "$OldTag..civvaccess")
+        Write-Host "Fork commits to replay onto ${NewTag}:`n$replay"
 
-    Write-Host "Snapshotting civvaccess to $backupBranch..."
-    Get-Git @('branch', '-f', $backupBranch, 'civvaccess') | Out-Null
+        Write-Host "Snapshotting civvaccess to $backupBranch..."
+        Get-Git @('branch', '-f', $backupBranch, 'civvaccess') | Out-Null
 
-    Write-Host "Rebasing..."
-    # git streams rebase progress to stderr; under ErrorActionPreference=Stop a
-    # 2>&1 merge would turn the first progress line into a terminating
-    # NativeCommandError before the exit-code check. Drop to Continue across the
-    # call and read $LASTEXITCODE for the real success/conflict signal.
-    $prevEAP = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    & git -C $ClonePath rebase --onto $NewTag $OldTag civvaccess 2>&1 | Write-Host
-    $rebaseExit = $LASTEXITCODE
-    $ErrorActionPreference = $prevEAP
-    if ($rebaseExit -ne 0) {
-        $stopped = (& git -C $ClonePath log -1 --oneline REBASE_HEAD 2>$null | Out-String).Trim()
-        & git -C $ClonePath rebase --abort 2>$null | Out-Null
-        Get-Git @('reset', '--hard', $backupBranch) | Out-Null
-        throw "Rebase onto $NewTag hit a conflict (near: $stopped). Branch restored from $backupBranch. Resolve the port commits by hand, then re-run -Phase engine."
+        Write-Host "Rebasing..."
+        # git streams rebase progress to stderr; under ErrorActionPreference=Stop a
+        # 2>&1 merge would turn the first progress line into a terminating
+        # NativeCommandError before the exit-code check. Drop to Continue across the
+        # call and read $LASTEXITCODE for the real success/conflict signal.
+        $prevEAP = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        & git -C $ClonePath rebase --onto $NewTag $OldTag civvaccess 2>&1 | Write-Host
+        $rebaseExit = $LASTEXITCODE
+        $ErrorActionPreference = $prevEAP
+        if ($rebaseExit -ne 0) {
+            $stopped = (& git -C $ClonePath log -1 --oneline REBASE_HEAD 2>$null | Out-String).Trim()
+            & git -C $ClonePath rebase --abort 2>$null | Out-Null
+            Get-Git @('reset', '--hard', $backupBranch) | Out-Null
+            throw "Rebase onto $NewTag hit a conflict (near: $stopped). Branch restored from $backupBranch. Rebase civvaccess onto $NewTag by hand (git rebase --onto $NewTag $OldTag civvaccess, resolving the port commits), then re-run -Phase engine; it detects the rebased branch and goes straight to the build."
+        }
     }
 
     # The canary's version immediate must match upstream's MOD_DLL_VERSION_NUMBER.

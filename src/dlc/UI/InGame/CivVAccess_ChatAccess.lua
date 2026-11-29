@@ -176,15 +176,20 @@ end
 
 local function toggleChatPanel()
     -- LekMod wires its reworked DiploCorner chat even in single player
-    -- (Controls.DummyStack marks that body), so the panel is usable there;
-    -- vanilla / VP keep chat multiplayer-only and no-op in single player.
-    if not Game:IsNetworkMultiPlayer() and Controls.DummyStack == nil then
+    -- (Controls.DummyStack marks that body), so the panel is usable there.
+    -- Community Patch sends its engine warnings through chat and opens the
+    -- chat panel for them outside network games too, so once that panel is
+    -- showing there is history to review. Otherwise chat is multiplayer-only
+    -- and the key is a no-op in single player.
+    local chatShowing = Controls.ChatPanel ~= nil and not Controls.ChatPanel:IsHidden()
+    if not Game:IsNetworkMultiPlayer() and Controls.DummyStack == nil and not chatShowing then
         SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CHAT_SP_NOOP"))
         return
     end
     if closeChatPanel() then
         return
     end
+    local reviewFirst = chatShowing and not Game:IsNetworkMultiPlayer() and Controls.DummyStack == nil
     local composeItems = chatComposeItems()
     local textfieldItem = composeItems[1]
     local chatHandler = BaseMenu.create({
@@ -194,8 +199,9 @@ local function toggleChatPanel()
         escapePops = true,
         -- Land on Compose first: the user pressed `\` to send a message,
         -- not to review history. They can Tab to Messages if they want
-        -- the recent log instead.
-        initialTabIndex = 2,
+        -- the recent log instead. Outside a network game the only chat is
+        -- the engine's own warnings, so there the history comes first.
+        initialTabIndex = reviewFirst and 1 or 2,
         tabs = {
             {
                 name = "TXT_KEY_CIVVACCESS_INGAME_CHAT_MESSAGES_TAB",
@@ -251,7 +257,11 @@ local function toggleChatPanel()
     -- at build time) but its TakeFocus has to run after the engine's
     -- KEYDOWN/KEYUP for `\` settles, otherwise the matching KEYUP revokes
     -- the just-taken focus. The HandlerStack.active() guard catches a
-    -- racing close (Esc tapped before the tick fires).
+    -- racing close (Esc tapped before the tick fires). Skipped when the
+    -- panel opened on the history instead.
+    if reviewFirst then
+        return
+    end
     TickPump.runOnce(function()
         if HandlerStack.active() ~= chatHandler then
             return

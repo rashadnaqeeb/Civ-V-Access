@@ -226,14 +226,15 @@ function Get-CivVAccessIngameAddinBlock {
     $vpAddins = @(
         'CameraView', 'EventChoicePopupCity', 'CityEventPopup', 'Destination',
         'EspionageChoicePopup', 'EventPopup', 'EventChoicePopup', 'EventOverview',
-        'GlobalCityBombardRange', 'CBP_IncaFunctions', 'CorporationsOverview',
-        'GlobalArchaeologistDigSites', 'OverlayAntiquities_MiniMapOverlayHook',
-        'OverlayAntiquities', 'RandomVCPopup', 'VassalageOverview'
+        'GlobalCityBombardRange', 'WorkerPlanner', 'CBP_IncaFunctions',
+        'CorporationsOverview', 'GlobalArchaeologistDigSites',
+        'OverlayAntiquities_MiniMapOverlayHook', 'OverlayAntiquities',
+        'RandomVCPopup', 'VassalageOverview'
     )
     $cpAddins = @(
         'CameraView', 'EventChoicePopupCity', 'CityEventPopup', 'Destination',
         'EspionageChoicePopup', 'EventPopup', 'EventChoicePopup', 'EventOverview',
-        'GlobalCityBombardRange'
+        'GlobalCityBombardRange', 'WorkerPlanner'
     )
     $addins = if ($Engine -eq 'cp') { $cpAddins } else { $vpAddins }
     $addinLuaList = ($addins | ForEach-Object { "`t`t`"$_`"," }) -join "`r`n"

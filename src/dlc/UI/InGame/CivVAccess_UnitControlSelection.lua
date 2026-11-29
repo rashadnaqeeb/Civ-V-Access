@@ -185,11 +185,39 @@ function UnitControlSelection.selectAndReveal(unit)
     return not alreadySelected
 end
 
+-- Selection announcements held back while a group command walks the
+-- selection across its units (AirGroupActions: each aircraft is selected so
+-- the net message acts on it). Without this the player hears every member
+-- named in turn and the cursor jumps after each. holdQuiet covers a run of
+-- unknown length; quietFor a fixed number of frames, enough for the events
+-- a synchronous loop sets off.
+local _quietHeld = false
+local _quietUntilFrame = -1
+
+function UnitControlSelection.quietFor(frames)
+    _quietUntilFrame = math.max(_quietUntilFrame, TickPump.frame() + frames)
+end
+
+function UnitControlSelection.holdQuiet(on)
+    _quietHeld = on
+    if not on then
+        -- A grace window for the last selection event of the run.
+        UnitControlSelection.quietFor(5)
+    end
+end
+
+local function isQuiet()
+    return _quietHeld or TickPump.frame() <= _quietUntilFrame
+end
+
 local function onUnitSelectionChanged(playerID, unitID, _hexI, _hexJ, _hexK, isSelected)
     if not isSelected then
         return
     end
     if playerID ~= Game.GetActivePlayer() then
+        return
+    end
+    if isQuiet() then
         return
     end
     -- Skip when the city-strike picker is on top. The engine's
