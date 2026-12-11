@@ -180,6 +180,7 @@ end
 -- their bodies later.
 local currentItems
 local currentIndex
+local recordHeard
 
 -- Sound cues --------------------------------------------------------------
 --
@@ -315,6 +316,7 @@ local function landingSpeak(menu, item, queued)
     end
     SpeechPipeline.speak(text, kind)
     playDrillableIfGroup(item)
+    recordHeard(menu)
 end
 
 -- Walk helpers ------------------------------------------------------------
@@ -608,11 +610,56 @@ local function anchoredIndex(oldIds, oldIndex, newItems, newIds)
     return clampIndex(newItems, oldIndex)
 end
 
+-- What the cursor path held when the player last heard it: the raw
+-- identity at each level, with the tab and indices it was recorded at.
+-- Groups built by an uncached itemsFn re-read the game on every access, so
+-- by the time a rebuild captures the cursor its list may already have
+-- shifted under it (opening a policy branch drops the branch's "open" row
+-- before the dirty event rebuilds). While the cursor has not moved since,
+-- this is the item the player is on.
+recordHeard = function(menu)
+    local heard = { tab = menu._tabIndex, level = menu._level, indices = {}, keys = {}, explicit = {} }
+    local items = topLevelItems(menu)
+    for l = 1, menu._level do
+        local idx = menu._indices[l]
+        local item = idx and items[idx]
+        if item == nil then
+            break
+        end
+        heard.indices[l] = idx
+        heard.keys[l] = rawIdentity(item)
+        heard.explicit[l] = item.focusKey ~= nil
+        if l == menu._level or type(item.children) ~= "function" then
+            break
+        end
+        items = item:children()
+    end
+    menu._heard = heard
+end
+
+-- The recorded path, if the cursor is still exactly where it was recorded.
+local function heardStillAt(self)
+    local h = self._heard
+    if h == nil or h.tab ~= self._tabIndex or h.level ~= self._level then
+        return nil
+    end
+    for l = 1, self._level do
+        if h.indices[l] ~= self._indices[l] then
+            return nil
+        end
+    end
+    return h
+end
+
 -- Snapshot of the cursor path: per level, the focused item's identity, its
 -- index, and the old list's identities (for the neighbour search after the
--- swap).
+-- swap). Where the list shifted under an unmoved cursor since the player
+-- heard it, the heard item wins: found elsewhere in the list, the path
+-- follows it there; gone already, the level is marked `slid` and the
+-- rebuild lands on the row that slid into its place.
 local function captureFocusPath(self)
     local path = {}
+    local heard = heardStillAt(self)
     local items = topLevelItems(self)
     for l = 1, self._level do
         local idx = self._indices[l]
@@ -621,7 +668,17 @@ local function captureFocusPath(self)
             break
         end
         local ids = indexIdentities(items)
-        path[l] = { key = ids.keys[idx], explicit = item.focusKey ~= nil, index = idx, ids = ids }
+        local key = ids.keys[idx]
+        local heardKey = heard ~= nil and heard.explicit[l] and heard.keys[l] or nil
+        if heardKey ~= nil and heardKey ~= key then
+            local at = ids.pos[heardKey]
+            if at == nil then
+                path[l] = { key = heardKey, explicit = true, index = idx, ids = ids, slid = true }
+                break
+            end
+            idx, item, key = at, items[at], heardKey
+        end
+        path[l] = { key = key, explicit = item.focusKey ~= nil, index = idx, ids = ids }
         if l == self._level or type(item.children) ~= "function" then
             break
         end
@@ -642,6 +699,12 @@ local function restoreFocusPath(self, path)
         local found = rec.key ~= nil and ids.pos[rec.key] or nil
         if found ~= nil then
             idx = found
+        elseif rec.slid then
+            lost = true
+            local slidKey = rec.ids.keys[rec.index]
+            idx = (slidKey ~= nil and ids.pos[slidKey])
+                or nearestSurvivor(rec.ids, rec.index, ids, 1)
+                or clampIndex(items, rec.index, true)
         elseif rec.explicit then
             lost = true
             idx = nearestSurvivor(rec.ids, rec.index, ids, 1) or clampIndex(items, rec.index, true)
@@ -1549,14 +1612,14 @@ function BaseMenu.create(spec)
         elseif isCurrent then
             local lost = restoreFocusPath(self, path)
             resetSearch(self)
-            if lost and not opts.silent and isLiveFocus(self) then
-                local item = currentItems(self)[currentIndex(self)]
-                if item ~= nil and item:isNavigable() then
-                    -- Queued: a rebuild that follows the player's own action
-                    -- (removing a row) lands after that action's confirmation
-                    -- rather than cutting it off.
-                    landingSpeak(self, item, true)
-                end
+            local item = currentItems(self)[currentIndex(self)]
+            if lost and not opts.silent and isLiveFocus(self) and item ~= nil and item:isNavigable() then
+                -- Queued: a rebuild that follows the player's own action
+                -- (removing a row) lands after that action's confirmation
+                -- rather than cutting it off.
+                landingSpeak(self, item, true)
+            else
+                recordHeard(self)
             end
         end
     end

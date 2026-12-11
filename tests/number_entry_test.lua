@@ -189,26 +189,57 @@ function M.test_commit_valid_number_calls_onCommit_and_pops()
     T.eq(HandlerStack.count(), 0, "handler popped after commit")
 end
 
-function M.test_commit_over_max_clamps_and_announces()
+-- A parent that re-reads its focused item when re-exposed, as BaseMenu does.
+local function pushParent()
+    HandlerStack.push({
+        name = "Parent",
+        bindings = {},
+        helpEntries = {},
+        onActivate = function()
+            SpeechPipeline.speak("Gold per turn")
+        end,
+    })
+end
+
+-- Speech time stands still inside one key and moves between keys, so the
+-- interrupt dedupe never merges the typed total with the committed value.
+local function useClock()
+    local now = 0
+    SpeechPipeline._timeSource = function()
+        return now
+    end
+    return function()
+        now = now + 1
+    end
+end
+
+function M.test_commit_over_max_clamps_and_speaks_value_before_parent()
     setup()
+    local tick = useClock()
+    pushParent()
     local committed, onCommit = onCommitCapture()
     BaseMenuNumberEntry.push({ promptLabel = "G", maxValue = 340, onCommit = onCommit })
     pressDigit(5)
     pressDigit(0)
     pressDigit(0)
+    tick()
     speaks = {}
     press(Keys.VK_RETURN)
     T.eq(committed[1], 340, "clamped to max")
-    T.eq(speaks[1].text, "340", "clamped value announced so user hears what committed")
-    T.falsy(speaks[1].interrupt, "committed value is queued so it tails parent re-announce")
+    T.eq(speaks[1].text, "340", "committed value first")
+    T.truthy(speaks[1].interrupt, "it answers the Enter")
+    T.eq(speaks[2].text, "Gold per turn", "parent re-read follows")
+    T.falsy(speaks[2].interrupt, "and queues behind the value")
 end
 
 function M.test_commit_unclamped_still_announces_committed_value()
     setup()
+    local tick = useClock()
     local committed, onCommit = onCommitCapture()
     BaseMenuNumberEntry.push({ promptLabel = "G", maxValue = 340, onCommit = onCommit })
     pressDigit(4)
     pressDigit(2)
+    tick()
     speaks = {}
     press(Keys.VK_RETURN)
     T.eq(committed[1], 42)

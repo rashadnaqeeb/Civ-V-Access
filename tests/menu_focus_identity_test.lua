@@ -277,4 +277,83 @@ function M.test_delete_returns_to_picker_on_neighbour()
     T.falsy(speaks[#speaks].interrupt, "neighbour follows the deletion message")
 end
 
+-- A group whose children are re-read live (uncached itemsFn) can lose the
+-- focused row before the rebuild captures the cursor: opening a policy
+-- branch drops its "open" row as soon as the game applies it. The row the
+-- player last heard still counts as lost, and the rebuild speaks the row
+-- that slid into its place.
+function M.test_live_group_row_gone_before_rebuild_is_spoken()
+    setup()
+    local opened = false
+    local function build()
+        return {
+            BaseMenuItems.Group({
+                labelText = "Tradition",
+                focusKey = "tradition",
+                cached = false,
+                itemsFn = function()
+                    local kids = {}
+                    if not opened then
+                        kids[#kids + 1] = row("Open Tradition", "open")
+                    end
+                    kids[#kids + 1] = row("Aristocracy", "aristocracy")
+                    kids[#kids + 1] = row("Legalism", "legalism")
+                    return kids
+                end,
+            }),
+        }
+    end
+    local h = openMenu(build())
+    InputRouter.dispatch(Keys.VK_RIGHT, 0, 256)
+    T.eq(focusedLabel(h), "Open Tradition")
+    clearArr(speaks)
+    opened = true
+    h.setItems(build())
+    T.eq(h._level, 2)
+    T.eq(focusedLabel(h), "Aristocracy")
+    T.eq(speaks[#speaks].text, "Aristocracy")
+end
+
+-- An edit commit whose rebuild removes the edited row (a trade amount set to
+-- 0): the committed value is spoken first, then the row focus landed on,
+-- queued behind it.
+function M.test_edit_commit_speaks_value_before_landing()
+    setup()
+    local now = 0
+    SpeechPipeline._timeSource = function()
+        return now
+    end
+    local eb = Polyfill.makeEditBox({ text = "5" })
+    Setup.populateControls({ Amount = eb })
+    local h
+    local function build(withAmount)
+        local items = {}
+        if withAmount then
+            items[#items + 1] = BaseMenuItems.Textfield({
+                controlName = "Amount",
+                labelText = "Gold",
+                focusKey = "gold",
+                priorCallback = function(text)
+                    if text == "0" then
+                        h.setItems(build(false))
+                    end
+                end,
+            })
+        end
+        items[#items + 1] = row("Embassy", "embassy")
+        return items
+    end
+    h = openMenu(build(true))
+    InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
+    eb:SetText("0")
+    now = now + 1
+    clearArr(speaks)
+    InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
+    T.eq(focusedLabel(h), "Embassy")
+    T.eq(speaks[1].text, "0", "committed value first")
+    T.truthy(speaks[1].interrupt)
+    T.eq(speaks[#speaks].text, "Embassy", "landing last")
+    T.falsy(speaks[#speaks].interrupt, "landing queues behind the value")
+end
+
 return M
