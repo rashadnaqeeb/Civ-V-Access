@@ -21,6 +21,24 @@
 --     being said about the old one. Grep SCREEN to find every line it
 --     covers.
 --
+-- One key, several lines. Plain lines in the same answer each interrupt,
+-- so a later line replaces an earlier one (a sub-menu closes, its parent
+-- re-reads, then the real answer speaks and cuts the re-read). Two kinds
+-- of line are about the screen rather than the answer, and must not cut
+-- off an answer the same key already gave:
+--
+--   * a SCREEN title, when the key's confirmation opened that screen
+--     ("building Warrior", then the production menu's title);
+--   * a re-read of the screen underneath, spoken while HandlerStack
+--     re-exposes a handler after the one above it closed ("moved up",
+--     then the queue menu re-reading; "Manage territory", then
+--     "map mode").
+--
+-- Each of these interrupts when it is the first line of the key's answer,
+-- and queues behind the answer otherwise. Within one answer, a line
+-- identical (ignoring case) to the line just before it is dropped, so a
+-- confirmation that names the screen it opens is heard once.
+--
 -- What "answers a key" means. InputRouter calls keyPressed() for every
 -- key-down it sees. From then until the next TickPump frame (capped at
 -- KEY_FRAME_SECONDS, for Contexts where nothing pumps) a plain line
@@ -207,20 +225,34 @@ function SpeechPipeline.carryKey(fn)
     end
 end
 
-local function shouldInterrupt(kind)
-    if kind == SpeechPipeline.SCREEN then
-        return true
-    end
+-- Decide (interrupt, token) for a line: token is the key it answers, or
+-- nil when it is not part of any key's answer.
+local function decide(kind)
     -- Kinds are strings. Anything else is a trailing return value from a
     -- text-producing call (speak(item:announce(menu)) also passes the
     -- item's sections table), so it means "plain line", as it always did.
     if type(kind) ~= "string" then
-        return SpeechPipeline.currentKey() ~= nil
+        kind = nil
     end
-    if kind ~= SpeechPipeline.MORE and kind ~= SpeechPipeline.EVENT then
+    if kind == SpeechPipeline.EVENT then
+        return false, nil
+    end
+    local token = SpeechPipeline.currentKey()
+    if kind == SpeechPipeline.MORE then
+        return false, token
+    end
+    if kind ~= nil and kind ~= SpeechPipeline.SCREEN then
         Log.error("SpeechPipeline.speak: unknown kind '" .. tostring(kind) .. "'; queueing")
+        return false, token
     end
-    return false
+    local aboutScreen = kind == SpeechPipeline.SCREEN or (civvaccess_shared.speechReexposing or 0) > 0
+    if aboutScreen and token ~= nil and keyState().answered == token then
+        return false, token
+    end
+    if kind == SpeechPipeline.SCREEN then
+        return true, token
+    end
+    return token ~= nil, token
 end
 
 -- Hotseat hard mute: civvaccess_shared.muted is set by the Ctrl+Shift+F12
@@ -234,7 +266,16 @@ function SpeechPipeline.speak(text, kind)
     if filtered == nil or filtered == "" then
         return
     end
-    local interrupt = shouldInterrupt(kind)
+    local interrupt, token = decide(kind)
+    local k = keyState()
+    local folded = string.lower(filtered)
+    if token ~= nil and k.answered == token and k.answeredText == folded then
+        return
+    end
+    if token ~= nil then
+        k.answered = token
+        k.answeredText = folded
+    end
     if interrupt then
         local now = SpeechPipeline._timeSource()
         if filtered == _lastInterruptText and (now - _lastInterruptTime) < DEDUPE_WINDOW_SECONDS then

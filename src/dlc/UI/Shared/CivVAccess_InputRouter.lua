@@ -209,6 +209,8 @@ end
 -- the moment any binding fires, so the walk never sees a mutated stack
 -- under its own feet. Bindings that intend to keep the walk going after
 -- mutating the stack are not supported; add a new primitive before trying.
+local dispatchKey
+
 function InputRouter.dispatch(keyCode, modMask, msg, lp)
     if msg ~= WM_KEYDOWN and msg ~= WM_SYSKEYDOWN then
         return false
@@ -218,8 +220,15 @@ function InputRouter.dispatch(keyCode, modMask, msg, lp)
     -- frame answers this key and may interrupt. Marked on the raw keycode
     -- before any rewrite so the second dispatch of the same key-down
     -- (WorldView declines, InGame retries) is recognised as the same key.
-    SpeechPipeline.keyPressed(keyCode, lp)
+    -- The handling itself runs as the key's answer outright, however long
+    -- it takes: a binding that does slow synchronous work (deleting a save
+    -- file) must not outlast the window's time cap and have its own
+    -- confirmation queue.
+    local token = SpeechPipeline.keyPressed(keyCode, lp)
+    return SpeechPipeline.answering(token, dispatchKey, keyCode, modMask, msg, lp)
+end
 
+dispatchKey = function(keyCode, modMask, msg, lp)
     -- Rewrite Windows-substituted nav VKs back to their numpad twin so
     -- NUMPAD_MIRROR carries the press. See NAV_TO_NUMPAD / isNumpadOrigin
     -- for the discriminator that keeps dedicated nav-cluster presses
