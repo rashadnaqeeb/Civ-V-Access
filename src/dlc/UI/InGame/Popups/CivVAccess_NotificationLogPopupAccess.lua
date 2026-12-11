@@ -517,6 +517,7 @@ if HAS_OPTIONS then
 end
 
 mainHandler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "NotificationLogPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_NOTIFICATION_LOG"),
     priorInput = priorInput,

@@ -71,6 +71,7 @@ local function preamble()
 end
 
 local handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "LeagueSplash",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_LEAGUE_SPLASH"),
     preamble = preamble,

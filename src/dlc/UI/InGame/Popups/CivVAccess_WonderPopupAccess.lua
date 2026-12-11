@@ -80,6 +80,7 @@ local function preamble()
 end
 
 local handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "WonderPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_WONDER_POPUP"),
     preamble = preamble,

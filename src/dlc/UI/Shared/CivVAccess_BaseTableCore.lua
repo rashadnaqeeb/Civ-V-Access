@@ -820,7 +820,7 @@ function BaseTable.create(spec)
         onEnter(self)
     end, HELP_ENTER))
     -- Type-ahead filter letters route through handleSearchInput.
-    add(HandlerStack.helpOnly(BaseMenuHelp.SEARCH))
+    add(HandlerStack.typeAheadHelp(BaseMenuHelp.SEARCH))
     if anyPedia then
         add(bind(Keys.I, MOD_CTRL, function()
             onPedia(self)

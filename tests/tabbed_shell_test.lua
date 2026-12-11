@@ -834,6 +834,38 @@ local function makeInstallCtx()
     }
 end
 
+function M.test_install_lists_escape_last_on_every_tab()
+    -- install's close-on-Esc binding carries a help line and composes after
+    -- the active tab's bindings, so ? ends with it whichever tab is open.
+    setup()
+    local ctx = makeInstallCtx()
+    local closeLine = { keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC", description = "SCREEN_CLOSE" }
+    local handler = TabbedShell.install(ctx, {
+        name = "X",
+        displayName = "TestScreen",
+        escapeHelp = closeLine,
+        tabs = {
+            stubTab({ tabName = "TXT_KEY_CIVVACCESS_TS_TAB_A", help = { { keyLabel = "AAA", description = "a" } } }),
+            stubTab({ tabName = "TXT_KEY_CIVVACCESS_TS_TAB_B" }),
+        },
+    })
+    ctx._sh(false, false)
+    local entries = HandlerStack.collectHelpEntries()
+    local last = nil
+    for _, e in ipairs(entries) do
+        if e.keyLabel == "TXT_KEY_CIVVACCESS_HELP_KEY_ESC" then
+            last = e
+        end
+    end
+    T.eq(last and last.description, "SCREEN_CLOSE")
+    handler.switchToTab(2)
+    local found = false
+    for _, e in ipairs(HandlerStack.collectHelpEntries()) do
+        found = found or e.description == "SCREEN_CLOSE"
+    end
+    T.truthy(found, "listed on the second tab too")
+end
+
 function M.test_install_hide_resets_active_tab_when_pedia_flag_clear()
     setup()
     local ctx = makeInstallCtx()

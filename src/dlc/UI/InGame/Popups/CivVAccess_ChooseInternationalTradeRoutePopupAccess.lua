@@ -160,6 +160,7 @@ local function rowLabel(dest, pPlayer, pUnit, originCity, targetCity, targetPlay
 end
 
 local mainHandler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "ChooseInternationalTradeRoutePopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_CHOOSE_INTERNATIONAL_TRADE_ROUTE"),
     preamble = preambleText,

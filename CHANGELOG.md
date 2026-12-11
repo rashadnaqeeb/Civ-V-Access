@@ -14,6 +14,8 @@ start with `## [X.Y.Z] - YYYY-MM-DD` on its own line for the parser to find it.
 
 Bug fixes:
 - Fixed a series of speech interrupt related bugs.
+- The ? help list no longer offers keys that a screen or mode on top takes over, such as the city menu keys in the city tile map.
+- The ? help list includes Escape on the overview screens and popups it closes.
 
 ## [2.5.0] - 2026-11-29
 

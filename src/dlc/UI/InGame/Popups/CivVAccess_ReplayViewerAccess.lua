@@ -118,6 +118,7 @@ LuaEvents.ReplayViewer_LoadReplay.Add(function()
 end)
 
 m_handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "ReplayViewer",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_REPLAY_VIEWER"),
     priorInput = priorInput,

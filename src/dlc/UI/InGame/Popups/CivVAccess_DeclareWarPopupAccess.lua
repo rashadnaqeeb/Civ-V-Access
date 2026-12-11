@@ -105,6 +105,7 @@ local function labelForSlot(idx)
 end
 
 BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "DeclareWarPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_DECLARE_WAR"),
     preamble = function()

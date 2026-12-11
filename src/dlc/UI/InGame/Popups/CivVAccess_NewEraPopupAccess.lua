@@ -43,6 +43,7 @@ local function descriptionFragments()
 end
 
 local handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "NewEraPopup",
     displayName = Text.key("TXT_KEY_POP_NEW_ERA_TITLE"),
     preamble = function()

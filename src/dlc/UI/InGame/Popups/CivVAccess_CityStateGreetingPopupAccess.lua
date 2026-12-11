@@ -24,6 +24,7 @@ local function preamble()
 end
 
 local handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "CityStateGreetingPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_CITY_STATE_GREETING"),
     preamble = preamble,

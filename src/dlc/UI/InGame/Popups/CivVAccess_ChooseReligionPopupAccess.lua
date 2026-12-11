@@ -608,6 +608,7 @@ local function preambleText()
 end
 
 mainHandler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "ChooseReligionPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_CHOOSE_RELIGION"),
     preamble = preambleText,

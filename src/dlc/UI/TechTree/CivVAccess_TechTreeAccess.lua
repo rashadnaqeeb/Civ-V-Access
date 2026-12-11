@@ -629,10 +629,11 @@ local function openSearchMenu()
         items = buildSearchResultItems(),
         silentDisplayName = true,
         silentFirstOpen = true,
-        -- Enter on a result is the base activate binding, which the result
-        -- item turns into the research commit.
-        helpExtras = { HELP.ENTER },
     })
+    -- Enter (and Space) on a result is the base activate binding, which the
+    -- result item turns into the research commit.
+    BaseMenuHelp.retitleBinding(menu, Keys.VK_RETURN, MOD_NONE, HELP.ENTER)
+    BaseMenuHelp.retitleBinding(menu, Keys.VK_SPACE, MOD_NONE, false)
     menu.handleSearchInput = searchMenuHandleInput
     menu.onDeactivate = function()
         _searchMenu = nil
@@ -687,8 +688,9 @@ end
 local function buildTreeTab()
     local tab = {
         tabName = "TXT_KEY_CIVVACCESS_TECHTREE_TAB_TREE",
-        -- The bindings order is the ? help order. Type-ahead letters and
-        -- Esc (the shell install's close) are handled outside bindings.
+        -- The bindings order is the ? help order. Type-ahead letters are
+        -- handled outside bindings; Esc is the shell install's close, listed
+        -- with HELP.CLOSE on every tab.
         bindings = {
             bind(Keys.VK_UP, MOD_NONE, onUp, HELP.NAV),
             bind(Keys.VK_DOWN, MOD_NONE, onDown, HELP.NAV),
@@ -718,9 +720,8 @@ local function buildTreeTab()
                 commit(true)
             end, HELP.SHIFT_ENTER),
             bind(Keys.I, MOD_CTRL, openPediaForCurrent, HELP.PEDIA),
-            HandlerStack.helpOnly(HELP.SEARCH),
+            HandlerStack.typeAheadHelp(HELP.SEARCH),
             bind(Keys.VK_F6, MOD_NONE, closer, HELP.F6),
-            HandlerStack.helpOnly(HELP.CLOSE),
         },
         handleSearchInput = treeHandleSearchInput,
         -- announce=false on first-open: shell already spoke displayName,
@@ -921,6 +922,7 @@ end
 
 TabbedShell.install(ContextPtr, {
     name = "TechTreeScreen",
+    escapeHelp = HELP.CLOSE,
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_TECH_TREE"),
     -- In the read-only view (espionage diplomat / observer) the shell preamble
     -- carries the viewed player's current research and turns, so F1 re-reads it

@@ -24,6 +24,9 @@
 --                     Esc fires (at any drill level). Return true to consume.
 --                     Esc never drills out one level at a time — use Left for
 --                     that — so the hook sees Esc regardless of _level.
+--   escapeHelp        help line for Esc, set on screens whose Esc closes
+--                     them (through onEscape or priorInput, which run
+--                     outside the bindings walk). Listed last in ? help.
 --   suppressReactivateOnHide
 --                     fn() -> bool; consulted on hide. When true, the hide-
 --                     time removeByName passes reactivate=false so the
@@ -35,6 +38,9 @@
 
 function BaseMenu.install(ContextPtr, spec)
     local handler = BaseMenu.create(spec)
+    if spec.escapeHelp then
+        handler.bindings[#handler.bindings + 1] = HandlerStack.helpOnly(spec.escapeHelp, Keys.VK_ESCAPE, 0)
+    end
     local priorShowHide = spec.priorShowHide
     local priorInput = spec.priorInput
     local deferActivate = spec.deferActivate == true
