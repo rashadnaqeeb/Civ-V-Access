@@ -655,6 +655,9 @@ function M.test_sub_pop_advances_cursor_off_hidden_item()
     InputRouter.dispatch(Keys.VK_RETURN, 0, WM_KEYDOWN)
     clearArr(speaks)
     InputRouter.dispatch(Keys.VK_RETURN, 0, WM_KEYDOWN)
+    -- The re-exposed menu's re-read is held a couple of frames.
+    TickPump.tick()
+    TickPump.tick()
     T.eq(h._indices[1], 2, "cursor advanced off the now-hidden pulldown")
     T.truthy(#speaks >= 1, "re-activation announced the new current item")
 end
