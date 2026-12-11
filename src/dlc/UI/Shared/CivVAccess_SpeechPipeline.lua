@@ -341,9 +341,6 @@ local function flushHeld(held)
     if (keyState().spoken or 0) ~= held.spoken then
         return
     end
-    if held.token ~= nil and keyState().noRereadFor == held.token then
-        return
-    end
     for _, line in ipairs(held.lines) do
         SpeechPipeline.answering(held.token, function()
             emit(line.text, line.kind, SpeechPipeline.currentKey(), true)
@@ -369,17 +366,6 @@ local function hold(filtered, kind)
     end
     held.lines[#held.lines + 1] = { text = filtered, kind = kind }
     held.spoken = keyState().spoken or 0
-end
-
--- The current key's action tears down the screens behind it (loading a
--- save from the in-game Load menu): re-reads of screens re-exposed as they
--- close during this key's answer are dropped rather than read out on the
--- way to the load screen.
-function SpeechPipeline.dropRereads()
-    local token = SpeechPipeline.currentKey()
-    if token ~= nil then
-        keyState().noRereadFor = token
-    end
 end
 
 -- Hotseat hard mute: civvaccess_shared.muted is set by the Ctrl+Shift+F12

@@ -103,10 +103,12 @@ function LoadMenu.buildReader(mainHandler, id)
             return nil
         end,
         activate = function()
-            -- Loading replaces the game: the Pause Menu and the rest of the
-            -- in-game stack re-exposed as this menu closes are on their way
-            -- out, so their re-reads are not spoken.
-            SpeechPipeline.dropRereads()
+            -- Loading replaces the game. Base OnStartButton dequeues this
+            -- popup at once, which shows the Pause Menu again underneath for
+            -- the seconds before the load screen; GameMenuAccess reads this
+            -- stamp and stays silent rather than announce a menu on its way
+            -- out. Cleared when the load screen shows (LoadScreenAccess).
+            civvaccess_shared.loadRequestedAt = os.clock()
             OnStartButton()
         end,
     })

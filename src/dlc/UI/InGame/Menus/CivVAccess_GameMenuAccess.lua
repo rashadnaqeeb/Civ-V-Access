@@ -353,11 +353,23 @@ local function wrappedShowHide(bIsHide, bIsInit)
     end
 end
 
+-- How long after Enter on the Load menu's Load Game the Pause Menu stays
+-- silent. The Load menu closes in that same key and the Pause Menu shows
+-- again underneath at once; a load that goes ahead takes over within it. The
+-- bound keeps a refused or failed load from leaving the Pause Menu mute.
+local LOAD_TEARDOWN_SECONDS = 1
+
 BaseMenu.install(ContextPtr, {
     name = "GameMenu",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_GAME_MENU"),
     priorShowHide = wrappedShowHide,
     priorInput = priorInput,
+    -- Not announced when shown only because the Load menu closed for a load
+    -- from game: the game is being replaced and "Loading game" follows.
+    shouldActivate = function()
+        local requestedAt = civvaccess_shared.loadRequestedAt
+        return requestedAt == nil or (os.clock() - requestedAt) > LOAD_TEARDOWN_SECONDS
+    end,
     tabs = {
         {
             name = "TXT_KEY_CIVVACCESS_GAMEMENU_ACTIONS_TAB",
