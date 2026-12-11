@@ -636,6 +636,31 @@ end
 -- up, modifier ups, each a step apart. The proxy reports the held modifiers
 -- to civvaccess_keys for the whole chord, since GetAsyncKeyState never sees
 -- a posted key.
+-- Where the key-down went, checked one step after posting it: whether the
+-- game's message loop handed it to the window procedure (the proxy counts
+-- injected key-downs there), and whether any of the mod's input handlers
+-- saw it (every one marks a key-down with SpeechPipeline.keyPressed, which
+-- bumps the shared key sequence and records the raw key). A key the window
+-- got but no mod handler saw was taken by the engine first: a focused edit
+-- box, an engine binding, or a Context with no mod hook.
+local function deliveryNote(job, c, downs)
+    local window
+    local seen = ds.injectSeen()
+    if seen == nil or job.seenBefore == nil then
+        window = "window delivery unknown"
+    elseif seen - job.seenBefore >= downs then
+        window = "window received it"
+    else
+        window = "window did not receive it"
+    end
+    local k = shared.speechKey
+    local mod = "no mod input handler saw it"
+    if k ~= nil and k.seq > job.keySeqBefore and k.wp == c.vk then
+        mod = "mod input saw it"
+    end
+    return window .. ", " .. mod
+end
+
 local function windowStep(job)
     if not stepReady(job) then
         return
@@ -647,16 +672,21 @@ local function windowStep(job)
     end
     local ok = true
     if job.phase == 0 then
+        job.seenBefore = ds.injectSeen()
+        job.keySeqBefore = shared.speechKey ~= nil and shared.speechKey.seq or 0
+        job.downs = 1
         ds.setMods(c.mods)
         local held = 0
         for _, m in ipairs(MOD_KEYS) do
             if hasMod(c.mods, m[1]) then
                 held = held + m[1]
+                job.downs = job.downs + 1
                 ok = ds.postKey(m[2], true, held) and ok
             end
         end
         ok = ds.postKey(c.vk, true, c.mods) and ok
     elseif job.phase == 1 then
+        job.delivery = deliveryNote(job, c, job.downs)
         ok = ds.postKey(c.vk, false, c.mods)
     elseif job.phase == 2 then
         for i = #MOD_KEYS, 1, -1 do
@@ -667,7 +697,7 @@ local function windowStep(job)
         end
     else
         ds.setMods(0)
-        job.lines[#job.lines + 1] = c.label .. ": posted"
+        job.lines[#job.lines + 1] = c.label .. ": posted (" .. job.delivery .. ")"
         job.index = job.index + 1
         job.phase = -1
     end
