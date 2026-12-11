@@ -334,6 +334,56 @@ function M.test_dedup_elides_column_name_when_only_row_changes()
     T.falsy(text:find("Name"), "column name elided when only row changed")
 end
 
+-- Row identity -----------------------------------------------------------
+
+-- A row inserted above the cursor between key presses: with rowKey the
+-- cursor stays on the row last spoken, so Down moves to its real neighbour.
+function M.test_rowKey_follows_row_when_row_inserted_above()
+    setup()
+    local rows = {
+        { name = "Rome", pop = 5, gold = 12 },
+        { name = "Athens", pop = 3, gold = 20 },
+        { name = "Memphis", pop = 7, gold = 7 },
+    }
+    local spec = makeBasicSpec()
+    spec.rebuildRows = function()
+        return rows
+    end
+    spec.rowKey = function(r)
+        return r.name
+    end
+    local h = BaseTable.create(spec)
+    h.onTabActivated(h, false)
+    findBinding(h, Keys.VK_DOWN)() -- Athens
+    table.insert(rows, 1, { name = "Sparta", pop = 2, gold = 1 })
+    speaks = {}
+    SpeechPipeline._reset()
+    findBinding(h, Keys.VK_DOWN)()
+    T.truthy(speaks[#speaks].text:find("^Memphis"), "Down from Athens reaches Memphis")
+end
+
+-- Without rowKey the cursor is positional: the same insertion shifts it.
+function M.test_no_rowKey_keeps_positional_cursor()
+    setup()
+    local rows = {
+        { name = "Rome", pop = 5, gold = 12 },
+        { name = "Athens", pop = 3, gold = 20 },
+        { name = "Memphis", pop = 7, gold = 7 },
+    }
+    local spec = makeBasicSpec()
+    spec.rebuildRows = function()
+        return rows
+    end
+    local h = BaseTable.create(spec)
+    h.onTabActivated(h, false)
+    findBinding(h, Keys.VK_DOWN)()
+    table.insert(rows, 1, { name = "Sparta", pop = 2, gold = 1 })
+    speaks = {}
+    SpeechPipeline._reset()
+    findBinding(h, Keys.VK_DOWN)()
+    T.truthy(speaks[#speaks].text:find("^Athens"), "row 3 is now Athens")
+end
+
 -- Sort -----------------------------------------------------------------
 
 function M.test_enter_on_header_cycles_sort_descending_first()

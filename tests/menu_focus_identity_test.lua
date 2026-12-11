@@ -1,0 +1,155 @@
+-- BaseMenu focus identity across setItems rebuilds: a focusKey on an item
+-- keeps the cursor on that item (and at the same drill depth) when the list
+-- is rebuilt; a vanished key lands on the nearest surviving neighbour and
+-- speaks it; keyless items keep positional focus.
+local T = require("support")
+local Setup = require("menu_test_setup")
+local M = {}
+
+local speaks = Setup.speaks
+local clearArr = Setup.clearArr
+
+local function setup()
+    Setup.fresh()
+    Setup.populateControls({})
+end
+
+local function row(label, key)
+    return BaseMenuItems.Text({ labelText = label, focusKey = key })
+end
+
+local function rows(labels)
+    local out = {}
+    for _, l in ipairs(labels) do
+        out[#out + 1] = row(l, l)
+    end
+    return out
+end
+
+local function group(label, key, children)
+    return BaseMenuItems.Group({ labelText = label, focusKey = key, items = children })
+end
+
+local function focusedLabel(h)
+    return h.currentItem().labelText
+end
+
+local function openMenu(items)
+    local h = BaseMenu.create({ name = "T", displayName = "Screen", items = items })
+    HandlerStack.push(h)
+    clearArr(speaks)
+    return h
+end
+
+function M.test_found_key_follows_item_when_row_inserted_above()
+    setup()
+    local h = openMenu(rows({ "Archer", "Warrior", "Settler" }))
+    h.setIndex(2)
+    h.setItems(rows({ "Scout", "Archer", "Warrior", "Settler" }))
+    T.eq(h._indices[1], 3, "cursor followed Warrior to its new index")
+    T.eq(focusedLabel(h), "Warrior")
+    T.eq(#speaks, 0, "surviving focus is silent")
+end
+
+function M.test_gone_key_lands_on_following_neighbour_and_speaks()
+    setup()
+    local h = openMenu(rows({ "Archer", "Warrior", "Settler" }))
+    h.setIndex(2)
+    h.setItems(rows({ "Archer", "Settler" }))
+    T.eq(focusedLabel(h), "Settler", "next old sibling wins the distance tie")
+    T.eq(#speaks, 1)
+    T.eq(speaks[1].text, "Settler")
+    T.truthy(speaks[1].interrupt, "moved focus interrupts")
+end
+
+function M.test_gone_key_falls_back_to_preceding_neighbour_at_end()
+    setup()
+    local h = openMenu(rows({ "Archer", "Warrior", "Settler" }))
+    h.setIndex(3)
+    h.setItems(rows({ "Archer", "Warrior" }))
+    T.eq(focusedLabel(h), "Warrior")
+    T.eq(speaks[1].text, "Warrior")
+end
+
+function M.test_gone_key_with_no_survivor_clamps_to_last()
+    setup()
+    local h = openMenu(rows({ "Archer", "Warrior", "Settler" }))
+    h.setIndex(3)
+    h.setItems(rows({ "Galley", "Trireme" }))
+    T.eq(focusedLabel(h), "Trireme", "past-end position lands on the last row")
+end
+
+function M.test_nested_group_path_survives_reorder()
+    setup()
+    local function build(order)
+        local byName = {
+            Rome = group("Rome", "city:1", rows({ "Granary", "Library", "Walls" })),
+            Antium = group("Antium", "city:2", rows({ "Monument", "Shrine" })),
+        }
+        local out = {}
+        for _, n in ipairs(order) do
+            out[#out + 1] = byName[n]
+        end
+        return out
+    end
+    local h = openMenu(build({ "Antium", "Rome" }))
+    h._indices = { 2, 2 }
+    h._level = 2
+    T.eq(focusedLabel(h), "Library")
+    h.setItems(build({ "Rome", "Antium" }))
+    T.eq(h._level, 2, "drill depth kept")
+    T.eq(h._indices[1], 1, "parent group re-found by key")
+    T.eq(focusedLabel(h), "Library")
+    T.eq(#speaks, 0)
+end
+
+function M.test_nested_gone_child_lands_on_sibling_inside_group()
+    setup()
+    local h = openMenu({ group("Rome", "city:1", rows({ "Granary", "Library", "Walls" })) })
+    h._indices = { 1, 2 }
+    h._level = 2
+    h.setItems({ group("Rome", "city:1", rows({ "Granary", "Walls" })) })
+    T.eq(h._level, 2, "stays inside the group")
+    T.eq(focusedLabel(h), "Walls")
+    T.eq(speaks[1].text, "Walls")
+end
+
+function M.test_nested_gone_group_drops_to_neighbour_at_level_one()
+    setup()
+    local h = openMenu({
+        group("Rome", "city:1", rows({ "Granary" })),
+        group("Antium", "city:2", rows({ "Shrine" })),
+    })
+    h._indices = { 1, 1 }
+    h._level = 2
+    h.setItems({ group("Antium", "city:2", rows({ "Shrine" })) })
+    T.eq(h._level, 1, "depth below a lost level is dropped")
+    T.eq(focusedLabel(h), "Antium")
+end
+
+function M.test_keyless_items_keep_position_and_reset_depth()
+    setup()
+    local function g()
+        return BaseMenuItems.Group({ labelText = "G", items = { row("x"), row("y") } })
+    end
+    local h = openMenu({ row("a"), g() })
+    h._indices = { 2, 2 }
+    h._level = 2
+    h.setItems({ row("b"), g(), row("c") })
+    T.eq(h._level, 1, "keyless path resets to level 1")
+    T.eq(h._indices[1], 2, "same position kept")
+    T.eq(#speaks, 0, "keyless rebuild is silent")
+end
+
+function M.test_moved_focus_silent_when_menu_not_on_top()
+    setup()
+    local h = openMenu(rows({ "Archer", "Warrior", "Settler" }))
+    h.setIndex(2)
+    HandlerStack.push({ name = "cover", bindings = {}, helpEntries = {} })
+    clearArr(speaks)
+    h.setItems(rows({ "Archer", "Settler" }))
+    T.eq(focusedLabel(h), "Settler", "cursor still moves")
+    T.eq(#speaks, 0, "covered menu does not speak")
+end
+
+return M
