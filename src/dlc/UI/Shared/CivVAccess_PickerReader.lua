@@ -27,6 +27,9 @@
 --   id                opaque string identifier; used to restore the picker
 --                     cursor on return from the reader tab, and passed to
 --                     buildReader so it can source fresh data every call.
+--   focusKey          optional identity for BaseMenu.setItems focus
+--                     tracking; defaults to id. Override when id is not
+--                     stable across a rebuild of the picker.
 --   textKey / labelText / labelFn   label source (one required)
 --   tooltipKey / tooltipText / tooltipFn   optional tooltip
 --   visibilityControl / visibilityControlName   optional gate
@@ -267,6 +270,7 @@ function PickerReader.create()
         local item = {
             kind = "entry",
             id = spec.id,
+            focusKey = spec.focusKey or spec.id,
             textKey = spec.textKey,
             labelText = spec.labelText,
             labelFn = spec.labelFn,
@@ -501,9 +505,13 @@ function PickerReader.create()
             if type(items) ~= "table" or #items == 0 then
                 return
             end
+            -- setItems keeps a keyed reader row focused (and speaks a moved
+            -- landing itself); the re-speak below covers the in-place value
+            -- change on the focused row. currentItem reads the full drill
+            -- path, which setItems can now preserve.
             handler.setItems(items, state.readerTabIdx)
             if HandlerStack.active() == handler and handler._tabIndex == state.readerTabIdx then
-                local current = items[(handler._indices and handler._indices[1]) or 1]
+                local current = handler.currentItem()
                 if current ~= nil then
                     SpeechPipeline.speakInterrupt(current:announce(handler))
                 end

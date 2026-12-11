@@ -12,6 +12,9 @@ start with `## [X.Y.Z] - YYYY-MM-DD` on its own line for the parser to find it.
 
 ## [Unreleased]
 
+Bug fixes:
+- Lists and tables that refresh while open keep focus on the same item; if it is gone from a list, the item you land on is read.
+
 ## [2.5.0] - 2026-11-29
 
 New Features and improvements:

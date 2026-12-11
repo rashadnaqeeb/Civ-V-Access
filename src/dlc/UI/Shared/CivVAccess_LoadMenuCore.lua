@@ -199,6 +199,9 @@ function LoadMenu.buildPickerItems(entryFactory, mainHandlerRef)
             local filename = g_FileList[i]
             items[#items + 1] = entryFactory({
                 id = "save:" .. tostring(i),
+                -- id is a file-list index; the file name survives a delete,
+                -- a re-sort, or a new save.
+                focusKey = "file:" .. filename,
                 labelText = stripPath(filename),
                 buildReader = function(handler, id)
                     return LoadMenu.buildReader(mainHandlerRef(), id)

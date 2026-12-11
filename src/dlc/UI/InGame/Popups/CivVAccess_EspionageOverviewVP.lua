@@ -311,6 +311,7 @@ local function buildUnitListRows(targetID)
             local unitInfo = (unitID ~= nil and unitID ~= -1) and GameInfo.Units[unitID] or nil
             if unitInfo ~= nil and (unitInfo.Combat > 0 or unitInfo.RangedCombat > 0) then
                 rows[#rows + 1] = {
+                    classType = uc.Type,
                     name = Text.key(unitInfo.Description),
                     strength = unitInfo.Combat,
                     ranged = unitInfo.RangedCombat,
@@ -375,6 +376,11 @@ local function pushUnitListSub(targetID)
         end,
         rowLabel = function(r)
             return r.name
+        end,
+        -- Rows are rebuilt as fresh tables on every key press, and a class
+        -- drops out when the rival's last unit of it dies.
+        rowKey = function(r)
+            return r.classType
         end,
         defaultSort = { column = 4, ascending = false },
     })
