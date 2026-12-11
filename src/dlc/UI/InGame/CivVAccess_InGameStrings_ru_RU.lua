@@ -1639,7 +1639,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_NO_ARTICLE"] = "Текст стат
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] =
     "Нет содержимого для этой записи."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "Запись не выбрана. Перейдите на вкладку категорий, чтобы выбрать одну."
+    "Запись не выбрана. Перейдите на вкладку {1_TabName}, чтобы выбрать одну."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_INTRO"] = "Введение"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_NO_PREV_HISTORY"] = "Начало истории."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_NO_NEXT_HISTORY"] = "Конец истории."

@@ -412,7 +412,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_PANEL_LABEL"] = "panel"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_TURN_GROUP"] = "Turno {1_Turn}"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] = "No hay contenido para esta entrada."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "Ninguna partida seleccionada. Cambia a la pestaña de partidas guardadas para elegir una."
+    "Ninguna entrada seleccionada. Cambia a la pestaña {1_TabName} para elegir una."
 
 -- InstalledPanel
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_SCREEN_INSTALLED_PANEL"] = "Mods instalados"

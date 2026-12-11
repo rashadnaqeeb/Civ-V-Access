@@ -403,7 +403,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_PANEL_LABEL"] = "패널"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_TURN_GROUP"] = "{1_Turn} 턴"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] = "이 항목에 표시할 내용이 없습니다."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "선택된 저장 파일이 없습니다. 저장 파일 탭으로 이동하여 선택하십시오."
+    "선택된 항목이 없습니다. {1_TabName} 탭으로 이동하여 항목을 선택하십시오."
 
 -- =====  Installed mods panel  =====
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_SCREEN_INSTALLED_PANEL"] = "설치된 모드"

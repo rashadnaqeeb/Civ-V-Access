@@ -403,7 +403,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_PANEL_LABEL"] = "panel"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_TURN_GROUP"] = "Tura {1_Turn}"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] = "Brak zawartości dla tej pozycji."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "Nie wybrano zapisu. Przejdź na kartę zapisanych gier, aby wybrać jeden."
+    "Nie wybrano wpisu. Przejdź do karty {1_TabName}, aby wybrać jeden."
 
 -- InstalledPanel.
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_SCREEN_INSTALLED_PANEL"] = "Zainstalowane mody"

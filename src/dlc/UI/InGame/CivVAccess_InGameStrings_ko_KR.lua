@@ -1286,7 +1286,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_CONTENT_TAB"] = "내용"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_NO_ARTICLE"] = "표시할 항목 내용이 없습니다."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] = "이 항목에 내용이 없습니다."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "선택된 항목이 없습니다. 분류 탭으로 이동하여 항목을 선택하십시오."
+    "선택된 항목이 없습니다. {1_TabName} 탭으로 이동하여 항목을 선택하십시오."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_INTRO"] = "소개"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_NO_PREV_HISTORY"] = "기록의 시작입니다."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_NO_NEXT_HISTORY"] = "기록의 끝입니다."

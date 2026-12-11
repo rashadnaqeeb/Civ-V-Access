@@ -396,7 +396,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_PANEL_LABEL"] = "Bereich"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_TURN_GROUP"] = "Runde {1_Turn}"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] = "Kein Inhalt für diesen Eintrag."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "Kein Spielstand ausgewählt. Wechselt zum Spielstand-Tab, um einen auszuwählen."
+    "Kein Eintrag ausgewählt. Wechselt zum Tab {1_TabName}, um einen auszuwählen."
 
 -- InstalledPanel.
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_SCREEN_INSTALLED_PANEL"] = "Installierte Mods"

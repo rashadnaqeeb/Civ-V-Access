@@ -1285,7 +1285,7 @@ function BaseMenu.create(spec)
         bindings[#bindings + 1] = { key = key, mods = mods, help = help, fn = fn }
     end
     -- Type-ahead letters route through handleSearchInput, not a binding.
-    bindings[#bindings + 1] = helpOnly(H.SEARCH)
+    bindings[#bindings + 1] = HandlerStack.typeAheadHelp(H.SEARCH)
     add(Keys.VK_UP, 0, H.NAV_ITEMS, function()
         onUp(self)
     end)

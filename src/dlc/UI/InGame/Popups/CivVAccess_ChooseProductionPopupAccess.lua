@@ -582,8 +582,7 @@ BaseMenuHelp.addScreenBinding(mainHandler, {
 -- binding and swallows the key, so the priorInput path that would have
 -- closed via OnClose never runs. Binding Esc here makes the dispatch find
 -- a match and fire OnClose regardless of which Context's InputHandler ran.
--- Left out of help like every screen's close-on-Esc.
-table.insert(mainHandler.bindings, HandlerStack.bind(Keys.VK_ESCAPE, 0, closePopup, false))
+table.insert(mainHandler.bindings, HandlerStack.bind(Keys.VK_ESCAPE, 0, closePopup, BaseMenuHelp.CLOSE))
 
 -- ===== Popup intercept =====
 

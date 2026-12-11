@@ -50,6 +50,7 @@ local textfieldItem = BaseMenuItems.Textfield({
 })
 
 BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CANCEL,
     name = "SetCityName",
     displayName = Text.key("TXT_KEY_NAME_CITY_TITLE"),
     priorInput = priorInput,

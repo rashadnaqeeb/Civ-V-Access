@@ -519,6 +519,7 @@ pushBullyConfirm = function()
 end
 
 mainHandler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "CityStateDiploPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_CITY_STATE_DIPLO"),
     preamble = preambleText,

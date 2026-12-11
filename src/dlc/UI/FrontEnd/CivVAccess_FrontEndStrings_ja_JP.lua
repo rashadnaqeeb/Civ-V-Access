@@ -402,7 +402,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_PANEL_LABEL"] = "パネル"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_TURN_GROUP"] = "ターン {1_Turn}"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] = "このエントリにコンテンツはありません."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "セーブデータが選択されていません. セーブデータタブに切り替えて選択してください."
+    "エントリ未選択. {1_TabName}タブに切り替えて選択してください."
 
 -- InstalledPanel.
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_SCREEN_INSTALLED_PANEL"] = "インストール済みMOD"

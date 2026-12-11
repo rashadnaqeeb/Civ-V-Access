@@ -8,6 +8,7 @@ local priorInput = InputHandler
 local priorShowHide = ShowHideHandler
 
 BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "TextPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_TEXT_POPUP"),
     preamble = function()

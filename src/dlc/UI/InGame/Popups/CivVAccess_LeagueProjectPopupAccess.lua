@@ -159,6 +159,7 @@ local function buildItems()
 end
 
 local m_handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "LeagueProjectPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_LEAGUE_PROJECT"),
     preamble = buildPreamble,

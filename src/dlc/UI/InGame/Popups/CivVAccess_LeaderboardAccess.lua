@@ -288,6 +288,7 @@ local function makeTabSpec(name, idx)
 end
 
 m_handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "Leaderboard",
     displayName = Text.key("TXT_KEY_LEADERBOARD"),
     preamble = statusLabelText,

@@ -39,6 +39,7 @@ local function preambleText()
 end
 
 local mainHandler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "ChooseArchaeologyPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_CHOOSE_ARCHAEOLOGY"),
     preamble = preambleText,

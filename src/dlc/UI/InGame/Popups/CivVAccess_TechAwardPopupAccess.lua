@@ -135,6 +135,7 @@ if Controls.CloseButton ~= nil then
 end
 
 local handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "TechAwardPopup",
     displayName = Text.key("TXT_KEY_TECH_AWARD_TITLE"),
     preamble = preamble,

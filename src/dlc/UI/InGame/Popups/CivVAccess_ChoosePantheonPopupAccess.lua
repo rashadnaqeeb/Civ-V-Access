@@ -45,6 +45,7 @@ local function preambleText()
 end
 
 local mainHandler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "ChoosePantheonPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_CHOOSE_PANTHEON"),
     preamble = preambleText,

@@ -98,6 +98,7 @@ for i, advisor in ipairs(Advisors) do
 end
 
 BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "AdvisorCounselPopup",
     displayName = Text.key("TXT_KEY_ADVISOR_COUNSEL"),
     priorInput = priorInput,

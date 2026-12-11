@@ -85,6 +85,7 @@ local function preamble()
 end
 
 local handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "GoodyHutPopup",
     displayName = Text.key("TXT_KEY_POP_RUINS_EXPLORED"),
     preamble = preamble,

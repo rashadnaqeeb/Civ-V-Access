@@ -469,7 +469,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_TURN_GROUP"] = "Ход {1_Turn}"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] =
     "Нет содержимого для этого пункта."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "Сохранение не выбрано. Перейдите на вкладку сохранений, чтобы выбрать одно."
+    "Запись не выбрана. Перейдите на вкладку {1_TabName}, чтобы выбрать одну."
 
 -- InstalledPanel.
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_SCREEN_INSTALLED_PANEL"] = "Установленные моды"

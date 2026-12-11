@@ -386,7 +386,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_PANEL_LABEL"] = "panneau"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_TURN_GROUP"] = "Tour {1_Turn}"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] = "Aucun contenu pour cet élément."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "Aucune sauvegarde sélectionnée. Passez à l'onglet Sauvegardes pour en choisir une."
+    "Aucun élément sélectionné. Passez à l'onglet {1_TabName} pour en choisir un."
 -- InstalledPanel (PickerReader over the installed mods list, child of
 -- ModsBrowser). Picker-row label templates carry the mod name then state;
 -- confirmation formats take the display name and embed it in a question.

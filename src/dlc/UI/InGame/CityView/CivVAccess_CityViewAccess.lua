@@ -1633,7 +1633,6 @@ BaseMenuHelp.addScreenBinding(
 -- and close regardless of which Context dispatched. CityView's own
 -- InputHandler still closes via priorInput in the ordinary case (it never
 -- routes hub Esc through dispatch), so this fires only cross-Context.
--- Left out of help like every screen's close-on-Esc.
 hubHandler.bindings[#hubHandler.bindings + 1] = HandlerStack.bind(Keys.VK_ESCAPE, 0, function()
     Events.SerialEventExitCityScreen()
-end, false)
+end, BaseMenuHelp.CLOSE)
