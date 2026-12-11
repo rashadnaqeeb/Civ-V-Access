@@ -230,7 +230,9 @@ end
 -- silently on zero items, leaving the user unsure whether the tab is
 -- empty or the handler is broken.
 local function emptyPlaceholder(textKey)
-    return BaseMenuItems.Text({ labelText = Text.key(textKey) })
+    -- Keyed so the first item added to an empty drawer is spoken when it
+    -- replaces the placeholder under the cursor.
+    return BaseMenuItems.Text({ labelText = Text.key(textKey), focusKey = "empty" })
 end
 
 -- Drawer rebuild trigger. Called from onCommit / onRemove after a

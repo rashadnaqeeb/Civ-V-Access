@@ -372,15 +372,19 @@ end
 
 local function buildAgentsTabItems()
     if Game.IsOption("GAMEOPTION_NO_ESPIONAGE") then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_ESPIONAGE_DISABLED") }) }
+        return {
+            BaseMenuItems.Text({ focusKey = "disabled", labelText = Text.key("TXT_KEY_CIVVACCESS_ESPIONAGE_DISABLED") }),
+        }
     end
     local pPlayer = activePlayer()
     if pPlayer:GetNumSpies() == 0 then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_ESPIONAGE_NOT_STARTED_YET") }) }
+        return {
+            BaseMenuItems.Text({ focusKey = "notStarted", labelText = Text.key("TXT_KEY_ESPIONAGE_NOT_STARTED_YET") }),
+        }
     end
     local spies = pPlayer:GetEspionageSpies()
     if #spies == 0 then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_NO_MORE_SPIES") }) }
+        return { BaseMenuItems.Text({ focusKey = "noSpies", labelText = Text.key("TXT_KEY_NO_MORE_SPIES") }) }
     end
     -- Each agent is a flat row, never a Group: pressing Enter fires the
     -- sole action when the agent has just one (typically Move) and pushes
@@ -678,11 +682,15 @@ end
 
 local function buildCitiesTabItems()
     if Game.IsOption("GAMEOPTION_NO_ESPIONAGE") then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_ESPIONAGE_DISABLED") }) }
+        return {
+            BaseMenuItems.Text({ focusKey = "disabled", labelText = Text.key("TXT_KEY_CIVVACCESS_ESPIONAGE_DISABLED") }),
+        }
     end
     local pPlayer = activePlayer()
     if pPlayer:GetNumSpies() == 0 then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_ESPIONAGE_NOT_STARTED_YET") }) }
+        return {
+            BaseMenuItems.Text({ focusKey = "notStarted", labelText = Text.key("TXT_KEY_ESPIONAGE_NOT_STARTED_YET") }),
+        }
     end
     local activeTeam = pPlayer:GetTeam()
     local cityStatus = pPlayer:GetEspionageCityStatus()
@@ -802,12 +810,16 @@ end
 
 local function buildIntrigueTabItems()
     if Game.IsOption("GAMEOPTION_NO_ESPIONAGE") then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_ESPIONAGE_DISABLED") }) }
+        return {
+            BaseMenuItems.Text({ focusKey = "disabled", labelText = Text.key("TXT_KEY_CIVVACCESS_ESPIONAGE_DISABLED") }),
+        }
     end
     local pPlayer = activePlayer()
     local messages = pPlayer:GetIntrigueMessages()
     if #messages == 0 then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_EO_NO_INTRIGUE_AVAILABLE") }) }
+        return {
+            BaseMenuItems.Text({ focusKey = "noIntrigue", labelText = Text.key("TXT_KEY_EO_NO_INTRIGUE_AVAILABLE") }),
+        }
     end
     local items = {}
     -- GetIntrigueMessages already returns newest-first: the SDK's

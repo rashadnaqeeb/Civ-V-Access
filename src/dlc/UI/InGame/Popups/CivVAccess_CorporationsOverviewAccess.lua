@@ -457,7 +457,9 @@ end
 local function buildYourCorpItems()
     local p = activePlayer()
     if not Teams[p:GetTeam()]:IsCorporationsEnabled() then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CPO_CORPORATIONS_NOT_READY") }) }
+        return {
+            BaseMenuItems.Text({ focusKey = "notReady", labelText = Text.key("TXT_KEY_CPO_CORPORATIONS_NOT_READY") }),
+        }
     end
     local eCorp = p:GetCorporation()
     if eCorp ~= -1 then
@@ -563,7 +565,7 @@ end
 local function buildOfficesItems()
     local p = activePlayer()
     if not Teams[p:GetTeam()]:IsCorporationsEnabled() or p:GetCorporation() == -1 then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_CORP_NONE") }) }
+        return { BaseMenuItems.Text({ focusKey = "none", labelText = Text.key("TXT_KEY_CIVVACCESS_CORP_NONE") }) }
     end
     return {
         BaseMenuItems.Group({
@@ -578,7 +580,10 @@ local function buildOfficesItems()
                     end
                 end
                 if #items == 0 then
-                    items[1] = BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_EO_GROUP_EMPTY") })
+                    items[1] = BaseMenuItems.Text({
+                        focusKey = "empty",
+                        labelText = Text.key("TXT_KEY_CIVVACCESS_EO_GROUP_EMPTY"),
+                    })
                 end
                 return items
             end,
@@ -601,7 +606,10 @@ local function buildOfficesItems()
                     end
                 end
                 if #items == 0 then
-                    items[1] = BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_EO_GROUP_EMPTY") })
+                    items[1] = BaseMenuItems.Text({
+                        focusKey = "empty",
+                        labelText = Text.key("TXT_KEY_CIVVACCESS_EO_GROUP_EMPTY"),
+                    })
                 end
                 return items
             end,

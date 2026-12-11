@@ -201,7 +201,7 @@ end
 
 local function buildStatusTabItems(pLeague, activePlayer, leagueId)
     if pLeague == nil then
-        return { BaseMenuItems.Text({ labelText = noLeagueFallbackText() }) }
+        return { BaseMenuItems.Text({ focusKey = "noLeague", labelText = noLeagueFallbackText() }) }
     end
     local items = {}
     items[#items + 1] = BaseMenuItems.Text({
@@ -513,7 +513,9 @@ end
 
 local function buildProposalsTabItems(pLeague, activePlayer)
     if pLeague == nil then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_LEAGUE_NO_LEAGUE") }) }
+        return {
+            BaseMenuItems.Text({ focusKey = "noLeague", labelText = Text.key("TXT_KEY_CIVVACCESS_LEAGUE_NO_LEAGUE") }),
+        }
     end
     local mode = modeFor(pLeague, activePlayer)
     local items = { buildActionsLine(mode, pLeague, activePlayer) }
@@ -535,6 +537,7 @@ local function buildProposalsTabItems(pLeague, activePlayer)
     -- before the per-mode body so each branch can focus on its real shape.
     if #proposals == 0 then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "noProposals",
             labelText = Text.key("TXT_KEY_CIVVACCESS_LEAGUE_NO_PROPOSALS_THIS_SESSION"),
         })
     elseif mode == "Vote" then
@@ -580,11 +583,18 @@ end
 
 local function buildEffectsTabItems(pLeague, activePlayer)
     if pLeague == nil then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_LEAGUE_NO_LEAGUE") }) }
+        return {
+            BaseMenuItems.Text({ focusKey = "noLeague", labelText = Text.key("TXT_KEY_CIVVACCESS_LEAGUE_NO_LEAGUE") }),
+        }
     end
     local effects = pLeague:GetCurrentEffectsSummary() or {}
     if #effects == 0 then
-        return { BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_LEAGUE_OVERVIEW_EFFECT_SUMMARY_NONE") }) }
+        return {
+            BaseMenuItems.Text({
+                focusKey = "noEffects",
+                labelText = Text.key("TXT_KEY_LEAGUE_OVERVIEW_EFFECT_SUMMARY_NONE"),
+            }),
+        }
     end
     local items = {}
     for _, effect in ipairs(effects) do
