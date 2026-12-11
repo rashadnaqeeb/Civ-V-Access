@@ -343,17 +343,22 @@ end
 -- logs) if the callback throws, so the caller can refuse the push and
 -- avoid leaving a half-installed handler on the stack.
 -- Re-expose a handler that was under the one just removed. Its onActivate
--- re-reads where the player is; SpeechPipeline reads this marker so that
--- re-read follows, rather than cuts off, a line the same key already spoke
--- (a confirmation spoken before the sub-menu closed). Shared because the
--- speech may come from another Context's SpeechPipeline copy.
+-- re-reads where the player is; SpeechPipeline reads these markers to hold
+-- that re-read briefly (dropping it if another screen covers it or a later
+-- re-exposure supersedes it) and to keep it behind a line the same key
+-- already spoke. Shared because the speech may come from another Context's
+-- SpeechPipeline copy.
 local function reexpose(handler)
+    civvaccess_shared.speechReexposeGen = (civvaccess_shared.speechReexposeGen or 0) + 1
     civvaccess_shared.speechReexposing = (civvaccess_shared.speechReexposing or 0) + 1
     invoke(handler, "onActivate")
     civvaccess_shared.speechReexposing = civvaccess_shared.speechReexposing - 1
 end
 
 local function fireOnActivate(handler, callerName, abortVerb)
+    -- A handler going on top covers whatever was re-exposed a moment ago;
+    -- SpeechPipeline drops that screen's held re-read (see its header).
+    civvaccess_shared.stackPushes = (civvaccess_shared.stackPushes or 0) + 1
     if isDeadEnv(handler) then
         return true
     end

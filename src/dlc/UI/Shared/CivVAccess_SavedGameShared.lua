@@ -319,6 +319,7 @@ function SavedGameShared.pushDeleteConfirmSub(mainHandler, filename, opts)
             }),
         },
         escapePops = true,
+        escapeAnnounce = Text.key("TXT_KEY_CIVVACCESS_CANCELED"),
     }))
 end
 

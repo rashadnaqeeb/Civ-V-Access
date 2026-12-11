@@ -277,6 +277,16 @@ local function consumeSoftPrompt()
     return false
 end
 
+-- The end-turn key whose DoControl the next ActivePlayerTurnEnd confirms:
+-- { token = SpeechPipeline key token, more = the key already spoke its own
+-- confirmation }. "Turn ended" answers that key (see onActivePlayerTurnEnd).
+local _endTurnAnswer = nil
+
+local function requestEndTurn(control, keySpoke)
+    _endTurnAnswer = { token = SpeechPipeline.currentKey(), more = keySpoke == true }
+    Game.DoControl(control)
+end
+
 local function endTurnDispatch()
     local player = Players[Game.GetActivePlayer()]
     if not passEndTurnGates(player) then
@@ -287,7 +297,7 @@ local function endTurnDispatch()
         if consumeSoftPrompt() then
             return
         end
-        Game.DoControl(GameInfoTypes.CONTROL_ENDTURN)
+        requestEndTurn(GameInfoTypes.CONTROL_ENDTURN)
         announceSubmitted()
         return
     end
@@ -318,7 +328,7 @@ local function forceEndTurn()
         blockerType == EndTurnBlockingTypes.NO_ENDTURN_BLOCKING_TYPE
         or blockerType == EndTurnBlockingTypes.ENDTURN_BLOCKING_UNITS
     then
-        Game.DoControl(GameInfoTypes.CONTROL_FORCEENDTURN)
+        requestEndTurn(GameInfoTypes.CONTROL_FORCEENDTURN, savedPolicy)
         announceSubmitted(savedPolicy)
         return
     end
@@ -345,11 +355,22 @@ local function onActivePlayerTurnStart()
 end
 
 local function onActivePlayerTurnEnd()
-    -- Queued for the same reason as the turn-start line: ActivePlayerTurnEnd
-    -- fires mid-wave alongside inter-turn announcements (combat resolution,
-    -- notifications, foreign-unit deltas) and interrupting would clip
-    -- whichever of them happens to be speaking.
-    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_TURN_ENDED"), SpeechPipeline.EVENT)
+    -- "Turn ended" answers the end-turn key that asked for it, so it
+    -- interrupts while that key is still the player's latest (in network
+    -- MP the wave can finish long after, by which time the token has
+    -- expired and the line queues). Following the key's own confirmation
+    -- (policy culture banked) it queues behind it. A turn the player did not
+    -- end with our keys (hotseat hand-off, the engine's own button) is a
+    -- game event and queues behind whatever inter-turn speech is playing.
+    local text = Text.key("TXT_KEY_CIVVACCESS_TURN_ENDED")
+    local pending = _endTurnAnswer
+    _endTurnAnswer = nil
+    if pending ~= nil and pending.token ~= nil then
+        local kind = pending.more and SpeechPipeline.MORE or nil
+        SpeechPipeline.answering(pending.token, SpeechPipeline.speak, text, kind)
+        return
+    end
+    SpeechPipeline.speak(text, SpeechPipeline.EVENT)
 end
 
 -- Optional single-player turn-start cue. Mirrors the "It's your turn"

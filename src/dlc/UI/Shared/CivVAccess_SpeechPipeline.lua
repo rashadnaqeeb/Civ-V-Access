@@ -35,7 +35,9 @@
 --     "map mode").
 --
 -- Each of these interrupts when it is the first line of the key's answer,
--- and queues behind the answer otherwise. Within one answer, a line
+-- and queues behind the answer otherwise. A re-read is also held for a
+-- couple of frames and dropped if the screen is covered again at once;
+-- see hold() below. Within one answer, a line
 -- identical (ignoring case) to the line just before it is dropped, so a
 -- confirmation that names the screen it opens is heard once.
 --
@@ -68,6 +70,17 @@
 -- what the rule forbids. The frame window is kept only for the synchronous
 -- tail of the key's own handling, where nothing the game starts by itself
 -- can run.
+
+-- speak() filters through TextFilter and outputs through SpeechEngine.
+-- Included here, when this Context's env lacks them, so any module that
+-- pulls SpeechPipeline in as a dependency (InputRouter, TickPump) gets a
+-- working pipeline.
+if TextFilter == nil then
+    include("CivVAccess_TextFilter")
+end
+if SpeechEngine == nil then
+    include("CivVAccess_SpeechEngine")
+end
 
 SpeechPipeline = {}
 
@@ -129,6 +142,7 @@ function SpeechPipeline._reset()
     _enabled = true
     civvaccess_shared.muted = false
     civvaccess_shared.speechKey = nil
+    civvaccess_shared.speechHeld = nil
 end
 
 -- Mark a key-down. Called by InputRouter for every key-down it handles, and
@@ -226,18 +240,12 @@ function SpeechPipeline.carryKey(fn)
 end
 
 -- Decide (interrupt, token) for a line: token is the key it answers, or
--- nil when it is not part of any key's answer.
-local function decide(kind)
-    -- Kinds are strings. Anything else is a trailing return value from a
-    -- text-producing call (speak(item:announce(menu)) also passes the
-    -- item's sections table), so it means "plain line", as it always did.
-    if type(kind) ~= "string" then
-        kind = nil
-    end
+-- nil when it is not part of any key's answer. aboutScreen marks a re-read
+-- of a re-exposed screen (see the header).
+local function decide(kind, token, aboutScreen)
     if kind == SpeechPipeline.EVENT then
         return false, nil
     end
-    local token = SpeechPipeline.currentKey()
     if kind == SpeechPipeline.MORE then
         return false, token
     end
@@ -245,7 +253,7 @@ local function decide(kind)
         Log.error("SpeechPipeline.speak: unknown kind '" .. tostring(kind) .. "'; queueing")
         return false, token
     end
-    local aboutScreen = kind == SpeechPipeline.SCREEN or (civvaccess_shared.speechReexposing or 0) > 0
+    aboutScreen = aboutScreen or kind == SpeechPipeline.SCREEN
     if aboutScreen and token ~= nil and keyState().answered == token then
         return false, token
     end
@@ -253,6 +261,103 @@ local function decide(kind)
         return true, token
     end
     return token ~= nil, token
+end
+
+local function emit(filtered, kind, token, aboutScreen)
+    if not _enabled or civvaccess_shared.muted then
+        return
+    end
+    local interrupt
+    interrupt, token = decide(kind, token, aboutScreen)
+    local k = keyState()
+    local folded = string.lower(filtered)
+    if token ~= nil and k.answered == token and k.answeredText == folded then
+        return
+    end
+    if token ~= nil then
+        k.answered = token
+        k.answeredText = folded
+    end
+    if token ~= nil then
+        k.spoken = (k.spoken or 0) + 1
+    end
+    if interrupt then
+        local now = SpeechPipeline._timeSource()
+        if filtered == _lastInterruptText and (now - _lastInterruptTime) < DEDUPE_WINDOW_SECONDS then
+            return
+        end
+        _lastInterruptText = filtered
+        _lastInterruptTime = now
+    end
+    SpeechPipeline._speakAction(filtered, interrupt)
+end
+
+-- Re-reads of a re-exposed screen are held for a couple of frames before
+-- they speak. A handler is often only uncovered for an instant: one screen
+-- closes and the next opens (Pause Menu to Save, leader screen to trade),
+-- and the floor of the map stack (Scanner, "map mode") is re-exposed in
+-- between though the player never lands on it. The hold drops the re-read
+-- when, before it speaks:
+--   * a handler is pushed on top (another screen covered it);
+--   * a later re-exposure happened (only the screen the player ends up on
+--     is read);
+--   * the same key spoke another line after it (the old behaviour, where
+--     the later line interrupted the re-read, now without the half-word).
+-- Otherwise it speaks with the key's token it was held under, so it still
+-- answers that key (interrupting as its first line, following its earlier
+-- lines). State lives on civvaccess_shared: HandlerStack bumps the push and
+-- re-exposure counters from whichever Context mutates the stack.
+local HOLD_FRAMES = 2
+
+-- Each hold schedules its own flush, which only acts while that hold is
+-- still the current one; a superseded or reset hold's flush does nothing,
+-- so no flag can strand later holds if a flush never runs.
+local function flushHeld(held)
+    if civvaccess_shared.speechHeld ~= held then
+        return
+    end
+    held.frames = held.frames - 1
+    if held.frames > 0 then
+        TickPump.runOnce(function()
+            flushHeld(held)
+        end)
+        return
+    end
+    civvaccess_shared.speechHeld = nil
+    if (civvaccess_shared.stackPushes or 0) ~= held.pushes then
+        return
+    end
+    if (civvaccess_shared.speechReexposeGen or 0) ~= held.gen then
+        return
+    end
+    if (keyState().spoken or 0) ~= held.spoken then
+        return
+    end
+    for _, line in ipairs(held.lines) do
+        SpeechPipeline.answering(held.token, function()
+            emit(line.text, line.kind, SpeechPipeline.currentKey(), true)
+        end)
+    end
+end
+
+local function hold(filtered, kind)
+    local gen = civvaccess_shared.speechReexposeGen or 0
+    local held = civvaccess_shared.speechHeld
+    if held == nil or held.gen ~= gen then
+        held = {
+            lines = {},
+            gen = gen,
+            pushes = civvaccess_shared.stackPushes or 0,
+            token = SpeechPipeline.currentKey(),
+            frames = HOLD_FRAMES,
+        }
+        civvaccess_shared.speechHeld = held
+        TickPump.runOnce(function()
+            flushHeld(held)
+        end)
+    end
+    held.lines[#held.lines + 1] = { text = filtered, kind = kind }
+    held.spoken = keyState().spoken or 0
 end
 
 -- Hotseat hard mute: civvaccess_shared.muted is set by the Ctrl+Shift+F12
@@ -266,25 +371,18 @@ function SpeechPipeline.speak(text, kind)
     if filtered == nil or filtered == "" then
         return
     end
-    local interrupt, token = decide(kind)
-    local k = keyState()
-    local folded = string.lower(filtered)
-    if token ~= nil and k.answered == token and k.answeredText == folded then
+    -- Kinds are strings. Anything else is a trailing return value from a
+    -- text-producing call (speak(item:announce(menu)) also passes the
+    -- item's sections table), so it means "plain line", as it always did.
+    if type(kind) ~= "string" then
+        kind = nil
+    end
+    local reexposing = (civvaccess_shared.speechReexposing or 0) > 0
+    if reexposing and kind ~= SpeechPipeline.EVENT and TickPump ~= nil then
+        hold(filtered, kind)
         return
     end
-    if token ~= nil then
-        k.answered = token
-        k.answeredText = folded
-    end
-    if interrupt then
-        local now = SpeechPipeline._timeSource()
-        if filtered == _lastInterruptText and (now - _lastInterruptTime) < DEDUPE_WINDOW_SECONDS then
-            return
-        end
-        _lastInterruptText = filtered
-        _lastInterruptTime = now
-    end
-    SpeechPipeline._speakAction(filtered, interrupt)
+    emit(filtered, kind, SpeechPipeline.currentKey(), reexposing)
 end
 
 function SpeechPipeline.stop()

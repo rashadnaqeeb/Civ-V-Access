@@ -527,6 +527,12 @@ function M.test_rule_slow_binding_still_answers_its_key()
     T.eq(spoken[1].interrupt, true)
 end
 
+-- Let the held re-read of a re-exposed screen come due.
+local function settle()
+    TickPump.tick()
+    TickPump.tick()
+end
+
 function M.test_rule_reexposed_screen_follows_the_confirmation()
     setupRule()
     pushParent("Production queue")
@@ -536,6 +542,7 @@ function M.test_rule_reexposed_screen_follows_the_confirmation()
     end)
     spoken = T.captureSpeech()
     press(KEY_A)
+    settle()
     T.eq(#spoken, 2)
     T.eq(spoken[1].text, "moved up")
     T.eq(spoken[1].interrupt, true)
@@ -544,7 +551,8 @@ function M.test_rule_reexposed_screen_follows_the_confirmation()
 end
 
 function M.test_rule_reexposed_screen_alone_answers_the_key()
-    -- Esc closing a screen: the parent's re-read is the whole answer.
+    -- Esc closing a screen: the parent's re-read is the whole answer, and
+    -- it still answers the key after the hold.
     setupRule()
     pushParent("map mode")
     bind(function()
@@ -552,13 +560,15 @@ function M.test_rule_reexposed_screen_alone_answers_the_key()
     end)
     spoken = T.captureSpeech()
     press(KEY_A)
+    T.eq(#spoken, 0, "held while the next screen might cover it")
+    settle()
     T.eq(spoken[1].text, "map mode")
     T.eq(spoken[1].interrupt, true)
 end
 
-function M.test_rule_answer_after_reexposure_still_replaces_it()
+function M.test_rule_answer_after_reexposure_replaces_it()
     -- A sub-menu closes (parent re-reads), then the real answer speaks: the
-    -- answer replaces the re-read rather than waiting behind it.
+    -- answer stands alone instead of the re-read cut off mid-word.
     setupRule()
     pushParent("text field, old")
     bind(function()
@@ -567,8 +577,54 @@ function M.test_rule_answer_after_reexposure_still_replaces_it()
     end)
     spoken = T.captureSpeech()
     press(KEY_A)
-    T.eq(spoken[2].text, "new value")
-    T.eq(spoken[2].interrupt, true)
+    settle()
+    T.eq(#spoken, 1)
+    T.eq(spoken[1].text, "new value")
+    T.eq(spoken[1].interrupt, true)
+end
+
+function M.test_rule_reexposed_screen_covered_at_once_is_not_read()
+    -- Pause Menu to Save: the map is uncovered for an instant between one
+    -- screen closing and the next opening; the player never lands on it.
+    setupRule()
+    pushParent("map mode")
+    bind(function()
+        HandlerStack.removeByName("rule", true)
+    end)
+    spoken = T.captureSpeech()
+    press(KEY_A)
+    TickPump.tick()
+    HandlerStack.push({
+        name = "SaveMenu",
+        onActivate = function()
+            SpeechPipeline.speak("SAVE GAME", SpeechPipeline.SCREEN)
+        end,
+    })
+    settle()
+    T.eq(#spoken, 1)
+    T.eq(spoken[1].text, "SAVE GAME")
+end
+
+function M.test_rule_only_the_last_reexposed_screen_is_read()
+    -- Leaving the city screen re-exposes its hub, then the map: only where
+    -- the player ends up is read.
+    setupRule()
+    pushParent("map mode")
+    HandlerStack.push({
+        name = "hub",
+        onActivate = function()
+            SpeechPipeline.speak("Manage territory")
+        end,
+    })
+    bind(function()
+        HandlerStack.removeByName("rule", true)
+        HandlerStack.removeByName("hub", true)
+    end)
+    spoken = T.captureSpeech()
+    press(KEY_A)
+    settle()
+    T.eq(#spoken, 1)
+    T.eq(spoken[1].text, "map mode")
 end
 
 function M.test_rule_screen_opened_by_the_answer_follows_it()

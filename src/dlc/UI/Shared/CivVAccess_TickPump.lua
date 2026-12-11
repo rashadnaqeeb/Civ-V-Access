@@ -29,6 +29,13 @@
 
 TickPump = {}
 
+-- runOnce carries the current key's speech token (SpeechPipeline.carryKey),
+-- so SpeechPipeline must exist in every Context that pumps. Included only
+-- when this Context's env lacks it, so it never runs twice in one env.
+if SpeechPipeline == nil then
+    include("CivVAccess_SpeechPipeline")
+end
+
 civvaccess_shared = civvaccess_shared or {}
 civvaccess_shared.tickFrame = civvaccess_shared.tickFrame or 0
 civvaccess_shared.tickOneShots = civvaccess_shared.tickOneShots or {}

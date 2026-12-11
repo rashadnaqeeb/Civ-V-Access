@@ -807,6 +807,7 @@ function T.run()
         -- until the next tick, so a key pressed in one case would otherwise
         -- make the next case's speech count as an answer.
         civvaccess_shared.speechKey = nil
+        civvaccess_shared.speechHeld = nil
         -- Reset the shared locale resolver before each case so a suite that
         -- swapped Locale.ConvertTextKey can't leak into the next. Suites that
         -- need their own strings re-install in their own setup().

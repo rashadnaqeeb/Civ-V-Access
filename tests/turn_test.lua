@@ -48,8 +48,10 @@ local function setup()
     dofile("src/dlc/UI/Shared/CivVAccess_HandlerStack.lua")
     dofile("src/dlc/UI/Shared/CivVAccess_TextFilter.lua")
     dofile("src/dlc/UI/Shared/CivVAccess_SpeechPipeline.lua")
+    dofile("src/dlc/UI/Shared/CivVAccess_TickPump.lua")
     dofile("src/dlc/UI/Shared/CivVAccess_Text.lua")
     dofile("src/dlc/UI/InGame/CivVAccess_Turn.lua")
+    TickPump._reset()
 
     HandlerStack._reset()
     SpeechPipeline._reset()
@@ -216,16 +218,27 @@ function M.test_turn_start_announces_bc_year_with_absolute_value()
     T.eq(spoken[1].text, "Turn: 0, 4000 BC")
 end
 
-function M.test_turn_end_announces_turn_ended_queued()
-    -- Queued, not interrupting: ActivePlayerTurnEnd fires mid-wave alongside
-    -- the same inter-turn announcements turn-start dodges (combat resolution,
-    -- notifications, foreign-unit deltas). Interrupting would clip whichever
-    -- of them happens to be speaking.
+function M.test_turn_end_without_our_key_queues()
+    -- A turn ended some other way (hotseat hand-off, the engine's button) is a
+    -- game event: it queues behind the inter-turn speech already playing.
     setup()
     Turn.installListeners()
     endListeners[1]()
     T.eq(spoken[1].text, "Turn ended")
     T.eq(spoken[1].interrupt, false)
+end
+
+function M.test_turn_end_answers_the_end_turn_key()
+    -- The confirmation arrives as an engine event after Ctrl+Space's own
+    -- handling, and still answers it.
+    setup()
+    Turn.installListeners()
+    T.pressKey()
+    Turn._endTurnDispatch()
+    TickPump.tick()
+    endListeners[1]()
+    T.eq(spoken[1].text, "Turn ended")
+    T.eq(spoken[1].interrupt, true)
 end
 
 -- Turn-start sound listener -------------------------------------------
@@ -837,6 +850,18 @@ function M.test_bindings_expose_end_turn_chords()
         findBinding(b.bindings, Keys.VK_RETURN, MOD_CTRL_SHIFT).help,
         "each Space / Enter pair shares one help line"
     )
+end
+
+function M.test_turn_end_follows_the_banked_policy_line()
+    setup()
+    Turn.installListeners()
+    seatDismissablePolicyBlocker()
+    T.pressKey()
+    Turn._forceEndTurn()
+    endListeners[1]()
+    T.eq(spoken[1].text, "Policy skipped, culture kept")
+    T.eq(spoken[2].text, "Turn ended")
+    T.eq(spoken[2].interrupt, false, "queues behind the key's own confirmation")
 end
 
 return M
