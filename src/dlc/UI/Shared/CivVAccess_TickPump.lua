@@ -47,11 +47,28 @@ function TickPump._reset()
     civvaccess_shared.tickSubscribers = {}
 end
 
+-- Subscribers and one-shots are stored with the liveness probe of the
+-- Context that registered them. The queues live on civvaccess_shared and are
+-- drained by whichever Context pumps, so after the registering Context's
+-- env is wiped (exit to main menu, load-from-game) its closures would
+-- otherwise keep running, and throwing, every frame from another Context.
+-- envAlive is defined in this file, so each Context's copy closes over that
+-- Context's env: once the env is wiped, its TickPump global reads nil.
+local function envAlive()
+    return TickPump ~= nil
+end
+
+local function isDead(entry)
+    local ok, alive = pcall(entry.alive)
+    return not (ok and alive)
+end
+
 -- Register (or replace) a persistent per-tick callback under name. Replacing
 -- by name is what lets a Context re-include after load-from-game swap in a
--- fresh closure without stacking a dead one.
+-- fresh closure without stacking a dead one; until it does, the dead one is
+-- dropped on the first tick that finds its Context gone.
 function TickPump.subscribe(name, fn)
-    civvaccess_shared.tickSubscribers[name] = fn
+    civvaccess_shared.tickSubscribers[name] = { fn = fn, alive = envAlive }
 end
 
 function TickPump.unsubscribe(name)
@@ -69,7 +86,7 @@ end
 -- so a deferred re-read can still interrupt; see SpeechPipeline's header.
 function TickPump.runOnce(fn)
     local shots = civvaccess_shared.tickOneShots
-    shots[#shots + 1] = SpeechPipeline.carryKey(fn)
+    shots[#shots + 1] = { fn = SpeechPipeline.carryKey(fn), alive = envAlive }
 end
 
 function TickPump.tick()
@@ -79,13 +96,30 @@ function TickPump.tick()
         -- Snapshot then clear so a callback that itself calls runOnce
         -- queues for the next tick, not this one.
         civvaccess_shared.tickOneShots = {}
-        for _, fn in ipairs(shots) do
-            Log.tryCall("TickPump.runOnce callback", fn)
+        local dropped = 0
+        for _, shot in ipairs(shots) do
+            if isDead(shot) then
+                dropped = dropped + 1
+            else
+                Log.tryCall("TickPump.runOnce callback", shot.fn)
+            end
+        end
+        if dropped > 0 then
+            Log.info("TickPump: dropped " .. dropped .. " one-shot(s) queued from a closed Context")
         end
     end
-    for name, fn in pairs(civvaccess_shared.tickSubscribers) do
-        Log.tryCall("TickPump subscriber '" .. tostring(name) .. "'", fn)
+    local subs = civvaccess_shared.tickSubscribers
+    for name, sub in pairs(subs) do
+        if isDead(sub) then
+            subs[name] = nil
+            Log.info("TickPump: dropped subscriber '" .. tostring(name) .. "' from a closed Context")
+        else
+            Log.tryCall("TickPump subscriber '" .. tostring(name) .. "'", sub.fn)
+        end
     end
+    -- The active handler may belong to a closed Context too (the in-game
+    -- floor handlers after exit to main menu); evict those before ticking.
+    HandlerStack.purgeDeadEnv()
     local h = HandlerStack.active()
     if h == nil then
         return

@@ -295,7 +295,7 @@ function M.test_install_seeds_state_and_subscribes()
     T.eq(civvaccess_shared.mpTurnReminder, true, "setting seeded to its default")
     T.eq(civvaccess_shared.mpReminderArmed, false, "prior-game armed state reset")
     T.eq(
-        civvaccess_shared.tickSubscribers["MPEndTurnReminder"],
+        civvaccess_shared.tickSubscribers["MPEndTurnReminder"].fn,
         MPEndTurnReminder._poll,
         "the poll is registered as a TickPump subscriber"
     )

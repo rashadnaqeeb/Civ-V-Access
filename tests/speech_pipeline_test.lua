@@ -672,4 +672,19 @@ function M.test_rule_same_words_for_a_new_key_are_spoken_again()
     T.eq(#spoken, 2)
 end
 
+function M.test_rule_rereads_dropped_when_the_key_tears_the_screens_down()
+    -- Load from game: the Load menu closes and the Pause Menu re-reads on
+    -- its way out to the load screen.
+    setupRule()
+    pushParent("Pause Menu")
+    bind(function()
+        SpeechPipeline.dropRereads()
+        HandlerStack.removeByName("rule", true)
+    end)
+    spoken = T.captureSpeech()
+    press(KEY_A)
+    settle()
+    T.eq(#spoken, 0)
+end
+
 return M

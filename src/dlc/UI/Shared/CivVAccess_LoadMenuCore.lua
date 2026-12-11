@@ -103,6 +103,10 @@ function LoadMenu.buildReader(mainHandler, id)
             return nil
         end,
         activate = function()
+            -- Loading replaces the game: the Pause Menu and the rest of the
+            -- in-game stack re-exposed as this menu closes are on their way
+            -- out, so their re-reads are not spoken.
+            SpeechPipeline.dropRereads()
             OnStartButton()
         end,
     })

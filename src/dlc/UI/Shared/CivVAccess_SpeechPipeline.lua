@@ -228,14 +228,22 @@ function SpeechPipeline.asGameEvent(fn, ...)
 end
 
 -- Wrap fn so that, whenever it is later called, it runs as the answer to
--- the key being answered now (if any). TickPump.runOnce uses this.
+-- the key being answered now (if any). TickPump.runOnce uses this. The
+-- wrapper holds answering as an upvalue and, if this Context's env has
+-- been wiped by the time it runs (its SpeechPipeline global reads nil),
+-- does nothing rather than throw; TickPump drops such callbacks before
+-- calling them, so this is the second line of defence.
 function SpeechPipeline.carryKey(fn)
     local token = SpeechPipeline.currentKey()
     if token == nil then
         return fn
     end
+    local answering = SpeechPipeline.answering
     return function(...)
-        return SpeechPipeline.answering(token, fn, ...)
+        if SpeechPipeline == nil then
+            return
+        end
+        return answering(token, fn, ...)
     end
 end
 
@@ -333,6 +341,9 @@ local function flushHeld(held)
     if (keyState().spoken or 0) ~= held.spoken then
         return
     end
+    if held.token ~= nil and keyState().noRereadFor == held.token then
+        return
+    end
     for _, line in ipairs(held.lines) do
         SpeechPipeline.answering(held.token, function()
             emit(line.text, line.kind, SpeechPipeline.currentKey(), true)
@@ -358,6 +369,17 @@ local function hold(filtered, kind)
     end
     held.lines[#held.lines + 1] = { text = filtered, kind = kind }
     held.spoken = keyState().spoken or 0
+end
+
+-- The current key's action tears down the screens behind it (loading a
+-- save from the in-game Load menu): re-reads of screens re-exposed as they
+-- close during this key's answer are dropped rather than read out on the
+-- way to the load screen.
+function SpeechPipeline.dropRereads()
+    local token = SpeechPipeline.currentKey()
+    if token ~= nil then
+        keyState().noRereadFor = token
+    end
 end
 
 -- Hotseat hard mute: civvaccess_shared.muted is set by the Ctrl+Shift+F12
