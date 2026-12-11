@@ -215,6 +215,7 @@ function LoadMenu.buildPickerItems(entryFactory, mainHandlerRef)
     if #items == 0 then
         items[#items + 1] = BaseMenuItems.Text({
             textKey = "TXT_KEY_CIVVACCESS_LOAD_NO_SAVES",
+            focusKey = "noSaves",
         })
     end
 
