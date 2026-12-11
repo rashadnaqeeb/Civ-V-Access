@@ -187,13 +187,13 @@ local function buildMemberDrillItems(pLeague, member, activePlayer)
     local rawDelegation, knowledge, voteOpinion = EngineData.leagueMemberDetails(pLeague, member.playerID, activePlayer)
     local delegation = LeagueOverviewRow.formatDelegationBreakdown(rawDelegation)
     if delegation ~= "" then
-        items[#items + 1] = BaseMenuItems.Text({ labelText = delegation })
+        items[#items + 1] = BaseMenuItems.Text({ focusKey = "delegation", labelText = delegation })
     end
-    local laterSections = { knowledge, voteOpinion }
-    for _, raw in ipairs(laterSections) do
-        local filtered = LeagueOverviewRow.filterTooltip(raw)
+    local laterSections = { { "knowledge", knowledge }, { "voteOpinion", voteOpinion } }
+    for _, entry in ipairs(laterSections) do
+        local filtered = LeagueOverviewRow.filterTooltip(entry[2])
         if filtered ~= "" then
-            items[#items + 1] = BaseMenuItems.Text({ labelText = filtered })
+            items[#items + 1] = BaseMenuItems.Text({ focusKey = entry[1], labelText = filtered })
         end
     end
     return items
@@ -205,10 +205,12 @@ local function buildStatusTabItems(pLeague, activePlayer, leagueId)
     end
     local items = {}
     items[#items + 1] = BaseMenuItems.Text({
+        focusKey = "name",
         labelText = LeagueOverviewRow.leagueName(pLeague),
     })
     if pLeague:CanChangeCustomName(activePlayer) then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "rename",
             labelText = Text.key("TXT_KEY_CIVVACCESS_LEAGUE_RENAME"),
             onActivate = function()
                 pushRenameSub(activePlayer, leagueId)
@@ -216,10 +218,12 @@ local function buildStatusTabItems(pLeague, activePlayer, leagueId)
         })
     end
     items[#items + 1] = BaseMenuItems.Text({
+        focusKey = "status",
         labelText = LeagueOverviewRow.formatStatusPill(pLeague),
     })
     for _, member in ipairs(LeagueOverviewRow.orderedMembers(pLeague)) do
         items[#items + 1] = BaseMenuItems.Group({
+            focusKey = member.playerID,
             labelText = LeagueOverviewRow.formatMember(pLeague, member, activePlayer),
             sectionsFn = function()
                 return LeagueOverviewRow.formatMemberSections(pLeague, member, activePlayer)
@@ -342,8 +346,13 @@ end
 -- in Vote mode (engine hides the vote control on those). Includes the
 -- engine GetResolutionDetails tooltip via formatProposalWithDetails so the
 -- user hears what the resolution does without drilling.
+local function proposalKey(proposal)
+    return "proposal:" .. tostring(proposal.ID)
+end
+
 local function readOnlyProposalRow(pLeague, proposal, activePlayer)
     return BaseMenuItems.Text({
+        focusKey = proposalKey(proposal),
         labelText = LeagueOverviewRow.formatProposalWithDetails(pLeague, proposal, activePlayer),
         sectionsFn = function()
             return LeagueOverviewRow.formatProposalWithDetailsSections(pLeague, proposal, activePlayer)
@@ -357,6 +366,7 @@ end
 local function buildActionsLine(mode, pLeague, activePlayer)
     if mode == "Vote" then
         return BaseMenuItems.Text({
+            focusKey = "actions",
             labelFn = function()
                 local n = m_voteController and m_voteController:availableVotes() or 0
                 return Text.formatPlural("TXT_KEY_CIVVACCESS_LEAGUE_DELEGATES_REMAINING", n, n)
@@ -366,14 +376,16 @@ local function buildActionsLine(mode, pLeague, activePlayer)
     if mode == "Propose" then
         local available = pLeague:GetRemainingProposalsForMember(activePlayer)
         return BaseMenuItems.Text({
+            focusKey = "actions",
             labelText = Text.formatPlural("TXT_KEY_CIVVACCESS_LEAGUE_PROPOSALS_AVAILABLE", available, available),
         })
     end
-    return BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_LEAGUE_NO_ACTIONS") })
+    return BaseMenuItems.Text({ focusKey = "actions", labelText = Text.key("TXT_KEY_CIVVACCESS_LEAGUE_NO_ACTIONS") })
 end
 
 local function buildViewAllButton(pLeague, activePlayer)
     return BaseMenuItems.Button({
+        focusKey = "viewAll",
         controlName = "ViewAllResolutionsButton",
         textKey = "TXT_KEY_LEAGUE_OVERVIEW_VIEW_ALL_RESOLUTIONS",
         activate = function()
@@ -415,6 +427,7 @@ end
 
 local function buildVoteFooter(pLeague, activePlayer)
     local resetBtn = BaseMenuItems.Button({
+        focusKey = "reset",
         controlName = "ResetButton",
         textKey = "TXT_KEY_LEAGUE_OVERVIEW_RESET_VOTES",
         activate = function()
@@ -434,6 +447,7 @@ local function buildVoteFooter(pLeague, activePlayer)
         return m_voteController ~= nil and m_voteController:availableVotes() < m_voteController.totalVotes
     end
     local commitBtn = BaseMenuItems.Button({
+        focusKey = "commit",
         controlName = "CommitButton",
         textKey = "TXT_KEY_LEAGUE_OVERVIEW_COMMIT_VOTES",
         activate = function()
@@ -455,6 +469,7 @@ end
 
 local function buildProposeFooter(pLeague, activePlayer)
     local resetBtn = BaseMenuItems.Button({
+        focusKey = "reset",
         controlName = "ResetButton",
         textKey = "TXT_KEY_LEAGUE_OVERVIEW_RESET_PROPOSALS",
         activate = function()
@@ -473,6 +488,7 @@ local function buildProposeFooter(pLeague, activePlayer)
         return m_proposalController ~= nil and m_proposalController:filledCount() > 0
     end
     local commitBtn = BaseMenuItems.Button({
+        focusKey = "commit",
         controlName = "CommitButton",
         textKey = "TXT_KEY_LEAGUE_OVERVIEW_COMMIT_PROPOSALS",
         activate = function()
@@ -528,7 +544,9 @@ local function buildProposalsTabItems(pLeague, activePlayer)
             else
                 local idx = m_voteController:findEntryByProposalID(proposal.ID)
                 if idx ~= nil then
-                    items[#items + 1] = LeagueOverviewVote.row(m_voteController, idx, pLeague, activePlayer)
+                    local row = LeagueOverviewVote.row(m_voteController, idx, pLeague, activePlayer)
+                    row.focusKey = proposalKey(proposal)
+                    items[#items + 1] = row
                 end
             end
         end
@@ -544,7 +562,9 @@ local function buildProposalsTabItems(pLeague, activePlayer)
         end
     elseif mode == "Propose" then
         for slotIdx = 1, m_proposalController.numSlots do
-            items[#items + 1] = LeagueOverviewProposal.slotItem(m_proposalController, slotIdx, pLeague, activePlayer)
+            local slot = LeagueOverviewProposal.slotItem(m_proposalController, slotIdx, pLeague, activePlayer)
+            slot.focusKey = "slot:" .. slotIdx
+            items[#items + 1] = slot
         end
         for _, btn in ipairs(buildProposeFooter(pLeague, activePlayer)) do
             items[#items + 1] = btn
@@ -568,7 +588,12 @@ local function buildEffectsTabItems(pLeague, activePlayer)
     end
     local items = {}
     for _, effect in ipairs(effects) do
-        items[#items + 1] = BaseMenuItems.Text({ labelText = LeagueOverviewRow.filterTooltip(effect) })
+        -- Effect summary lines carry no ID; the engine's line text is the
+        -- only identity available.
+        items[#items + 1] = BaseMenuItems.Text({
+            focusKey = tostring(effect),
+            labelText = LeagueOverviewRow.filterTooltip(effect),
+        })
     end
     return items
 end

@@ -1398,6 +1398,10 @@ local function buildMajorsTab()
             return metMajors(iUs, Teams[Players[iUs]:GetTeam()])
         end,
         rowLabel = majorRowLabel,
+        -- Rows are player IDs; met civs come and go (meet, eliminate).
+        rowKey = function(iPlayer)
+            return iPlayer
+        end,
     })
 end
 
@@ -1410,6 +1414,10 @@ local function buildMinorsTab()
             return metMinors(iUs, Teams[Players[iUs]:GetTeam()])
         end,
         rowLabel = minorRowLabel,
+        -- Rows are player IDs; met civs come and go (meet, eliminate).
+        rowKey = function(iPlayer)
+            return iPlayer
+        end,
     })
 end
 

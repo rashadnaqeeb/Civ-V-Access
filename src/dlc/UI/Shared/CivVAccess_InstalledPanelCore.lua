@@ -435,9 +435,12 @@ function InstalledPanel.buildReader(mainHandler, id)
     )
 
     -- Action leaves.
+    -- Action rows carry focus keys so a refresh after Enable / Disable /
+    -- Update keeps the cursor on the action slot rather than its index.
     if row.Enabled then
         leaves[#leaves + 1] = BaseMenuItems.Choice({
             textKey = "TXT_KEY_MODDING_DISABLEMOD",
+            focusKey = "action:toggle",
             activate = function()
                 local deps = Modding.GetModsRequiredToDisableMod(modId, version)
                 if deps ~= nil and #deps > 1 then
@@ -453,12 +456,14 @@ function InstalledPanel.buildReader(mainHandler, id)
         if reason == 0 then
             leaves[#leaves + 1] = BaseMenuItems.Choice({
                 textKey = "TXT_KEY_MODDING_ENABLEMOD",
+                focusKey = "action:toggle",
                 activate = function()
                     EnableMod(modId, version)
                 end,
             })
         else
             leaves[#leaves + 1] = BaseMenuItems.Text({
+                focusKey = "action:toggle",
                 labelText = Text.format(
                     "TXT_KEY_CIVVACCESS_MODS_ENABLE_BLOCKED",
                     Text.key(CAN_ENABLE_REASON[reason] or "TXT_KEY_MODDING_MOD_BLOCKED_BY_OTHER_MOD")
@@ -470,6 +475,7 @@ function InstalledPanel.buildReader(mainHandler, id)
     if row.State == "NeedsUpdate" then
         leaves[#leaves + 1] = BaseMenuItems.Choice({
             textKey = "TXT_KEY_MODDING_UPDATEMOD",
+            focusKey = "action:update",
             activate = function()
                 Modding.UpdateMod(modId, version)
                 RefreshMods()
@@ -481,6 +487,7 @@ function InstalledPanel.buildReader(mainHandler, id)
     if Modding.CanUnsubscribeMod(modId, version) then
         leaves[#leaves + 1] = BaseMenuItems.Choice({
             textKey = "TXT_KEY_MODDING_UNSUBSCRIBE_MOD",
+            focusKey = "action:remove",
             activate = function()
                 pushUnsubscribeConfirmSub(mainHandler, modId, version, displayName)
             end,
@@ -488,6 +495,7 @@ function InstalledPanel.buildReader(mainHandler, id)
     elseif Modding.CanDeleteMod(modId, version) then
         leaves[#leaves + 1] = BaseMenuItems.Choice({
             textKey = "TXT_KEY_MODDING_DELETEMOD",
+            focusKey = "action:remove",
             activate = function()
                 pushDeleteConfirmSub(mainHandler, modId, version, displayName)
             end,
@@ -524,9 +532,12 @@ function InstalledPanel.buildPickerItems(entryFactory, mainHandlerRef)
     local items = {}
 
     for _, row in ipairs(g_SortedMods) do
+        -- One key per mod whatever its state, so a row that finishes
+        -- downloading and turns into an Entry keeps focus.
+        local modKey = row.ModId ~= nil and ("mod:" .. row.ModId .. ":" .. tostring(row.Version)) or nil
         if (row.State == "Installed" or row.State == "NeedsUpdate") and row.ModId ~= nil and row.Version ~= nil then
             items[#items + 1] = entryFactory({
-                id = "mod:" .. row.ModId .. ":" .. tostring(row.Version),
+                id = modKey,
                 labelText = pickerLabel(row),
                 buildReader = function(handler, id)
                     return InstalledPanel.buildReader(mainHandlerRef(), id)
@@ -538,6 +549,7 @@ function InstalledPanel.buildPickerItems(entryFactory, mainHandlerRef)
             -- 246) and we mirror that by not making them activatable.
             items[#items + 1] = BaseMenuItems.Text({
                 labelText = pickerLabel(row),
+                focusKey = modKey,
             })
         end
     end
@@ -545,6 +557,7 @@ function InstalledPanel.buildPickerItems(entryFactory, mainHandlerRef)
     if #items == 0 then
         items[#items + 1] = BaseMenuItems.Text({
             textKey = "TXT_KEY_CIVVACCESS_MODS_NO_MODS",
+            focusKey = "noMods",
         })
     end
 
@@ -554,9 +567,11 @@ function InstalledPanel.buildPickerItems(entryFactory, mainHandlerRef)
     -- it directly; selectedFn flags the current sort column for the user.
     items[#items + 1] = BaseMenuItems.Group({
         textKey = "TXT_KEY_CIVVACCESS_MODS_SORT_BY",
+        focusKey = "sortBy",
         items = {
             BaseMenuItems.Choice({
                 textKey = "TXT_KEY_MODDING_SORT_TITLE",
+                focusKey = "sort:name",
                 selectedFn = function()
                     return g_CurrentSortOption == "Name"
                 end,
@@ -566,6 +581,7 @@ function InstalledPanel.buildPickerItems(entryFactory, mainHandlerRef)
             }),
             BaseMenuItems.Choice({
                 textKey = "TXT_KEY_MODDING_SORT_ENABLED",
+                focusKey = "sort:enabled",
                 selectedFn = function()
                     return g_CurrentSortOption == "Enabled"
                 end,
@@ -584,13 +600,16 @@ function InstalledPanel.buildPickerItems(entryFactory, mainHandlerRef)
     -- ProbeBoot so BaseMenu.Checkbox activates it directly.
     items[#items + 1] = BaseMenuItems.Group({
         textKey = "TXT_KEY_MODDING_OPTIONS",
+        focusKey = "options",
         items = {
             BaseMenuItems.Checkbox({
                 controlName = "ShowDLCMods",
+                focusKey = "showDLCMods",
                 textKey = "TXT_KEY_MODDING_SHOWDLCMODS",
             }),
             BaseMenuItems.Choice({
                 textKey = "TXT_KEY_CIVVACCESS_MODS_APPLY_OPTIONS",
+                focusKey = "applyOptions",
                 activate = function()
                     RefreshMods()
                 end,
@@ -608,6 +627,7 @@ function InstalledPanel.buildPickerItems(entryFactory, mainHandlerRef)
     -- base's SmallButton2:SetHide (ModsBrowser.lua line 38).
     items[#items + 1] = BaseMenuItems.Choice({
         textKey = "TXT_KEY_MODDING_NEXT",
+        focusKey = "next",
         activate = function()
             LuaEvents.CivVAccessModsBrowserNext()
         end,
@@ -615,6 +635,7 @@ function InstalledPanel.buildPickerItems(entryFactory, mainHandlerRef)
     if Steam.IsOverlayEnabled() then
         items[#items + 1] = BaseMenuItems.Choice({
             textKey = "TXT_KEY_MODDING_WORKSHOP",
+            focusKey = "workshop",
             activate = function()
                 LuaEvents.CivVAccessModsBrowserWorkshop()
             end,
@@ -622,6 +643,7 @@ function InstalledPanel.buildPickerItems(entryFactory, mainHandlerRef)
     end
     items[#items + 1] = BaseMenuItems.Choice({
         textKey = "TXT_KEY_MODDING_BACK",
+        focusKey = "back",
         activate = function()
             LuaEvents.CivVAccessModsBrowserBack()
         end,

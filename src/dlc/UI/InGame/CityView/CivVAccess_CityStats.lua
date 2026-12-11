@@ -294,6 +294,7 @@ local function buildYieldsGroup(city)
     end
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_CITYSTATS_GROUP_YIELDS"),
+        focusKey = "stats:yields",
         itemsFn = buildRows,
         cached = false,
     })
@@ -337,6 +338,7 @@ end
 local function buildHappinessGroup(labelKey, value, rowsFn)
     return BaseMenuItems.Group({
         labelText = Text.format(labelKey, value),
+        focusKey = "stats:" .. labelKey,
         itemsFn = function()
             local c = UI.GetHeadSelectedCity()
             local items = {}
@@ -668,6 +670,7 @@ local function buildSimpleGroup(groupKey, rows, skipIfEmpty)
     end
     return BaseMenuItems.Group({
         labelText = Text.key(groupKey),
+        focusKey = "stats:" .. groupKey,
         items = items,
         cached = false,
     })
@@ -681,6 +684,7 @@ local function buildDefenseGroup(city)
     end
     return BaseMenuItems.Group({
         labelText = CityStats.defenseHeadline(city),
+        focusKey = "stats:defense",
         items = items,
         cached = false,
     })
@@ -731,7 +735,10 @@ function CityStats.buildItems(city, player)
                 CityStats.unhappinessBreakdownRows
             )
         else
-            items[#items + 1] = BaseMenuItems.Text({ labelText = CityStats.happinessLine(city, player) })
+            items[#items + 1] = BaseMenuItems.Text({
+                labelText = CityStats.happinessLine(city, player),
+                focusKey = "stats:happiness",
+            })
         end
     end
     append(buildSimpleGroup("TXT_KEY_CIVVACCESS_CITYSTATS_GROUP_RELIGION", CityStats.religionRows(city), true))
@@ -744,7 +751,7 @@ function CityStats.buildItems(city, player)
     items[#items + 1] = buildDefenseGroup(city)
     local demand = CityStats.demandRow(city)
     if demand ~= nil then
-        items[#items + 1] = BaseMenuItems.Text({ labelText = demand })
+        items[#items + 1] = BaseMenuItems.Text({ labelText = demand, focusKey = "stats:demand" })
     end
     return items
 end

@@ -284,6 +284,10 @@ local function buildScoreTab()
         columns = buildScoreColumns(),
         rebuildRows = rebuildScoreRows,
         rowLabel = scoreRowLabel,
+        -- Rows re-sort by live score and drop kicked players.
+        rowKey = function(pPlayer)
+            return pPlayer:GetID()
+        end,
     })
 end
 

@@ -397,6 +397,7 @@ local function buildAgentsTabItems()
         local tooltip = isVP and EspionageVP.activityTooltip(agent, city) or activityTooltip(agent, city)
         if agent.State == "TXT_KEY_SPY_STATE_DEAD" then
             items[#items + 1] = BaseMenuItems.Text({
+                focusKey = agent.AgentID,
                 labelText = label,
                 tooltipText = tooltip,
             })
@@ -405,12 +406,14 @@ local function buildAgentsTabItems()
             if #actions == 1 then
                 local only = actions[1]
                 items[#items + 1] = BaseMenuItems.Choice({
+                    focusKey = agent.AgentID,
                     labelText = label,
                     tooltipText = tooltip,
                     activate = only.onActivate,
                 })
             elseif #actions > 1 then
                 items[#items + 1] = BaseMenuItems.Choice({
+                    focusKey = agent.AgentID,
                     labelText = label,
                     tooltipText = tooltip,
                     activate = function()
@@ -419,6 +422,7 @@ local function buildAgentsTabItems()
                 })
             else
                 items[#items + 1] = BaseMenuItems.Text({
+                    focusKey = agent.AgentID,
                     labelText = label,
                     tooltipText = tooltip,
                 })
@@ -645,6 +649,7 @@ end
 -- forwarded to cityRowLabel for rows nested under a per-civ group.
 local function buildCityRow(cityInfo, isCityState, spies, dropCiv)
     local spy = agentInCity(cityInfo.PlayerID, cityInfo.CityID, spies)
+    local key = cityInfo.PlayerID .. ":" .. cityInfo.CityID
     local label = cityRowLabel(cityInfo, isCityState, spy, dropCiv)
     local sectionsFn = function()
         return cityRowSections(cityInfo, isCityState, spy, dropCiv)
@@ -654,14 +659,15 @@ local function buildCityRow(cityInfo, isCityState, spies, dropCiv)
         and spy ~= nil
         and spy.EstablishedSurveillance
     if not viewable then
-        return BaseMenuItems.Text({ labelText = label, sectionsFn = sectionsFn })
+        return BaseMenuItems.Text({ focusKey = key, labelText = label, sectionsFn = sectionsFn })
     end
     local plot = Map.GetPlot(cityInfo.CityX, cityInfo.CityY)
     local pCity = plot and plot:GetPlotCity() or nil
     if pCity == nil then
-        return BaseMenuItems.Text({ labelText = label, sectionsFn = sectionsFn })
+        return BaseMenuItems.Text({ focusKey = key, labelText = label, sectionsFn = sectionsFn })
     end
     return BaseMenuItems.Choice({
+        focusKey = key,
         labelText = label,
         sectionsFn = sectionsFn,
         activate = function()
@@ -717,6 +723,7 @@ local function buildCitiesTabItems()
             yourGroupItems[#yourGroupItems + 1] = buildCityRow(ci, false, spies, true)
         end
         items[#items + 1] = BaseMenuItems.Group({
+            focusKey = "yourCities",
             labelText = Text.key("TXT_KEY_EO_YOUR_CITIES"),
             items = yourGroupItems,
         })
@@ -731,6 +738,7 @@ local function buildCitiesTabItems()
             groupItems[#groupItems + 1] = buildCityRow(ci, false, spies, true)
         end
         items[#items + 1] = BaseMenuItems.Group({
+            focusKey = key,
             labelText = bucket.civName,
             items = groupItems,
         })
@@ -741,6 +749,7 @@ local function buildCitiesTabItems()
             csGroupItems[#csGroupItems + 1] = buildCityRow(ci, true, spies, true)
         end
         items[#items + 1] = BaseMenuItems.Group({
+            focusKey = "cityStates",
             labelText = Text.key("TXT_KEY_ADVISOR_CITY_STATES_INTRO_DISPLAY"),
             items = csGroupItems,
         })
@@ -808,6 +817,7 @@ local function buildIntrigueTabItems()
     -- to match the engine UI's Turn-desc default.
     for _, msg in ipairs(messages) do
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = tostring(msg.Turn) .. ":" .. tostring(msg.DiscoveringPlayer) .. ":" .. tostring(msg.String),
             labelText = intrigueRowLabel(msg),
             sectionsFn = function()
                 return intrigueRowSections(msg)

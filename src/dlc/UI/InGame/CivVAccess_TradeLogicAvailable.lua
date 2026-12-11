@@ -356,6 +356,7 @@ local function availableResourceGroups(side, placed)
                 end
             end
             if item ~= nil then
+                item.focusKey = "res:" .. resType
                 if row.ResourceUsage == 1 then
                     strategics[#strategics + 1] = item
                 else
@@ -374,6 +375,7 @@ local function availableResourceGroups(side, placed)
     if #luxuries > 0 then
         groups[#groups + 1] = BaseMenuItems.Group({
             labelText = Text.key("TXT_KEY_TRADE_ITEM_LUXURY_RESOURCES"),
+            focusKey = "grp:luxury",
             tooltipFn = TradeLogicAccess.pocketTooltipFn(p .. "PocketLuxury"),
             items = luxuries,
         })
@@ -381,6 +383,7 @@ local function availableResourceGroups(side, placed)
     if #strategics > 0 then
         groups[#groups + 1] = BaseMenuItems.Group({
             labelText = Text.key("TXT_KEY_TRADE_ITEM_STRATEGIC_RESOURCES"),
+            focusKey = "grp:strategic",
             tooltipFn = TradeLogicAccess.pocketTooltipFn(p .. "PocketStrategic"),
             items = strategics,
         })
@@ -410,6 +413,7 @@ local function availableTechsGroup(side, placed)
             local label = Text.key(row.Description)
             items[#items + 1] = BaseMenuItems.Text({
                 labelText = label,
+                focusKey = "tech:" .. techID,
                 pediaName = label,
                 tooltipFn = function()
                     if type(GetShortHelpTextForTech) ~= "function" then
@@ -429,6 +433,7 @@ local function availableTechsGroup(side, placed)
     end
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_DIPLO_ITEMS_TECHNOLOGIES"),
+        focusKey = "grp:techs",
         tooltipFn = TradeLogicAccess.pocketTooltipFn(pfx .. "PocketTechnology"),
         items = items,
     })
@@ -485,6 +490,7 @@ local function availableVotesGroup(side, placed)
             local capturedNumVotes = iNumVotes
             items[#items + 1] = BaseMenuItems.Text({
                 labelText = label,
+                focusKey = "vote:" .. id .. ":" .. voteChoice .. ":" .. repealFlag(repeal),
                 tooltipFn = function()
                     if Game.GetNumActiveLeagues == nil or Game.GetNumActiveLeagues() == 0 then
                         return nil
@@ -507,6 +513,7 @@ local function availableVotesGroup(side, placed)
     end
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_TRADE_ITEM_VOTES"),
+        focusKey = "grp:votes",
         tooltipFn = TradeLogicAccess.pocketTooltipFn(TradeLogicAccess.prefix(side) .. "PocketVote"),
         items = items,
     })
@@ -537,6 +544,7 @@ local function availableCitiesGroup(side, placed)
             local cityID = pCity:GetID()
             items[#items + 1] = BaseMenuItems.Text({
                 labelText = Text.format("TXT_KEY_CIVVACCESS_TRADE_CITY_OFFERING", name, tostring(pop)),
+                focusKey = "city:" .. cityID,
                 onActivate = function()
                     g_Deal:AddCityTrade(iPlayer, cityID)
                     TradeLogicAccess.afterLocalDealChange()
@@ -549,6 +557,7 @@ local function availableCitiesGroup(side, placed)
     end
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_DIPLO_CITIES"),
+        focusKey = "grp:cities",
         tooltipFn = TradeLogicAccess.pocketTooltipFn(TradeLogicAccess.prefix(side) .. "PocketCities"),
         items = items,
     })
@@ -587,6 +596,7 @@ local function availableOtherPlayersGroup(side, placed)
                 local capturedTeam = theirTeam
                 makePeace[#makePeace + 1] = BaseMenuItems.Text({
                     labelText = name,
+                    focusKey = "tpp:" .. capturedTeam,
                     pediaName = pediaName,
                     onActivate = function()
                         g_Deal:AddThirdPartyPeace(iPlayer, capturedTeam, TradeLogicAccess.peaceDuration())
@@ -606,6 +616,7 @@ local function availableOtherPlayersGroup(side, placed)
                 local capturedTeam = theirTeam
                 declareWar[#declareWar + 1] = BaseMenuItems.Text({
                     labelText = name,
+                    focusKey = "tpw:" .. capturedTeam,
                     pediaName = pediaName,
                     onActivate = function()
                         g_Deal:AddThirdPartyWar(iPlayer, capturedTeam)
@@ -622,17 +633,20 @@ local function availableOtherPlayersGroup(side, placed)
     if #makePeace > 0 then
         subs[#subs + 1] = BaseMenuItems.Group({
             labelText = Text.key("TXT_KEY_CIVVACCESS_TRADE_MAKE_PEACE"),
+            focusKey = "grp:peace",
             items = makePeace,
         })
     end
     if #declareWar > 0 then
         subs[#subs + 1] = BaseMenuItems.Group({
             labelText = Text.key("TXT_KEY_CIVVACCESS_TRADE_DECLARE_WAR"),
+            focusKey = "grp:war",
             items = declareWar,
         })
     end
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_TRADE_OTHER_PLAYERS"),
+        focusKey = "grp:others",
         tooltipFn = TradeLogicAccess.pocketTooltipFn(TradeLogicAccess.prefix(side) .. "PocketOtherPlayer"),
         items = subs,
     })
@@ -647,12 +661,16 @@ function TradeLogicAvailable.buildAvailableItems(side)
     local placed = collectPlacedKeys(side)
     local items = {}
     -- Gold + GPT as flat leaves at the top of the list.
+    -- Leaves that flip between enabled and "<label>, disabled" share one
+    -- focusKey so focus stays put when the deal changes their legality.
     local gold = availableGoldLeaf(side, placed)
     if gold ~= nil then
+        gold.focusKey = "gold"
         items[#items + 1] = gold
     end
     local gpt = availableGoldPerTurnLeaf(side, placed)
     if gpt ~= nil then
+        gpt.focusKey = "gpt"
         items[#items + 1] = gpt
     end
 
@@ -674,6 +692,7 @@ function TradeLogicAvailable.buildAvailableItems(side)
     local function addBoolean(key, constant, controlSuffix, addFn, bothSides, turnTimed)
         local it = availableBooleanLeaf(side, placed, key, constant, controlSuffix, addFn, bothSides, turnTimed)
         if it ~= nil then
+            it.focusKey = "type:" .. constant
             items[#items + 1] = it
         end
     end

@@ -53,6 +53,14 @@
 --   rebuildRows    fn() -> array of opaque row objects (required). Called
 --                  fresh on every nav event.
 --   rowLabel       fn(row) -> string (required). Row's primary identifier.
+--   rowKey         fn(row) -> string | number | nil. Optional. Identity of
+--                  the game object the row stands for (city ID, unit ID,
+--                  player ID, ...). Rows are rebuilt on every key press, so
+--                  without it the cursor is a bare row number and a row
+--                  added or removed above it silently shifts the player onto
+--                  a different row. With it, each key press first re-finds
+--                  the row last spoken; a row that is gone keeps today's
+--                  clamped-position behaviour.
 --   entrySummaryFn fn() -> string | nil. Optional. Spoken (queued) on tab
 --                  entry, after the tab name and before the first cell, so a
 --                  screen-level summary line rides the activation announcement
@@ -309,6 +317,42 @@ local function buildCellSections(self, rows)
     return BaseMenuItems.buildSections(parts, false, tooltip)
 end
 
+local function keyOf(self, row)
+    if self.rowKey == nil or row == nil then
+        return nil
+    end
+    local ok, key = pcall(self.rowKey, row)
+    if not ok then
+        Log.error("BaseTable '" .. tostring(self.tabName) .. "' rowKey: " .. tostring(key))
+        return nil
+    end
+    return key
+end
+
+-- Re-seat _row on the row last spoken, by rowKey, before a key press acts
+-- on the cursor. A row inserted or removed above the cursor since the last
+-- speech would otherwise leave _row naming a different row. The row moving
+-- while its index is kept also moves _lastSpokenRow, so the dedupe still
+-- recognises it as the same row and does not re-speak its label.
+local function reseat(self)
+    if self._focusKey == nil or self._row < 1 then
+        return
+    end
+    local rows = buildRows(self)
+    if keyOf(self, rows[self._row]) == self._focusKey then
+        return
+    end
+    for i = 1, #rows do
+        if keyOf(self, rows[i]) == self._focusKey then
+            if self._lastSpokenRow == self._row then
+                self._lastSpokenRow = i
+            end
+            self._row = i
+            return
+        end
+    end
+end
+
 local function speakCell(self, force)
     local rows = buildRows(self)
     -- Clamp _row in case rebuildRows now yields fewer entries than last time.
@@ -319,6 +363,7 @@ local function speakCell(self, force)
     local text = buildCellSpeech(self, rows, force)
     self._lastSpokenRow = self._row
     self._lastSpokenCol = self._col
+    self._focusKey = self._row >= 1 and keyOf(self, rows[self._row]) or nil
     if text == nil then
         return
     end
@@ -344,6 +389,7 @@ end
 -- section below).
 
 local function onUp(self)
+    reseat(self)
     if self._row == -1 then
         return
     end
@@ -359,6 +405,7 @@ local function onUp(self)
 end
 
 local function onDown(self)
+    reseat(self)
     local rows = buildRows(self)
     if self._row >= #rows then
         return
@@ -368,6 +415,7 @@ local function onDown(self)
 end
 
 local function onLeft(self)
+    reseat(self)
     -- The top control spans the table; there is no column to move to.
     if self._row == -1 then
         return
@@ -386,6 +434,7 @@ local function onLeft(self)
 end
 
 local function onRight(self)
+    reseat(self)
     if self._row == -1 then
         return
     end
@@ -448,6 +497,7 @@ local function cycleSort(self)
 end
 
 local function onEnter(self)
+    reseat(self)
     if self._row == -1 then
         local item = self._topItem
         if item ~= nil and type(item.onActivate) == "function" then
@@ -482,6 +532,7 @@ local function onEnter(self)
 end
 
 local function onPedia(self)
+    reseat(self)
     if self._row <= 0 then
         return
     end
@@ -670,6 +721,7 @@ function BaseTable.create(spec)
         )
     end
     Log.check(type(spec.rebuildRows) == "function", "spec.rebuildRows required")
+    Log.check(spec.rowKey == nil or type(spec.rowKey) == "function", "spec.rowKey must be a function if provided")
     Log.check(type(spec.rowLabel) == "function", "spec.rowLabel required")
     Log.check(
         spec.entrySummaryFn == nil or type(spec.entrySummaryFn) == "function",
@@ -716,6 +768,8 @@ function BaseTable.create(spec)
         columns = spec.columns,
         rebuildRows = spec.rebuildRows,
         rowLabel = spec.rowLabel,
+        rowKey = spec.rowKey,
+        _focusKey = nil,
         _entrySummaryFn = spec.entrySummaryFn,
         _topItem = spec.topItem,
         capturesAllInput = spec.capturesAllInput ~= false,
@@ -864,6 +918,7 @@ function BaseTable.create(spec)
             self._col = 1
             self._lastSpokenRow = nil
             self._lastSpokenCol = nil
+            self._focusKey = nil
             self._filterQuery = ""
             -- Sort (_sortColumn / _sortAscending) is deliberately NOT reset
             -- here: the instance is long-lived across opens within a session,
@@ -877,6 +932,7 @@ function BaseTable.create(spec)
                 self._row = 0
             end
         end
+        reseat(self)
         if announce then
             SpeechPipeline.speakInterrupt(Verbosity.appendSuffix(Text.key(self.tabName), self.tabNameVerboseSuffixKey))
             if self._entrySummaryFn ~= nil then

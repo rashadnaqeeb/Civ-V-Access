@@ -409,10 +409,12 @@ local function buildWondersGroup(city)
                 return buildingContributionsLabel(c, GameInfo.Buildings[capturedID])
             end,
             pediaName = pediaName,
+            focusKey = capturedID,
         })
     end
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_WONDERS"),
+        focusKey = "hub:wonders",
         items = items,
     })
 end
@@ -485,12 +487,14 @@ local function buildGreatPeopleGroup(city)
                         return tip
                     end,
                     pediaName = name,
+                    focusKey = capturedSpecID,
                 })
             end
         end
     end
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_GREAT_PEOPLE"),
+        focusKey = "hub:greatpeople",
         items = items,
     })
 end
@@ -717,10 +721,9 @@ local function pushSellConfirmSub(buildingID)
                     -- reactivate=true fires the hub's onActivate wrapper,
                     -- which calls rebuildHubItems so the Buildings group's
                     -- children are re-iterated against the post-sell
-                    -- state. setItems clamps the cursor to level 1 first
-                    -- item (same drop-to-root UX as the prior popAbove
-                    -- path); the user re-drills into Buildings if they
-                    -- want to sell another.
+                    -- state. The sold row is gone, so focus lands on its
+                    -- nearest surviving neighbour inside Buildings (or on
+                    -- the next hub item if it was the last building).
                     HandlerStack.removeByName(subName, true)
                 end,
             }),
@@ -752,6 +755,7 @@ local function buildingListItems(city, filterFn)
                 return buildingContributionsLabel(c, GameInfo.Buildings[capturedID])
             end,
             pediaName = pediaName,
+            focusKey = capturedID,
             onActivate = function()
                 local liveCity = UI.GetHeadSelectedCity()
                 if liveCity == nil then
@@ -781,6 +785,7 @@ local function buildBuildingsGroup(city)
     -- of a column absent from the schema (vanilla has no IsDummy).
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_BUILDINGS"),
+        focusKey = "hub:buildings",
         items = buildingListItems(city, function(building)
             return not isWonderBuilding(building)
                 and not isCorporationBuilding(building)
@@ -796,6 +801,7 @@ end
 local function buildCorporationsGroup(city)
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CITYVIEW_CORPORATIONS_TEXT"),
+        focusKey = "hub:corporations",
         items = buildingListItems(city, isCorporationBuilding),
     })
 end
@@ -899,6 +905,7 @@ local function buildSpecialistsGroup(city)
         and not city:IsPuppet()
     then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "free",
             labelFn = function()
                 local c = UI.GetHeadSelectedCity()
                 if c == nil then
@@ -925,6 +932,7 @@ local function buildSpecialistsGroup(city)
             for slotIdx = 1, sb.slots do
                 local capturedSlot = slotIdx
                 local item = BaseMenuItems.Text({
+                    focusKey = "slot:" .. bID .. ":" .. capturedSlot,
                     labelFn = function()
                         local c = UI.GetHeadSelectedCity()
                         if c == nil then
@@ -1050,6 +1058,7 @@ local function buildSpecialistsGroup(city)
     end
 
     local manualItem = BaseMenuItems.Text({
+        focusKey = "manual",
         labelFn = function()
             local c = UI.GetHeadSelectedCity()
             local on = (c ~= nil) and c:IsNoAutoAssignSpecialists()
@@ -1097,6 +1106,7 @@ local function buildSpecialistsGroup(city)
         end
         if anyLocked then
             items[#items + 1] = BaseMenuItems.Text({
+                focusKey = "reset",
                 labelText = Text.key("TXT_KEY_CITYVIEW_RESET_SPEC"),
                 onActivate = function()
                     local c = UI.GetHeadSelectedCity()
@@ -1123,6 +1133,7 @@ local function buildSpecialistsGroup(city)
 
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_SPECIALISTS"),
+        focusKey = "hub:specialists",
         items = items,
     })
 end
@@ -1178,6 +1189,7 @@ local function buildGreatWorksGroup(city)
             local bClassID = b.bClassID
             local slotZero = slotI
             local item = BaseMenuItems.Text({
+                focusKey = "slot:" .. bClassID .. ":" .. slotZero,
                 labelFn = function()
                     local c = UI.GetHeadSelectedCity()
                     if c == nil then
@@ -1235,6 +1247,7 @@ local function buildGreatWorksGroup(city)
         if themeBonus > 0 then
             local themeTip = city:GetThemingTooltip(b.bClassID) or ""
             items[#items + 1] = BaseMenuItems.Text({
+                focusKey = "theme:" .. b.bClassID,
                 labelText = Text.format("TXT_KEY_CIVVACCESS_CITYVIEW_GW_THEMING_BONUS", b.name, themeBonus, themeTip),
             })
         end
@@ -1242,6 +1255,7 @@ local function buildGreatWorksGroup(city)
 
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_GREAT_WORKS"),
+        focusKey = "hub:greatworks",
         items = items,
     })
 end
@@ -1441,6 +1455,7 @@ local function buildStatsGroup(city)
     local player = Players[Game.GetActivePlayer()]
     return BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_STATS"),
+        focusKey = "hub:stats",
         items = CityStats.buildItems(city, player),
     })
 end
@@ -1486,16 +1501,24 @@ local function buildHubItems(city)
     -- our UI -- vanilla exposes a floating banner button on the world
     -- map for the same purpose, which we don't.
     if isOwn(city) and city:CanRangeStrikeNow() then
-        items[#items + 1] =
-            makeHubItem({ labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_RANGED_STRIKE") }, pushRangedStrike)
+        items[#items + 1] = makeHubItem(
+            { labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_RANGED_STRIKE"), focusKey = "hub:ranged" },
+            pushRangedStrike
+        )
     end
     items[#items + 1] = buildStatsGroup(city)
-    items[#items + 1] =
-        makeHubItem({ labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_PRODUCTION") }, CityViewProduction.push)
-    items[#items + 1] =
-        makeHubItem({ labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_HEX") }, CityViewHexMap.push)
-    items[#items + 1] =
-        makeHubItem({ labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_WORKER_FOCUS") }, pushWorkerFocus)
+    items[#items + 1] = makeHubItem(
+        { labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_PRODUCTION"), focusKey = "hub:production" },
+        CityViewProduction.push
+    )
+    items[#items + 1] = makeHubItem(
+        { labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_HEX"), focusKey = "hub:hex" },
+        CityViewHexMap.push
+    )
+    items[#items + 1] = makeHubItem(
+        { labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_WORKER_FOCUS"), focusKey = "hub:focus" },
+        pushWorkerFocus
+    )
     if cityHasAnySpecialistSlots(city) then
         items[#items + 1] = buildSpecialistsGroup(city)
     end
@@ -1506,7 +1529,10 @@ local function buildHubItems(city)
     -- ever landing on a "0 unemployed" read.
     local slackerInfo = GameInfo.Specialists[GameDefines.DEFAULT_SPECIALIST]
     local slackerPedia = slackerInfo and Text.key(slackerInfo.Description) or nil
-    local unemployedItem = makeHubItem({ labelFn = unemployedLabel, pediaName = slackerPedia }, activateUnemployed)
+    local unemployedItem = makeHubItem(
+        { labelFn = unemployedLabel, pediaName = slackerPedia, focusKey = "hub:unemployed" },
+        activateUnemployed
+    )
     function unemployedItem:isNavigable()
         local c = UI.GetHeadSelectedCity()
         if c == nil then
@@ -1529,14 +1555,20 @@ local function buildHubItems(city)
     -- Rename is hidden on foreign cities to match vanilla (EditButton:SetHide(true)
     -- when the city's owner is not the active player or viewing mode is on).
     if isActiveOwn(city) then
-        items[#items + 1] =
-            makeHubItem({ labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_RENAME") }, activateRename)
+        items[#items + 1] = makeHubItem(
+            { labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_RENAME"), focusKey = "hub:rename" },
+            activateRename
+        )
         if city:IsRazing() then
-            items[#items + 1] =
-                makeHubItem({ labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_UNRAZE") }, activateUnraze)
+            items[#items + 1] = makeHubItem(
+                { labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_UNRAZE"), focusKey = "hub:unraze" },
+                activateUnraze
+            )
         elseif canShowRaze(city) then
-            items[#items + 1] =
-                makeHubItem({ labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_RAZE") }, activateRaze)
+            items[#items + 1] = makeHubItem(
+                { labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HUB_RAZE"), focusKey = "hub:raze" },
+                activateRaze
+            )
         end
     end
     return items

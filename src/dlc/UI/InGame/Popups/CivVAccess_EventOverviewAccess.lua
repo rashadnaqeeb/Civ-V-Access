@@ -73,6 +73,7 @@ local function buildPlayerChoiceRows()
     for _, v in ipairs(p:GetActivePlayerEventChoices()) do
         local info = GameInfo.EventChoices[v.EventChoice]
         rows[#rows + 1] = {
+            key = info.Type,
             title = Text.key(GameInfo.Events[v.ParentEvent].Description),
             choice = Text.key(info.Description),
             duration = v.Duration,
@@ -91,6 +92,7 @@ local function buildCityChoiceRows()
         local info = GameInfo.CityEventChoices[v.EventChoice]
         local city = cityAt(v.CityX, v.CityY)
         rows[#rows + 1] = {
+            key = info.Type .. "@" .. v.CityX .. "," .. v.CityY,
             title = Text.key(GameInfo.CityEvents[v.ParentEvent].Description),
             choice = Text.key(info.Description),
             duration = v.Duration,
@@ -112,6 +114,7 @@ local function buildPlayerInstantRows()
     for _, v in ipairs(p:GetRecentPlayerEventChoices()) do
         local info = GameInfo.EventChoices[v.EventChoice]
         rows[#rows + 1] = {
+            key = info.Type,
             title = Text.key(info.Description),
             duration = v.Duration,
             effects = Text.key(p:GetScaledEventChoiceValue(info.ID)),
@@ -127,6 +130,7 @@ local function buildCityInstantRows()
         local info = GameInfo.CityEventChoices[v.EventChoice]
         local city = cityAt(v.CityX, v.CityY)
         rows[#rows + 1] = {
+            key = info.Type .. "@" .. v.CityX .. "," .. v.CityY,
             title = Text.key(info.Description),
             duration = v.Duration,
             espionage = v.Espionage == true,
@@ -199,6 +203,7 @@ end
 local function playerChoiceItem(row)
     local parts = { row.title, choiceFragment(row), choiceDurationText(row.duration) }
     return BaseMenuItems.Text({
+        focusKey = row.key,
         labelText = table.concat(parts, ", "),
         sectionsFn = function()
             return parts
@@ -210,6 +215,7 @@ end
 local function cityChoiceItem(row)
     local parts = { row.city, row.title, choiceFragment(row), choiceDurationText(row.duration) }
     return BaseMenuItems.Text({
+        focusKey = row.key,
         labelText = table.concat(parts, ", "),
         sectionsFn = function()
             return parts
@@ -224,6 +230,7 @@ end
 local function playerInstantItem(row)
     local parts = { row.title, instantDurationText(row.duration) }
     return BaseMenuItems.Text({
+        focusKey = row.key,
         labelText = table.concat(parts, ", "),
         sectionsFn = function()
             return parts
@@ -235,6 +242,7 @@ end
 local function cityInstantItem(row)
     local parts = { row.city, row.title, cityInstantTagText(row) }
     return BaseMenuItems.Text({
+        focusKey = row.key,
         labelText = table.concat(parts, ", "),
         sectionsFn = function()
             return parts
@@ -295,6 +303,7 @@ local function buildSortItem(def)
         return nil
     end
     return BaseMenuItems.Pulldown({
+        focusKey = "sort",
         control = pulldown,
         labelFn = function(control)
             return tostring(control:GetButton():GetText())
@@ -394,7 +403,9 @@ if type(ContextPtr) == "table" and type(ContextPtr.SetShowHideHandler) == "funct
             Log.tryCall("EventOverview panel switch '" .. def.key .. "'", VENDOR_PANEL_SWITCH[def.key])
             local ok, items = pcall(buildTabItems, def)
             if ok then
-                tab.menu().setItems(items)
+                -- The menuTab lifecycle below speaks the landing item, so a
+                -- moved focus stays silent here rather than speak twice.
+                tab.menu().setItems(items, nil, { silent = true })
             else
                 Log.error("EventOverview buildTabItems '" .. def.key .. "' failed: " .. tostring(items))
             end
