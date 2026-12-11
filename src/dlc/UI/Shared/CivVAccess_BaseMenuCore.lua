@@ -1667,6 +1667,11 @@ function BaseMenu.create(spec)
     -- Re-speak the current cursor's item as if the user had just navigated
     -- onto it. Pairs with setItems (which is silent): a caller that rebuilds
     -- the list calls this to announce the new landing.
+    -- Whether the player is on this menu right now (see isLiveFocus).
+    function self.isLive()
+        return isLiveFocus(self)
+    end
+
     -- `more` speaks it as the continuation of the line before it (an
     -- action's confirmation) instead of as a fresh answer.
     function self.announceCurrent(more)

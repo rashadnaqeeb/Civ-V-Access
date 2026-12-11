@@ -76,6 +76,11 @@ function BaseMenuEditMode.push(menu, textfieldItem)
         _editMode = true,
     }
 
+    -- A hideWhileIdle box (Textfield spec) is a box the reshow hands focus
+    -- back to: the Save menu's NameBox, which has no EditMode, so nothing
+    -- else ends its editing on Esc. It stays hidden between edits and is
+    -- shown only while edit mode owns it (see the TakeFocus below).
+    --
     -- Release engine keyboard focus on every removal path (commit, Esc,
     -- drain, dead-env purge). Civ V drops focus only when the focused
     -- control is hidden; popup-seated boxes hide with their Context, but
@@ -97,7 +102,7 @@ function BaseMenuEditMode.push(menu, textfieldItem)
         end)
         TickPump.runOnce(function()
             textfieldItem._focusReleases = textfieldItem._focusReleases - 1
-            if textfieldItem._focusReleases > 0 then
+            if textfieldItem._focusReleases > 0 or textfieldItem._hideWhileIdle then
                 return
             end
             safe("focus release reshow", function()
@@ -142,6 +147,13 @@ function BaseMenuEditMode.push(menu, textfieldItem)
                     end)
                 end
                 releaseFocus()
+                -- The menu's re-read at the pop spoke the box before this
+                -- restore; read the field again now that it holds the
+                -- restored text. Spoken in the Esc's answer, so the held
+                -- earlier re-read is dropped in favour of this one.
+                if menu.isLive() and menu.currentItem() == textfieldItem then
+                    menu.announceCurrent(true)
+                end
             end)
         elseif priorCallback ~= nil then
             -- Single Enter commit. The focused EditBox also fires its
@@ -237,6 +249,11 @@ function BaseMenuEditMode.push(menu, textfieldItem)
             -- User exited edit mode before the tick fired (Esc before the
             -- first frame). Don't steal focus.
             return
+        end
+        if textfieldItem._hideWhileIdle then
+            safe("show for edit", function()
+                editBox:SetHide(false)
+            end)
         end
         safe("TakeFocus", function()
             editBox:TakeFocus()

@@ -362,10 +362,15 @@ end
 -- Edit mode hides the box for a tick when an edit ends, to drop the engine's
 -- keyboard focus. The menu re-exposed at that moment must land back on the
 -- field, not step past the hidden box onto the next row.
-local function editMenu(eb, prior)
+local function editMenu(eb, prior, hideWhileIdle)
     Setup.populateControls({ NameBox = eb })
     return openMenu({
-        BaseMenuItems.Textfield({ controlName = "NameBox", labelText = "Save name", priorCallback = prior }),
+        BaseMenuItems.Textfield({
+            controlName = "NameBox",
+            labelText = "Save name",
+            priorCallback = prior,
+            hideWhileIdle = hideWhileIdle,
+        }),
         row("Save", "save"),
     })
 end
@@ -419,6 +424,50 @@ function M.test_edit_escape_releases_focus_after_restore()
     TickPump.tick()
     T.falsy(eb:IsHidden(), "shown once the last release has had its tick")
     T.eq(h.currentItem().controlName, "NameBox")
+end
+
+-- After Esc the field is read again once the restore has run, so the last
+-- thing said is the restored value, not the text typed before Esc.
+function M.test_edit_escape_reads_the_restored_value_last()
+    setup()
+    local now = 0
+    SpeechPipeline._timeSource = function()
+        return now
+    end
+    local eb = Polyfill.makeEditBox({ text = "x" })
+    editMenu(eb, function() end)
+    InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
+    eb:SetText("zz")
+    now = now + 1
+    clearArr(speaks)
+    InputRouter.dispatch(Keys.VK_ESCAPE, 0, 256)
+    TickPump.tick()
+    TickPump.tick()
+    TickPump.tick()
+    T.truthy(speaks[#speaks].text:find("x$"), "last line reads the restored text: " .. speaks[#speaks].text)
+    for _, sp in ipairs(speaks) do
+        T.falsy(sp.text:find("zz"), "the pre-restore text is never spoken: " .. sp.text)
+    end
+end
+
+-- A hideWhileIdle box is shown only while edit mode owns it, and the field
+-- stays reachable while its box is hidden.
+function M.test_hide_while_idle_box_shown_only_while_editing()
+    setup()
+    local eb = Polyfill.makeEditBox({ text = "x" })
+    local h = editMenu(eb, function() end, true)
+    InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
+    TickPump.tick()
+    T.falsy(eb:IsHidden(), "shown for the edit")
+    InputRouter.dispatch(Keys.VK_ESCAPE, 0, 256)
+    for _ = 1, 4 do
+        TickPump.tick()
+    end
+    T.truthy(eb:IsHidden(), "stays hidden after the edit")
+    T.eq(h.currentItem().controlName, "NameBox")
+    InputRouter.dispatch(Keys.VK_DOWN, 0, 256)
+    InputRouter.dispatch(Keys.VK_UP, 0, 256)
+    T.eq(h.currentItem().controlName, "NameBox", "field still reachable while hidden")
 end
 
 return M
