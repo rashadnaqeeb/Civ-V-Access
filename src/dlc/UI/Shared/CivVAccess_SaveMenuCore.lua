@@ -103,6 +103,7 @@ local function pushConfirmSub(mainHandler, subSuffix, promptLabel, onYes)
             }),
         },
         escapePops = true,
+        escapeAnnounce = Text.key("TXT_KEY_CIVVACCESS_CANCELED"),
     })
     HandlerStack.push(sub)
 end
@@ -157,6 +158,7 @@ local function pushDeleteConfirm(mainHandler, entry)
             }),
         },
         escapePops = true,
+        escapeAnnounce = Text.key("TXT_KEY_CIVVACCESS_CANCELED"),
     }))
 end
 

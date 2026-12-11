@@ -800,6 +800,10 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_ICON_ARROW_RIGHT"] = "right"
 -- ("checkmark Allied with City-State").
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_ICON_CHECKMARK"] = "checkmark"
 
+-- Spoken when Esc backs out of a yes / no confirm (deleting or overwriting
+-- a save) without acting.
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_CANCELED"] = "canceled"
+
 -- Apply the active locale's overlay so every Context that includes this
 -- baseline gets the localized overrides. Without this, secondary front-end
 -- Contexts (each runs in its own env with its own CivVAccess_Strings) would
