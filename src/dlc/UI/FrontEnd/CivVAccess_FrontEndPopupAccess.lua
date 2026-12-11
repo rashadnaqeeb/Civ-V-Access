@@ -17,6 +17,9 @@ civvaccess_shared._frontEndPopupHandler = BaseMenu.install(ContextPtr, {
         return Text.controlText(Controls.PopupText, "FrontEndPopupAccess")
     end,
     priorInput = priorInput,
+    -- The join-failure flow can take this modal down without its hide
+    -- firing, which left the handler on top swallowing every key.
+    evictWhenHidden = true,
     items = {
         BaseMenuItems.Button({
             controlName = "CloseButton",

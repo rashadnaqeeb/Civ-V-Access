@@ -1358,4 +1358,47 @@ function M.test_tab_first_init_onActivate_can_override_cursor()
     T.eq(lastSpoken, "Second", "speech announces the overridden cursor item")
 end
 
+-- evictWhenHidden: a modal the engine takes down without firing its hide
+-- (FrontEndPopup after a failed join) must not stay on top swallowing keys.
+-- The next key press drops it and reaches the handler beneath.
+local function installed(name, evict)
+    setCtrls({ "A" })
+    local ctx = makeContextPtr()
+    BaseMenu.install(ctx, {
+        name = name,
+        displayName = name,
+        items = buttonSpec({ "A" }),
+        evictWhenHidden = evict,
+    })
+    ctx._sh(false, false)
+    return ctx
+end
+
+function M.test_evictWhenHidden_drops_handler_whose_context_hid_silently()
+    setup()
+    local fired = 0
+    HandlerStack.push({
+        name = "Beneath",
+        capturesAllInput = false,
+        bindings = { HandlerStack.bind(Keys.VK_F5, 0, function()
+            fired = fired + 1
+        end, false) },
+        helpEntries = {},
+    })
+    local ctx = installed("Popup", true)
+    T.eq(HandlerStack.active().name, "Popup")
+    ctx._hidden = true
+    InputRouter.dispatch(Keys.VK_F5, 0, WM_KEYDOWN)
+    T.eq(HandlerStack.active().name, "Beneath", "stale popup evicted")
+    T.eq(fired, 1, "the key reached the handler beneath")
+end
+
+function M.test_hidden_context_handler_kept_without_opt_in()
+    setup()
+    local ctx = installed("Screen", false)
+    ctx._hidden = true
+    InputRouter.dispatch(Keys.VK_F5, 0, WM_KEYDOWN)
+    T.eq(HandlerStack.active().name, "Screen")
+end
+
 return M

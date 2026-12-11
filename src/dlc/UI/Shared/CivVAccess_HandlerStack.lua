@@ -273,11 +273,29 @@ end
 -- InputRouter dispatch as defense-in-depth in case the wipe lands after
 -- LoadScreenClose. onDeactivate is intentionally NOT invoked: it is itself
 -- a closure in the dead env and would throw on its first global access.
+--
+-- Also removes a handler whose _orphanProbe says its Context is hidden
+-- (BaseMenu.install's evictWhenHidden): a modal the engine took down
+-- without firing the hide that would have popped it. A probe that throws
+-- keeps the handler (the dead-env check covers a wiped env).
+local function isOrphaned(handler)
+    local probe = handler._orphanProbe
+    if type(probe) ~= "function" then
+        return false
+    end
+    local ok, hidden = pcall(probe)
+    return ok and hidden == true
+end
+
 function HandlerStack.purgeDeadEnv()
     local removed = 0
     for i = #_shared.stack, 1, -1 do
         local h = _shared.stack[i]
-        if isDeadEnv(h) then
+        if isOrphaned(h) then
+            table.remove(_shared.stack, i)
+            removed = removed + 1
+            Log.warn("HandlerStack.purgeDeadEnv: evicted handler '" .. tostring(h.name) .. "' whose Context is hidden")
+        elseif isDeadEnv(h) then
             table.remove(_shared.stack, i)
             removed = removed + 1
             Log.warn(
