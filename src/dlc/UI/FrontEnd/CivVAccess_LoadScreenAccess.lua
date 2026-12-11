@@ -198,6 +198,7 @@ local handler = BaseMenu.install(ContextPtr, {
         -- because a second game in the same session can show in-game
         -- screens before WorldView re-includes Boot.
         civvaccess_shared.gameLive = false
+        civvaccess_shared.loadRequestedAt = nil
         h.setItems(buildItems())
     end,
     items = buildItems(),
