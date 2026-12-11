@@ -25,6 +25,13 @@ InputRouter = {}
 -- it without each boot chain listing it separately.
 include("CivVAccess_KeyLayout")
 
+-- dispatch marks every key for the speech rule, so SpeechPipeline must exist
+-- in whichever Context routes input here. Included only when this Context's
+-- env lacks it, so a chain that already loaded it does not run it twice.
+if SpeechPipeline == nil then
+    include("CivVAccess_SpeechPipeline")
+end
+
 civvaccess_shared = civvaccess_shared or {}
 
 -- Key-up suppression set, keyed by the raw VK we consumed on key-down.

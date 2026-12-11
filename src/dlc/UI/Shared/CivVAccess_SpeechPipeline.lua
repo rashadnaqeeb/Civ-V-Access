@@ -69,6 +69,17 @@
 -- tail of the key's own handling, where nothing the game starts by itself
 -- can run.
 
+-- speak() filters through TextFilter and outputs through SpeechEngine.
+-- Included here, when this Context's env lacks them, so any module that
+-- pulls SpeechPipeline in as a dependency (InputRouter, TickPump) gets a
+-- working pipeline.
+if TextFilter == nil then
+    include("CivVAccess_TextFilter")
+end
+if SpeechEngine == nil then
+    include("CivVAccess_SpeechEngine")
+end
+
 SpeechPipeline = {}
 
 civvaccess_shared = civvaccess_shared or {}
