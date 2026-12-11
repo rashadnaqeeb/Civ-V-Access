@@ -1604,10 +1604,12 @@ function BaseMenu.create(spec)
     -- Re-speak the current cursor's item as if the user had just navigated
     -- onto it. Pairs with setItems (which is silent): a caller that rebuilds
     -- the list calls this to announce the new landing.
-    function self.announceCurrent()
+    -- `more` speaks it as the continuation of the line before it (an
+    -- action's confirmation) instead of as a fresh answer.
+    function self.announceCurrent(more)
         local item = currentItems(self)[currentIndex(self)]
         if item ~= nil then
-            landingSpeak(self, item)
+            landingSpeak(self, item, more)
         end
     end
 
