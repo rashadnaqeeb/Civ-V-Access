@@ -60,6 +60,18 @@ end
 
 local mainHandler
 
+-- Row identity is the engine control the row reads or presses: the root list
+-- shows and hides rows (Peace, Pledge / Revoke Pledge, Married, ...) as the
+-- relationship changes, and the dirty rebuild below keeps focus on the same
+-- row across that by its focusKey.
+
+-- Give / Take / Back swap in an unrelated list rather than rebuilding the
+-- current one, so it starts at its top instead of chasing the old row's key
+-- into a list that can't hold it.
+local function swapList(items)
+    mainHandler.setItems(items, nil, { fresh = true })
+end
+
 -- valueFromTooltip: read the spoken value from the control's tooltip rather
 -- than its caption. QuestInfo is a TextButton whose caption is bare quest
 -- icons and whose detail lives in the tooltip; TextButton has no GetText, so
@@ -68,6 +80,7 @@ local mainHandler
 local function infoRow(headerKey, textControl, tooltipControl, onActivate, valueFromTooltip)
     local tipControl = tooltipControl or textControl
     local spec = {
+        focusKey = textControl,
         labelFn = function()
             local control = Controls[textControl]
             local value
@@ -129,6 +142,7 @@ local function actionRow(spec)
     if enabled then
         return BaseMenuItems.Button({
             controlName = btnName,
+            focusKey = btnName,
             labelFn = function()
                 return Controls[labelName]:GetText()
             end,
@@ -140,6 +154,7 @@ local function actionRow(spec)
     end
 
     return BaseMenuItems.Text({
+        focusKey = btnName,
         labelFn = function()
             return Text.format("TXT_KEY_CIVVACCESS_LABEL_DISABLED", Controls[labelName]:GetText() or "")
         end,
@@ -229,10 +244,11 @@ buildGiveItems = function()
     })
     items[#items + 1] = BaseMenuItems.Button({
         controlName = "ExitGiveButton",
+        focusKey = "ExitGiveButton",
         textKey = "TXT_KEY_BACK_BUTTON",
         activate = function()
             OnCloseGive()
-            mainHandler.setItems(buildRootItems())
+            swapList(buildRootItems())
             mainHandler.refresh()
         end,
     })
@@ -251,7 +267,7 @@ buildTakeItems = function()
             -- before pushing the Confirm sub so a No / Esc cancel lands
             -- on a menu that matches the visible stack.
             OnGoldTributeButtonClicked()
-            mainHandler.setItems(buildRootItems())
+            swapList(buildRootItems())
             pushBullyConfirm()
         end,
     })
@@ -261,7 +277,7 @@ buildTakeItems = function()
         anim = "UnitTributeAnim",
         activate = function()
             OnUnitTributeButtonClicked()
-            mainHandler.setItems(buildRootItems())
+            swapList(buildRootItems())
             pushBullyConfirm()
         end,
     })
@@ -271,6 +287,7 @@ buildTakeItems = function()
     if isVisible("DenyInfluenceButton") then
         items[#items + 1] = BaseMenuItems.Button({
             controlName = "DenyInfluenceButton",
+            focusKey = "DenyInfluenceButton",
             labelFn = function()
                 return Controls.DenyInfluenceLabel:GetText()
             end,
@@ -279,7 +296,7 @@ buildTakeItems = function()
             end,
             activate = function()
                 OnNoQuestInfluenceButtonClicked()
-                mainHandler.setItems(buildRootItems())
+                swapList(buildRootItems())
                 mainHandler.refresh()
             end,
         })
@@ -293,17 +310,18 @@ buildTakeItems = function()
             anim = "BullyAnnexAnim",
             activate = function()
                 OnBullyAnnexButtonClicked()
-                mainHandler.setItems(buildRootItems())
+                swapList(buildRootItems())
                 pushBullyConfirm()
             end,
         })
     end
     items[#items + 1] = BaseMenuItems.Button({
         controlName = "ExitTakeButton",
+        focusKey = "ExitTakeButton",
         textKey = "TXT_KEY_BACK_BUTTON",
         activate = function()
             OnCloseTake()
-            mainHandler.setItems(buildRootItems())
+            swapList(buildRootItems())
             mainHandler.refresh()
         end,
     })
@@ -318,6 +336,7 @@ buildRootItems = function()
     -- while married. Self-describing text ("Married"); no header.
     if isVisible("MarriedButton") then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "MarriedButton",
             labelFn = function()
                 return Controls.MarriedButton:GetText()
             end,
@@ -355,6 +374,7 @@ buildRootItems = function()
     if isVisible("GiveButton") then
         items[#items + 1] = BaseMenuItems.Button({
             controlName = "GiveButton",
+            focusKey = "GiveButton",
             labelFn = function()
                 return Controls.GiveLabel:GetText()
             end,
@@ -363,7 +383,7 @@ buildRootItems = function()
             end,
             activate = function()
                 OnGiveButtonClicked()
-                mainHandler.setItems(buildGiveItems())
+                swapList(buildGiveItems())
                 mainHandler.refresh()
             end,
         })
@@ -391,6 +411,7 @@ buildRootItems = function()
     if isVisible("TakeButton") then
         items[#items + 1] = BaseMenuItems.Button({
             controlName = "TakeButton",
+            focusKey = "TakeButton",
             labelFn = function()
                 return Controls.TakeLabel:GetText()
             end,
@@ -399,7 +420,7 @@ buildRootItems = function()
             end,
             activate = function()
                 OnTakeButtonClicked()
-                mainHandler.setItems(buildTakeItems())
+                swapList(buildTakeItems())
                 mainHandler.refresh()
             end,
         })

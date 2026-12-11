@@ -488,6 +488,143 @@ local function resetSearch(self)
     end
 end
 
+-- Focus identity ----------------------------------------------------------
+--
+-- setItems swaps in a freshly built list, so a list position no longer
+-- names the row the player was on once a row above it came or went. Items
+-- carry an optional focusKey (see BaseMenuItems copyCommonFields): a value
+-- taken from the game object the row stands for, stable across rebuilds.
+-- setItems records the key at each level of the cursor path before the swap
+-- and re-finds it level by level afterwards, so focus follows the thing.
+--
+-- A keyed item that is gone (or no longer navigable) hands focus to its
+-- nearest old sibling that survived, by distance in the old list, following
+-- sibling first on a tie; failing that, to the old position clamped into the
+-- new list. Depth below a lost level is dropped. A keyless item keeps the
+-- positional behaviour: same index, else the next navigable one; at level 1
+-- that also drops any drill depth, exactly as before keys existed.
+
+local function findKeyIndex(items, key)
+    for i = 1, #items do
+        local it = items[i]
+        if it.focusKey == key and it:isNavigable() then
+            return i
+        end
+    end
+    return nil
+end
+
+-- Same index if still navigable, else the next navigable one (wrapping, as
+-- setItems always has for keyless lists). `stopAtEnd` instead lands past-end
+-- positions on the last navigable item: the lost-key fallback, where the
+-- removed row was at the bottom and its neighbour is above it.
+local function clampIndex(items, idx, stopAtEnd)
+    local item = items[idx]
+    if item ~= nil and item:isNavigable() then
+        return idx
+    end
+    if stopAtEnd and idx > #items then
+        return nextValidIndex(items, #items + 1, -1)
+    end
+    return nextValidIndex(items, idx - 1, 1)
+end
+
+local function nearestSurvivor(oldItems, oldIndex, newItems)
+    for d = 1, #oldItems do
+        for _, j in ipairs({ oldIndex + d, oldIndex - d }) do
+            local it = oldItems[j]
+            if it ~= nil and it.focusKey ~= nil then
+                local found = findKeyIndex(newItems, it.focusKey)
+                if found ~= nil then
+                    return found
+                end
+            end
+        end
+    end
+    return nil
+end
+
+-- Snapshot of the cursor path: per level, the focused item's key, its index,
+-- and the list it sat in (needed for the neighbour search after the swap).
+local function captureFocusPath(self)
+    local path = {}
+    local items = topLevelItems(self)
+    for l = 1, self._level do
+        local idx = self._indices[l]
+        local item = idx and items[idx]
+        if item == nil then
+            break
+        end
+        path[l] = { key = item.focusKey, index = idx, siblings = items }
+        if l == self._level or type(item.children) ~= "function" then
+            break
+        end
+        items = item:children()
+    end
+    return path
+end
+
+-- Re-seat _level / _indices on the new list from a captured path. Returns
+-- true when a keyed item on the path was lost and focus moved elsewhere.
+local function restoreFocusPath(self, path)
+    local items = topLevelItems(self)
+    local indices = {}
+    local lost = false
+    for l, rec in ipairs(path) do
+        local idx
+        if rec.key ~= nil then
+            idx = findKeyIndex(items, rec.key)
+            if idx == nil then
+                lost = true
+                idx = nearestSurvivor(rec.siblings, rec.index, items) or clampIndex(items, rec.index, true)
+            end
+        else
+            idx = clampIndex(items, rec.index)
+        end
+        if idx == nil then
+            -- Nothing navigable at this level. Below level 1 that means the
+            -- drilled group emptied; focus falls back to the group itself.
+            if l > 1 then
+                lost = true
+            end
+            break
+        end
+        indices[l] = idx
+        if lost or rec.key == nil or path[l + 1] == nil then
+            break
+        end
+        local item = items[idx]
+        if item.kind ~= "group" then
+            break
+        end
+        items = item:children()
+    end
+    if #indices == 0 then
+        indices[1] = nextValidIndex(topLevelItems(self), 0, 1) or 1
+    end
+    self._indices = indices
+    self._level = #indices
+    return lost
+end
+
+-- Whether this menu is what the player is on right now: the top handler, or
+-- the active tab of the TabbedShell on top. A rebuild of a covered or hidden
+-- menu moves its cursor silently.
+local function isLiveFocus(self)
+    if not self._initialized or self._settling or self._chainSpeech then
+        return false
+    end
+    local top = HandlerStack.active()
+    if top == self then
+        return true
+    end
+    if top ~= nil and type(top.activeTab) == "function" then
+        local tab = top.activeTab()
+        return tab ~= nil and type(tab.menu) == "function" and tab.menu() == self
+    end
+    return false
+end
+
 -- Navigation helpers BaseMenuTabs needs to call back into. Built once at
 -- module load time after all five upvalues are defined (Lua local function
 -- declarations bind early, so the table captures stable references).
@@ -1413,12 +1550,26 @@ function BaseMenu.create(spec)
     -- pulldowns, GameOption checkboxes) rebuild their lists at runtime and
     -- call setItems with freshly constructed BaseMenuItems entries.
     --
-    -- Resets level to 1 and clamps the cursor to the first navigable item
-    -- at or after the previous index. No announcement on swap; callers
-    -- that want an announcement after a rebuild should call refresh()
-    -- (for dynamic preambles) or drive their own interrupting line.
-    function self.setItems(items, tabIndex)
+    -- Focus follows each item's focusKey across the swap, at the same drill
+    -- depth (see "Focus identity" above); keyless items keep their position
+    -- and reset to level 1. Silent while the focused item survives. When a
+    -- keyed item on the cursor path is gone and this menu is what the player
+    -- is on, the new landing item is spoken so Enter never acts on a row the
+    -- player has not heard (queued, so it trails any confirmation already
+    -- speaking). Callers that want an announcement after any
+    -- rebuild call refresh() (dynamic preambles) or announceCurrent().
+    --
+    -- opts (optional table):
+    --   fresh   the new list is a different list, not a rebuild of this
+    --           one (a drill into a sub-page): land on its first navigable
+    --           item at level 1, silently.
+    --   silent  never speak a moved focus; the caller speaks the landing
+    --           itself (a rebuild run inside its own activation speech).
+    function self.setItems(items, tabIndex, opts)
         Log.check(type(items) == "table", "setItems: items must be a table")
+        opts = opts or {}
+        local isCurrent = not self.tabs or (tabIndex or self._tabIndex) == self._tabIndex
+        local path = isCurrent and captureFocusPath(self) or nil
         if self.tabs then
             tabIndex = tabIndex or self._tabIndex
             Log.check(self.tabs[tabIndex] ~= nil, "setItems: tab " .. tostring(tabIndex) .. " out of range")
@@ -1426,16 +1577,22 @@ function BaseMenu.create(spec)
         else
             self._items = items
         end
-        if not self.tabs or tabIndex == self._tabIndex then
+        if isCurrent and opts.fresh then
             self._level = 1
-            local curr = (self._indices and self._indices[1]) or 1
-            local newItems = currentItems(self)
-            local item = newItems[curr]
-            if item == nil or not item:isNavigable() then
-                curr = nextValidIndex(newItems, (curr or 1) - 1, 1) or 1
-            end
-            self._indices = { curr }
+            self._indices = { nextValidIndex(items, 0, 1) or 1 }
             resetSearch(self)
+        elseif isCurrent then
+            local lost = restoreFocusPath(self, path)
+            resetSearch(self)
+            if lost and not opts.silent and isLiveFocus(self) then
+                local item = currentItems(self)[currentIndex(self)]
+                if item ~= nil and item:isNavigable() then
+                    -- Queued: a rebuild that follows the player's own action
+                    -- (removing a row) lands after that action's confirmation
+                    -- rather than cutting it off.
+                    landingSpeak(self, item, true)
+                end
+            end
         end
     end
 

@@ -357,14 +357,23 @@ local function buildProductionQueueItems()
 
     local qLength = city:GetOrderQueueLength()
     if qLength == 0 then
-        local empty = BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_EMPTY") })
-        empty._stableTag = "empty"
-        items[#items + 1] = empty
+        items[#items + 1] = BaseMenuItems.Text({
+            labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_EMPTY"),
+            focusKey = "empty",
+        })
     else
+        -- Each slot is keyed by the order it held at build time, with an
+        -- occurrence count so two queued copies of the same unit stay
+        -- distinct; a reorder or removal then keeps focus on that order.
+        local seen = {}
         for i = 0, qLength - 1 do
             local zeroIdx = i
             local displaySlot = i + 1
+            local builtType, builtData = city:GetOrderFromQueue(zeroIdx)
+            local orderId = tostring(builtType) .. ":" .. tostring(builtData)
+            seen[orderId] = (seen[orderId] or 0) + 1
             local item = BaseMenuItems.Text({
+                focusKey = "order:" .. orderId .. ":" .. seen[orderId],
                 labelFn = function()
                     local c = UI.GetHeadSelectedCity()
                     if c == nil then
@@ -416,6 +425,7 @@ local function buildProductionQueueItems()
     -- + OnHideQueue(newVal) writes and fires vanilla's handler so the
     -- chunk-local `productionQueueOpen` tracks too.
     local toggle = BaseMenuItems.Text({
+        focusKey = "queue_mode",
         labelFn = function()
             local on = Controls.HideQueueButton ~= nil and Controls.HideQueueButton:IsChecked()
             local state = Text.key(on and "TXT_KEY_CIVVACCESS_CHECK_ON" or "TXT_KEY_CIVVACCESS_CHECK_OFF")
@@ -441,7 +451,6 @@ local function buildProductionQueueItems()
             SpeechPipeline.speak(self:announce(menu))
         end,
     })
-    toggle._stableTag = "queue_mode"
     items[#items + 1] = toggle
 
     -- Automate Production (CP engines; the checkbox only exists in CP's
@@ -449,6 +458,7 @@ local function buildProductionQueueItems()
     -- production is engine-managed -- so the item isn't built there.
     if Controls.AutomateProduction ~= nil and not city:IsPuppet() then
         local automate = BaseMenuItems.Text({
+            focusKey = "automate",
             labelFn = function()
                 local c = UI.GetHeadSelectedCity()
                 local on = (c ~= nil) and c:IsProductionAutomated()
@@ -483,11 +493,11 @@ local function buildProductionQueueItems()
                 end)
             end,
         })
-        automate._stableTag = "automate"
         items[#items + 1] = automate
     end
 
     local chooseProd = BaseMenuItems.Text({
+        focusKey = "choose_production",
         labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_CHOOSE"),
         onActivate = function()
             local c = UI.GetHeadSelectedCity()
@@ -514,10 +524,10 @@ local function buildProductionQueueItems()
             })
         end,
     })
-    chooseProd._stableTag = "choose_production"
     items[#items + 1] = chooseProd
 
     local purchase = BaseMenuItems.Text({
+        focusKey = "purchase",
         labelText = Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_PURCHASE"),
         onActivate = function()
             local c = UI.GetHeadSelectedCity()
@@ -553,7 +563,6 @@ local function buildProductionQueueItems()
             })
         end,
     })
-    purchase._stableTag = "purchase"
     items[#items + 1] = purchase
 
     return items
@@ -576,10 +585,9 @@ pushProductionQueue = function()
     })
 
     -- Re-expose after a Choose Production / Purchase popup (or a slot drill-
-    -- in) rebuilds the item list against the current queue: setItems clamps
-    -- cursor to the old numeric index, then _stableTag lookup steers it
-    -- back onto the same role item when queue length shifted the fixed-
-    -- position entries.
+    -- in) rebuilds the item list against the current queue; each item's
+    -- focusKey keeps the cursor on the same order or role item when the
+    -- queue length shifted the entries below it.
     --
     -- Deferred to next tick because Game.CityPushOrder's queue mutation
     -- isn't observable through city:GetOrderQueueLength() until the engine
@@ -600,18 +608,7 @@ pushProductionQueue = function()
             return
         end
         TickPump.runOnce(function()
-            local oldIdx = (handler._indices and handler._indices[1]) or 1
-            local oldTag = items[oldIdx] and items[oldIdx]._stableTag
-            items = buildProductionQueueItems()
-            handler.setItems(items)
-            if oldTag ~= nil then
-                for i, it in ipairs(items) do
-                    if it._stableTag == oldTag then
-                        handler.setIndex(i)
-                        break
-                    end
-                end
-            end
+            handler.setItems(buildProductionQueueItems())
         end)
     end
 

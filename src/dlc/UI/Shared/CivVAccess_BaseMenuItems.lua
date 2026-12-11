@@ -18,6 +18,9 @@
 --                            the label is driven by the engine at runtime.
 --   tooltipKey / tooltipText static tooltip sources (TXT_KEY vs literal).
 --   tooltipFn                fn(control) returning a dynamic tooltip string.
+--   focusKey                 identity of the game object the row stands for
+--                            (string / number); keeps focus on that row
+--                            across BaseMenu.setItems rebuilds.
 
 BaseMenuItems = {}
 
@@ -422,6 +425,12 @@ local function copyCommonFields(spec, item)
     -- to re-resolve at Ctrl+I time. Absent fields mean Ctrl+I no-ops.
     item.pediaName = spec.pediaName
     item.pediaNameFn = spec.pediaNameFn
+    -- Identity of the game object the row stands for (unit / city / player
+    -- ID, GameInfo Type, save file name, ...). BaseMenu.setItems re-finds
+    -- the focused item by this key after a rebuild so focus follows the
+    -- thing rather than its list position. Never the control userdata:
+    -- InstanceManager recreates rows on rebuild. nil keeps positional focus.
+    item.focusKey = spec.focusKey
 end
 
 -- Button ------------------------------------------------------------------

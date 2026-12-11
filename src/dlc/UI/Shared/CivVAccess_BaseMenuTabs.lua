@@ -187,11 +187,15 @@ function BaseMenuTabs.switch(self, newTabIndex, force, nav)
     -- _level/_indices directly; the final announcement below speaks the
     -- item the callback landed on. _tabSwitchFrom is live for this call.
     if type(tab.onActivate) == "function" then
+        -- _settling keeps a setItems inside the hook from speaking a moved
+        -- focus; the tab announcement below speaks the final landing.
+        self._settling = true
         Log.tryCall(
             "BaseMenu '" .. self.name .. "' onActivate for tab '" .. tostring(tab.name) .. "'",
             tab.onActivate,
             self
         )
+        self._settling = nil
     end
     self._tabSwitchFrom = nil
     if type(tab.autoDrillToLevel) == "number" then
@@ -245,11 +249,15 @@ function BaseMenuTabs.openInitial(self, nav)
     local first = nav.nextValidIndex(items, 0, 1)
     self._indices = { first or 1 }
     if type(tab.onActivate) == "function" then
+        -- _settling keeps a setItems inside the hook from speaking a moved
+        -- focus; the tab announcement below speaks the final landing.
+        self._settling = true
         Log.tryCall(
             "BaseMenu '" .. self.name .. "' onActivate for tab '" .. tostring(tab.name) .. "'",
             tab.onActivate,
             self
         )
+        self._settling = nil
     end
     if type(tab.autoDrillToLevel) == "number" then
         autoDrillTo(self, tab.autoDrillToLevel, nav)

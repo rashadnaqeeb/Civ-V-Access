@@ -372,10 +372,12 @@ function SavedGameShared.makeSortByGroup(entryFactory, handlerRef, buildPickerIt
     end
     return BaseMenuItems.Group({
         textKey = "TXT_KEY_CIVVACCESS_LOAD_SORT_BY",
+        focusKey = "sortBy",
         visibilityControlName = "SortByPullDown",
         items = {
             BaseMenuItems.Choice({
                 textKey = "TXT_KEY_SORTBY_LASTMODIFIED",
+                focusKey = "sort:lastModified",
                 selectedFn = function()
                     return g_CurrentSort == SortByLastModified
                 end,
@@ -385,6 +387,7 @@ function SavedGameShared.makeSortByGroup(entryFactory, handlerRef, buildPickerIt
             }),
             BaseMenuItems.Choice({
                 textKey = "TXT_KEY_SORTBY_NAME",
+                focusKey = "sort:name",
                 selectedFn = function()
                     return g_CurrentSort == SortByName
                 end,

@@ -955,6 +955,7 @@ local function benefitsGroup()
         children[#children + 1] = BaseMenuItems.Text({ textKey = key })
     end
     return BaseMenuItems.Group({
+        focusKey = "benefits",
         labelText = Text.key("TXT_KEY_VO_VASSAL_BENEFITS"),
         items = children,
     })

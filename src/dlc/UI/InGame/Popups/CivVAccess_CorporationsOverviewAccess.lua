@@ -268,6 +268,9 @@ local function buildMonopoliesTab()
             },
         },
         rebuildRows = rebuildMonopolyRows,
+        rowKey = function(r)
+            return r.Type
+        end,
         rowLabel = function(r)
             return Text.key(r.Description)
         end,
@@ -336,6 +339,7 @@ end
 local function corpBrowserGroup(row)
     local corpName = Text.key(row.Description)
     return BaseMenuItems.Group({
+        focusKey = row.Type,
         labelFn = function()
             local clause = corporationStatusClause(row)
             if clause ~= nil then
@@ -369,6 +373,7 @@ local function buildFoundedItems(eCorp)
     local corpName = Text.key(pCorp.Description)
     local items = {}
     items[#items + 1] = BaseMenuItems.Text({
+        focusKey = "name",
         labelText = corpName,
         tooltipFn = function()
             if pCorp.Help == nil then
@@ -380,6 +385,7 @@ local function buildFoundedItems(eCorp)
     })
     if Game.GetCorporationHeadquarters(eCorp) ~= nil then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "hq",
             labelFn = function()
                 local city = Game.GetCorporationHeadquarters(eCorp)
                 return Text.format("TXT_KEY_CPO_YOUR_CORPORATION_HQ", city ~= nil and city:GetName() or "")
@@ -393,12 +399,14 @@ local function buildFoundedItems(eCorp)
         })
     end
     items[#items + 1] = BaseMenuItems.Text({
+        focusKey = "founded",
         labelFn = function()
             local turn = activePlayer():GetCorporationFoundedTurn()
             return Text.format("TXT_KEY_CPO_YOUR_CORPORATION_ESTABLISHED", Game.GetDateString(turn), turn)
         end,
     })
     items[#items + 1] = BaseMenuItems.Text({
+        focusKey = "offices",
         labelFn = function()
             local p = activePlayer()
             return Text.format("TXT_KEY_CPO_NUM_OFFICES", p:GetNumberofOffices(), p:GetNumCities())
@@ -406,6 +414,7 @@ local function buildFoundedItems(eCorp)
         tooltipKey = "TXT_KEY_NUM_OFFICES_TT",
     })
     items[#items + 1] = BaseMenuItems.Text({
+        focusKey = "franchises",
         labelFn = function()
             local p = activePlayer()
             return Text.format("TXT_KEY_CPO_NUM_FRANCHISES", p:GetNumberofGlobalFranchises(), p:GetMaxFranchises())
@@ -415,6 +424,7 @@ local function buildFoundedItems(eCorp)
         end,
     })
     items[#items + 1] = BaseMenuItems.Text({
+        focusKey = "officeBenefit",
         labelFn = function()
             return activePlayer():GetCurrentOfficeBenefit()
         end,
@@ -429,12 +439,14 @@ local function buildFoundedItems(eCorp)
     for _, b in ipairs(benefitDefs) do
         if b.help ~= nil then
             benefitRows[#benefitRows + 1] = BaseMenuItems.Text({
+                focusKey = b.lead,
                 labelText = Text.key(b.lead) .. ", " .. Text.key(b.help),
             })
         end
     end
     if #benefitRows > 0 then
         items[#items + 1] = BaseMenuItems.Group({
+            focusKey = "bonuses",
             labelText = Text.key("TXT_KEY_CPO_CORPORATION_BONUSES"),
             items = benefitRows,
         })
@@ -460,6 +472,7 @@ local function buildYourCorpItems()
         end
     end
     items[#items + 1] = BaseMenuItems.Text({
+        focusKey = "foundStatus",
         labelText = Text.key(
             anyAvailable and "TXT_KEY_CPO_FOUND_CORPORATION_AVAILABLE" or "TXT_KEY_CPO_FOUND_CORPORATION_UNAVAILABLE"
         ),
@@ -502,8 +515,13 @@ local function officeTradeRouteData(city)
     return count, Text.key("TXT_KEY_CPO_OFFICE_TRADE_ROUTES_TT") .. "[NEWLINE]" .. table.concat(lines, "[NEWLINE]")
 end
 
+local function cityKey(city)
+    return "city:" .. city:GetOwner() .. ":" .. city:GetID()
+end
+
 local function officeCityItem(city)
     return BaseMenuItems.Text({
+        focusKey = cityKey(city),
         labelFn = function()
             local count = officeTradeRouteData(city)
             local name = city:GetName()
@@ -528,6 +546,7 @@ end
 
 local function franchiseCityItem(city, ownerID)
     return BaseMenuItems.Text({
+        focusKey = cityKey(city),
         labelFn = function()
             return Text.format(
                 "TXT_KEY_CIVVACCESS_CORP_FRANCHISE_ROW",
@@ -548,6 +567,7 @@ local function buildOfficesItems()
     end
     return {
         BaseMenuItems.Group({
+            focusKey = "offices",
             labelText = Text.key("TXT_KEY_CPO_YOUR_OFFICES"),
             cached = false,
             itemsFn = function()
@@ -564,6 +584,7 @@ local function buildOfficesItems()
             end,
         }),
         BaseMenuItems.Group({
+            focusKey = "franchises",
             labelText = Text.key("TXT_KEY_CPO_YOUR_FRANCHISES"),
             cached = false,
             itemsFn = function()
@@ -677,6 +698,9 @@ local function buildWorldCorpsTab()
             },
         },
         rebuildRows = rebuildWorldCorpRows,
+        rowKey = function(r)
+            return r.player
+        end,
         rowLabel = worldCorpLabel,
     })
 end
@@ -758,6 +782,9 @@ local function buildWorldFranchisesTab()
             },
         },
         rebuildRows = rebuildWorldFranchiseRows,
+        rowKey = function(r)
+            return cityKey(r.city) .. ":" .. r.from
+        end,
         rowLabel = function(r)
             return r.city:GetName()
         end,
@@ -803,7 +830,9 @@ if type(ContextPtr) == "table" and type(ContextPtr.SetShowHideHandler) == "funct
             if rebuildFn ~= nil and not reentry then
                 local ok, items = pcall(rebuildFn)
                 if ok then
-                    tab.menu().setItems(items)
+                    -- baseActivated below speaks the landing item; keep a
+                    -- moved focus from speaking ahead of the tab name.
+                    tab.menu().setItems(items, nil, { silent = true })
                 else
                     Log.error("CorporationsOverview tab rebuild failed: " .. tostring(items))
                 end

@@ -334,6 +334,9 @@ function SaveMenu.buildPickerItems(entryFactory, mainHandlerRef)
         for i, v in ipairs(g_SavedGames) do
             items[#items + 1] = entryFactory({
                 id = "save:" .. tostring(i),
+                -- id is a list index; the file name survives a re-sort or a
+                -- save added above it.
+                focusKey = "file:" .. tostring(v.FileName),
                 labelText = v.DisplayName or stripPath(v.FileName),
                 buildReader = function(_, id)
                     return SaveMenu.buildReader(mainHandlerRef(), id)

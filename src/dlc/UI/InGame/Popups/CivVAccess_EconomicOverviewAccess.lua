@@ -466,6 +466,9 @@ local function buildCitiesTab()
         tabName = "TXT_KEY_CIVVACCESS_EO_TAB_CITIES",
         columns = buildCityColumns(),
         rebuildRows = rebuildCityRows,
+        rowKey = function(city)
+            return city:GetID()
+        end,
         rowLabel = cityRowLabel,
     })
 end
@@ -1873,6 +1876,9 @@ local function buildResourcesTab()
         tabName = "TXT_KEY_CIVVACCESS_EO_TAB_RESOURCES",
         columns = buildResourceColumns(),
         rebuildRows = rebuildResourceRows,
+        rowKey = function(resource)
+            return resource.Type
+        end,
         rowLabel = resourceRowLabel,
     })
 end

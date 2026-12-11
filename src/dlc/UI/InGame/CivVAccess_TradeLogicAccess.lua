@@ -362,6 +362,7 @@ end
 function TradeLogicAccess.buildYourOfferItem(useVisibilityControl)
     local spec = {
         labelText = Text.key("TXT_KEY_CIVVACCESS_TRADE_YOUR_OFFER"),
+        focusKey = "yourOffer",
         activate = function()
             pushDrawer("us")
         end,
@@ -375,6 +376,7 @@ end
 function TradeLogicAccess.buildTheirOfferItem(useVisibilityControl)
     local spec = {
         labelText = Text.key("TXT_KEY_CIVVACCESS_TRADE_THEIR_OFFER"),
+        focusKey = "theirOffer",
         activate = function()
             pushDrawer("them")
         end,
@@ -420,10 +422,12 @@ local function actionButtonLeaf(controlName, activate, fallbackLabel)
         return BaseMenuItems.Text({
             labelText = Text.format("TXT_KEY_CIVVACCESS_LABEL_DISABLED", label),
             tooltipFn = pocketTooltipFn(controlName),
+            focusKey = controlName,
         })
     end
     return BaseMenuItems.Button({
         controlName = controlName,
+        focusKey = controlName,
         labelFn = function(c)
             return c:GetText()
         end,
@@ -477,6 +481,7 @@ local function buildTopItems(descriptor)
             if Controls[q.name] ~= nil and type(q.activate) == "function" then
                 items[#items + 1] = BaseMenuItems.Button({
                     controlName = q.name,
+                    focusKey = q.name,
                     labelFn = function(c)
                         return c:GetText()
                     end,
@@ -498,6 +503,7 @@ local function buildTopItems(descriptor)
     if descriptor.kind == "AI" and dealValuationText() ~= nil then
         items[#items + 1] = BaseMenuItems.Text({
             labelFn = dealValuationText,
+            focusKey = "valuation",
             tooltipFn = pocketTooltipFn("PeaceValue"),
         })
     end
@@ -551,6 +557,7 @@ local function buildTopItems(descriptor)
     if Controls.DenounceButton ~= nil and type(OnDenounceButton) == "function" then
         items[#items + 1] = BaseMenuItems.Button({
             controlName = "DenounceButton",
+            focusKey = "DenounceButton",
             labelFn = function(c)
                 return c:GetText()
             end,

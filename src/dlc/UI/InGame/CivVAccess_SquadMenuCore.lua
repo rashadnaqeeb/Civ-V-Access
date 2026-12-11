@@ -76,6 +76,7 @@ local function buildSquadItems(num)
     for _, member in ipairs(members(num)) do
         local unit = member
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "unit:" .. unit:GetID(),
             labelFn = function()
                 return SquadSpeech.unitRow(unit)
             end,
@@ -99,6 +100,7 @@ local function buildSquadItems(num)
     -- squad and "choose destination", so no confirmation is spoken here.
     items[#items + 1] = BaseMenuItems.Text({
         textKey = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_BUTTON",
+        focusKey = "move",
         onActivate = function()
             HandlerStack.removeByName("SquadEditor", false)
             HandlerStack.removeByName("SquadMenu", false)
@@ -112,6 +114,7 @@ local function buildSquadItems(num)
     if squadIsMoving(num) then
         items[#items + 1] = BaseMenuItems.Text({
             textKey = "TXT_KEY_CIVVACCESS_SQUAD_CANCEL_MOVE",
+            focusKey = "cancel",
             onActivate = function(_, menu)
                 EngineData.cancelSquadMove(repMember(num))
                 speak(Text.format("TXT_KEY_CIVVACCESS_SQUAD_MOVE_CANCELED", SquadRoster.getName(num)))
@@ -128,6 +131,7 @@ local function buildSquadItems(num)
     -- engine push -- it only updates the roster.
     items[#items + 1] = BaseMenuItems.VirtualToggle({
         textKey = "TXT_KEY_CIVVACCESS_SQUAD_ESCORT",
+        focusKey = "escort",
         getValue = function()
             return SquadRoster.getEscort(num)
         end,
@@ -141,6 +145,7 @@ local function buildSquadItems(num)
     -- member through the seam (the engine can't store a per-squad default),
     -- and speaks the new mode.
     items[#items + 1] = BaseMenuItems.Text({
+        focusKey = "wake",
         labelFn = function()
             return Text.format(
                 "TXT_KEY_CIVVACCESS_SQUAD_WAKE_LABEL",
@@ -164,6 +169,7 @@ local function buildSquadItems(num)
     items[#items + 1] = BaseMenuItems.Textfield({
         controlName = "CivVAccessSquadRenameEntry",
         textKey = "TXT_KEY_MODDING_HEADING_NAME",
+        focusKey = "rename",
         valueFn = function()
             return SquadRoster.getName(num)
         end,
@@ -178,6 +184,7 @@ local function buildSquadItems(num)
     -- entry (no renumber), pop the editor, and refresh the orchestrator list.
     items[#items + 1] = BaseMenuItems.Text({
         textKey = "TXT_KEY_CIVVACCESS_SQUAD_DELETE",
+        focusKey = "delete",
         onActivate = function()
             local name = SquadRoster.getName(num)
             for _, unit in ipairs(members(num)) do
@@ -225,6 +232,7 @@ buildTopItems = function()
         -- so the row is the name followed by its status. Re-read live on
         -- re-exposure, so a move finishing or a member dying updates the row.
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "squad:" .. squadNum,
             labelFn = function()
                 return SquadSpeech.fullStatus(squadNum)
             end,
@@ -235,6 +243,7 @@ buildTopItems = function()
     end
     items[#items + 1] = BaseMenuItems.Text({
         textKey = "TXT_KEY_CIVVACCESS_SQUAD_ADD_NEW",
+        focusKey = "add",
         onActivate = function(_, menu)
             local num = SquadRoster.allocate()
             menu.setItems(buildTopItems())

@@ -85,6 +85,7 @@ end
 local function panelToggle(textKey, getValue, handler, controlName)
     return BaseMenuItems.VirtualToggle({
         textKey = textKey,
+        focusKey = textKey,
         getValue = getValue,
         setValue = function(b)
             handler(b)
@@ -113,6 +114,7 @@ local function dropdownItem(labelKey, labels, currentFn, selectHandler, literal)
         return Text.key(value)
     end
     return BaseMenuItems.Choice({
+        focusKey = labelKey,
         labelFn = function()
             local value = valueText(labels[currentFn()])
             if value ~= nil then
@@ -152,6 +154,7 @@ end
 local function strategicViewToggle()
     return BaseMenuItems.VirtualToggle({
         textKey = "TXT_KEY_POP_STRATEGIC_VIEW",
+        focusKey = "TXT_KEY_POP_STRATEGIC_VIEW",
         getValue = function()
             return InStrategicView()
         end,
@@ -266,10 +269,11 @@ end
 -- Re-flow the open menu when strategic view changes from any source, so the
 -- sub-settings appear or disappear without the user reopening. Only when the
 -- map menu itself is on top (skip while the user is inside an overlay/icon
--- sub-handler). setItems clamps the cursor to the first navigable item at or
--- after its current slot; strategic view sits at a fixed index, so the
--- cursor stays put. Silent -- the toggle's own activate already announced
--- the new state.
+-- sub-handler). Items are keyed by their setting, so the cursor stays on
+-- strategic view (or on any always-present setting); a strategic sub-setting
+-- that drops out moves focus to its nearest surviving neighbour and speaks
+-- it. Otherwise silent -- the toggle's own activate already announced the
+-- new state.
 local function onStrategicViewChanged()
     if currentHandler ~= nil and HandlerStack.active() == currentHandler then
         currentHandler.setItems(buildItems())

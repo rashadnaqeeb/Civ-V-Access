@@ -470,6 +470,7 @@ local function buildBranchChildren(branchRow)
         and not player:IsPolicyBranchBlocked(branch.ID)
     then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "openBranch",
             labelFn = function()
                 return Text.format("TXT_KEY_CIVVACCESS_SOCIALPOLICY_OPEN_BRANCH_ITEM", Text.key(branch.Description))
             end,
@@ -483,6 +484,7 @@ local function buildBranchChildren(branchRow)
     if opener ~= nil then
         local op = opener
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = op.Type,
             labelFn = function()
                 return SocialPolicyLogic.buildPolicySpeech(currentPlayer(), op, branch, _espionageView)
             end,
@@ -496,6 +498,7 @@ local function buildBranchChildren(branchRow)
     for _, policy in ipairs(interior) do
         local pol = policy
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = pol.Type,
             labelFn = function()
                 return SocialPolicyLogic.buildPolicySpeech(currentPlayer(), pol, branch, _espionageView)
             end,
@@ -512,6 +515,7 @@ local function buildBranchChildren(branchRow)
     if finisher ~= nil then
         local fin = finisher
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = fin.Type,
             labelFn = function()
                 return SocialPolicyLogic.buildPolicySpeech(currentPlayer(), fin, branch, _espionageView)
             end,
@@ -534,6 +538,7 @@ local function buildLevelChildren(level)
         local lvl = level
         local idx = slotIndex
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = idx,
             labelFn = function()
                 local ideologyID = currentIdeology()
                 if ideologyID < 0 then
@@ -568,6 +573,7 @@ end
 local function closeItem()
     return BaseMenuItems.Button({
         controlName = "CloseButton",
+        focusKey = "close",
         textKey = "TXT_KEY_CLOSE",
         activate = function()
             OnClose()
@@ -579,7 +585,11 @@ local function buildPoliciesTabItems()
     local items = {}
     for _, branch in ipairs(SocialPolicyLogic.classicalBranches()) do
         local br = branch
+        -- focusKeys: EventPoliciesDirty rebuilds both tabs while the player
+        -- is drilled into a branch or level (adopting a policy removes the
+        -- branch's open item; adopting a tenet changes slot rows).
         items[#items + 1] = BaseMenuItems.Group({
+            focusKey = br.Type,
             labelFn = function()
                 return SocialPolicyLogic.buildBranchSpeech(currentPlayer(), br, _espionageView)
             end,
@@ -644,6 +654,7 @@ local function buildIdeologyTabItems()
     for level = 1, 3 do
         local lvl = level
         items[#items + 1] = BaseMenuItems.Group({
+            focusKey = "level" .. lvl,
             labelText = Text.key(levelKeys[level]),
             itemsFn = function()
                 return buildLevelChildren(lvl)
@@ -655,6 +666,7 @@ local function buildIdeologyTabItems()
 
     if Controls.PublicOpinion ~= nil then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "opinion",
             labelFn = function()
                 local player = currentPlayer()
                 if player == nil then
@@ -669,6 +681,7 @@ local function buildIdeologyTabItems()
     -- Switch-ideology is a commit action, omitted in the read-only spy view.
     if not _espionageView and Controls.SwitchIdeologyButton ~= nil then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "switchIdeology",
             labelFn = function()
                 if Controls.SwitchIdeologyButton:IsDisabled() then
                     return Text.key("TXT_KEY_CIVVACCESS_SOCIALPOLICY_SWITCH_IDEOLOGY_DISABLED")

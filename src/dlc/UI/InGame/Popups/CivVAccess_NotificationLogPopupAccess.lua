@@ -234,16 +234,20 @@ local function buildItems()
         local turn = player:GetNotificationTurn(i)
         local isDismissed = player:GetNotificationDismissed(i)
         local label = Text.format("TXT_KEY_CIVVACCESS_NOTIFICATION_ITEM", text, turn)
+        -- Identity for focus across an onShow rebuild (a Ctrl+I pedia round
+        -- trip re-shows with the cursor kept; notifications can arrive or be
+        -- dismissed in between).
+        local notificationId = player:GetNotificationIndex(i)
         if isDismissed then
-            dismissed[#dismissed + 1] = BaseMenuItems.Text({ labelText = label })
+            dismissed[#dismissed + 1] = BaseMenuItems.Text({ labelText = label, focusKey = notificationId })
         else
-            local notificationId = player:GetNotificationIndex(i)
             -- Choice (not Button): per-notification entries are built per
             -- onShow from engine data with no backing Controls.X, which is
             -- exactly the case Choice was written for. Button requires a
             -- controlName / control and would fail the spec check.
             active[#active + 1] = BaseMenuItems.Choice({
                 labelText = label,
+                focusKey = notificationId,
                 activate = function()
                     activateAndFollow(notificationId)
                 end,
@@ -271,6 +275,7 @@ local function buildItems()
             if children ~= nil then
                 turnLog[#turnLog + 1] = BaseMenuItems.Group({
                     labelText = Text.key(bucket.headerKey),
+                    focusKey = bucket.key,
                     items = children,
                 })
             end
@@ -300,6 +305,7 @@ local function buildItems()
     end
     turnLog[#turnLog + 1] = BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_COMBAT_LOG_GROUP"),
+        focusKey = "combatLog",
         items = combatChildren,
     })
 
@@ -313,6 +319,7 @@ local function buildItems()
     end
     turnLog[#turnLog + 1] = BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_MOVES_GROUP"),
+        focusKey = "unitMoves",
         items = moveChildren,
     })
 
@@ -392,6 +399,7 @@ end
 
 local function filterDropdownItem()
     return BaseMenuItems.Choice({
+        focusKey = "filter",
         labelFn = function()
             return Text.format(
                 "TXT_KEY_CIVVACCESS_LABEL_STATE",
@@ -438,6 +446,7 @@ end
 local function bulkItem(textKey, enabled)
     return BaseMenuItems.Choice({
         textKey = textKey,
+        focusKey = textKey,
         activate = function()
             for _, row in ipairs(optionRows()) do
                 setTypeEnabled(row.type, enabled)
@@ -462,6 +471,7 @@ buildOptionsItems = function()
         end
         items[#items + 1] = BaseMenuItems.VirtualToggle({
             labelText = label,
+            focusKey = t,
             getValue = function()
                 return typeEnabled(t)
             end,
