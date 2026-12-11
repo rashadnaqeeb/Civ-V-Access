@@ -85,16 +85,27 @@ function BaseMenuEditMode.push(menu, textfieldItem)
     -- screen's restored callback with that garbage. Hide to drop focus,
     -- reshow next tick so visible boxes stay visible (the ChatAccess
     -- pattern, seated here so every EditMode screen gets it).
-    sub.onDeactivate = function()
+    --
+    -- Releases nest: the box reshows only when the last pending release
+    -- has had its tick, so a release started later (the Esc restore below)
+    -- is not cut short by an earlier one's reshow. The count lives on the
+    -- item so the Textfield stays navigable while hidden for this.
+    local function releaseFocus()
+        textfieldItem._focusReleases = (textfieldItem._focusReleases or 0) + 1
         safe("focus release SetHide", function()
             editBox:SetHide(true)
         end)
         TickPump.runOnce(function()
+            textfieldItem._focusReleases = textfieldItem._focusReleases - 1
+            if textfieldItem._focusReleases > 0 then
+                return
+            end
             safe("focus release reshow", function()
                 editBox:SetHide(false)
             end)
         end)
     end
+    sub.onDeactivate = releaseFocus
 
     local function exit(restore)
         if restore then
@@ -110,6 +121,14 @@ function BaseMenuEditMode.push(menu, textfieldItem)
             -- Note: textfieldCurrentValue's announce on subsequent reads
             -- falls back to the screen's valueFn when GetText returns
             -- empty, so this restore is primarily for the visible display.
+            --
+            -- Rewriting the text can hand the box keyboard focus back (the
+            -- menu then hears no arrows while typed keys land in the box),
+            -- so the focus release runs again after it. The restored value
+            -- also goes through the screen's validator the way a keystroke
+            -- would (enter flag false), so state it derives from the text
+            -- (Save's enabled state) matches what was put back rather than
+            -- the cleared string.
             TickPump.runOnce(function()
                 safe("ClearString before restore", function()
                     editBox:ClearString()
@@ -117,6 +136,12 @@ function BaseMenuEditMode.push(menu, textfieldItem)
                 safe("restore SetText", function()
                     editBox:SetText(originalText)
                 end)
+                if priorCallback ~= nil then
+                    safe("restore callback", function()
+                        priorCallback(originalText, editBox, false)
+                    end)
+                end
+                releaseFocus()
             end)
         elseif priorCallback ~= nil then
             -- Single Enter commit. The focused EditBox also fires its

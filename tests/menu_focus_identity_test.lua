@@ -359,4 +359,66 @@ function M.test_edit_commit_speaks_value_before_landing()
     T.falsy(speaks[#speaks].interrupt, "landing queues behind the value")
 end
 
+-- Edit mode hides the box for a tick when an edit ends, to drop the engine's
+-- keyboard focus. The menu re-exposed at that moment must land back on the
+-- field, not step past the hidden box onto the next row.
+local function editMenu(eb, prior)
+    Setup.populateControls({ NameBox = eb })
+    return openMenu({
+        BaseMenuItems.Textfield({ controlName = "NameBox", labelText = "Save name", priorCallback = prior }),
+        row("Save", "save"),
+    })
+end
+
+function M.test_edit_commit_lands_back_on_the_field()
+    setup()
+    local eb = Polyfill.makeEditBox({ text = "a" })
+    local h = editMenu(eb, function() end)
+    InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
+    eb:SetText("x")
+    InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
+    T.eq(h.currentItem().controlName, "NameBox", "still on the field while its box is hidden")
+    TickPump.tick()
+    T.falsy(eb:IsHidden(), "box shown again a tick later")
+    T.eq(h.currentItem().controlName, "NameBox")
+end
+
+-- Esc restores the text a tick later; rewriting it can give the box focus
+-- back, so the focus release runs again after the restore, and the screen's
+-- validator hears the restored value (enter flag false).
+function M.test_edit_escape_releases_focus_after_restore()
+    setup()
+    local eb = Polyfill.makeEditBox({ text = "x" })
+    local log = {}
+    local setHide, setText = eb.SetHide, eb.SetText
+    function eb:SetHide(v)
+        log[#log + 1] = v and "hide" or "show"
+        setHide(self, v)
+    end
+    function eb:SetText(t)
+        log[#log + 1] = "text:" .. tostring(t)
+        setText(self, t)
+    end
+    local heard = {}
+    local h = editMenu(eb, function(text, _, isEnter)
+        heard[#heard + 1] = { text = text, isEnter = isEnter }
+    end)
+    InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
+    eb:SetText("zz")
+    for k in pairs(log) do
+        log[k] = nil
+    end
+    InputRouter.dispatch(Keys.VK_ESCAPE, 0, 256)
+    T.eq(h.currentItem().controlName, "NameBox")
+    TickPump.tick()
+    T.eq(eb:GetText(), "x", "text restored")
+    T.truthy(eb:IsHidden(), "box hidden again after the restore")
+    T.eq(log[#log], "hide", "the restore is followed by a focus release")
+    T.eq(heard[#heard].text, "x", "validator hears the restored text")
+    T.falsy(heard[#heard].isEnter)
+    TickPump.tick()
+    T.falsy(eb:IsHidden(), "shown once the last release has had its tick")
+    T.eq(h.currentItem().controlName, "NameBox")
+end
+
 return M
