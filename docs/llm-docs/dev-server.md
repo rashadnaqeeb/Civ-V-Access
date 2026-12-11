@@ -57,7 +57,10 @@ and InGame's input handlers, `InputRouter.dispatch`, the speech rule's
 ORs its modifiers into `civvaccess_keys.isShiftDown` / `isCtrlDown` /
 `isAltDown`, which is where `InputRouter.currentModifierMask` reads them. Edges
 are spaced at least 40 ms and two TickPump frames apart: modifier downs and
-key down, key up, modifier ups, release of the modifier mask.
+key down, key up, modifier ups, release of the modifier mask. As each edge is
+posted the proxy also sets the game thread's key state (`SetKeyboardState`),
+as a physical press would, so `GetKeyState` reads and the `WM_CHAR` that
+`TranslateMessage` builds (Shift for capitals) match a real press.
 
 ## Enabling
 
@@ -140,7 +143,13 @@ Ring routes print `cursor: N` and then `i: text` lines. Pass the cursor back as
   `Chord: help description`, stopping at the first input barrier.
 - `POST /input?via=window|router&settle=250`: body is chords separated by
   spaces, such as `Ctrl+Shift+S Down*3 Enter`. Replies one line per chord and
-  the `spoken:` block. `via=router` skips the window and calls
+  the `spoken:` block. Each chord line says where its key-down went:
+  `window received it` / `did not receive it` (the proxy counts injected
+  key-downs reaching the window procedure; `unknown` before the window is
+  subclassed) and `mod input saw it` / `no mod input handler saw it` (every
+  mod input hook marks a key-down with `SpeechPipeline.keyPressed`). A key the
+  window received but no mod handler saw was taken first by the engine: a
+  focused edit box, an engine binding, or a Context with no mod hook. `via=router` skips the window and calls
   `InputRouter.dispatch` directly: the mod's own binding walk only, reported as
   consumed or not, never reaching the engine. Use it when window posting is
   not working or to test a binding in isolation.

@@ -323,6 +323,17 @@ end
 -- Fire onActivate when a handler becomes the new top. Returns false (and
 -- logs) if the callback throws, so the caller can refuse the push and
 -- avoid leaving a half-installed handler on the stack.
+-- Re-expose a handler that was under the one just removed. Its onActivate
+-- re-reads where the player is; SpeechPipeline reads this marker so that
+-- re-read follows, rather than cuts off, a line the same key already spoke
+-- (a confirmation spoken before the sub-menu closed). Shared because the
+-- speech may come from another Context's SpeechPipeline copy.
+local function reexpose(handler)
+    civvaccess_shared.speechReexposing = (civvaccess_shared.speechReexposing or 0) + 1
+    invoke(handler, "onActivate")
+    civvaccess_shared.speechReexposing = civvaccess_shared.speechReexposing - 1
+end
+
 local function fireOnActivate(handler, callerName, abortVerb)
     if isDeadEnv(handler) then
         return true
@@ -530,7 +541,7 @@ function HandlerStack.pop()
     Log.debug("HandlerStack.pop '" .. tostring(top.name) .. "' (depth=" .. #_shared.stack .. ")")
     local newTop = _shared.stack[#_shared.stack]
     if newTop ~= nil then
-        invoke(newTop, "onActivate")
+        reexpose(newTop)
     end
     notifyMutated()
     return top
@@ -560,7 +571,7 @@ function HandlerStack.popAbove(target)
                 Log.debug("HandlerStack.popAbove '" .. tostring(h.name) .. "' (depth=" .. #_shared.stack .. ")")
             end
             -- Target is now the top and is (re)exposed.
-            invoke(_shared.stack[i], "onActivate")
+            reexpose(_shared.stack[i])
             notifyMutated()
             break
         end
@@ -586,7 +597,7 @@ function HandlerStack.removeByName(name, reactivate)
             if wasTop and reactivate then
                 local newTop = _shared.stack[#_shared.stack]
                 if newTop ~= nil then
-                    invoke(newTop, "onActivate")
+                    reexpose(newTop)
                 end
             end
             notifyMutated()
