@@ -61,13 +61,13 @@
 																<Label Anchor="L,T" Size="288,32" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="TXT_KEY_MP_PASSWORD" ID="PasswordName" />
 																<Box Anchor="L,T"  Size="260,24" Offset="0,4" Color="255,255,200,255" ID="PasswordEditbox">
 																	<Box Anchor="C,C" Offset="0,0" Size="258,22" Color="0,0,0,255" >
-																		<EditBox Size="256,18" Anchor="L,C" ID="EditPassword" Font="TwCenMT14" MaxLength="32" CallOnChar="1" Obscure="1" FocusStop="5"/>
+																		<!-- CIVVACCESS: EditMode="1" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode="1" Size="256,18" Anchor="L,C" ID="EditPassword" Font="TwCenMT14" MaxLength="32" CallOnChar="1" Obscure="1" FocusStop="5"/>
 																	</Box>
 																</Box>
 																<Label Anchor="L,T" Size="288,32"  Offset="0,4" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="TXT_KEY_MP_RETYPE_PASSWORD" ID="RetypePasswordName" />
 																<Box Anchor="L,T"  Size="260,24" Color="255,255,200,255" Offset="0,4" ID="RetypePasswordEditbox">
 																	<Box Anchor="C,C"  Offset="0,0" Size="258,22" Color="0,0,0,255" >
-																		<EditBox Size="256,18" Anchor="L,C" ID="EditRetypePassword" Font="TwCenMT14" MaxLength="32" CallOnChar="1" Obscure="1" FocusStop="6"/>
+																		<!-- CIVVACCESS: EditMode="1" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode="1" Size="256,18" Anchor="L,C" ID="EditRetypePassword" Font="TwCenMT14" MaxLength="32" CallOnChar="1" Obscure="1" FocusStop="6"/>
 																	</Box>
 																</Box>
 															</Stack>
