@@ -108,24 +108,28 @@ BaseMenu.install(ContextPtr, {
             textKey = "TXT_KEY_PEDIA_LEADER_NAME",
             valueFn = leaderValue,
             priorCallback = commitWrapper(PreGame.SetLeaderName),
+            restoreValidates = true,
         }),
         BaseMenuItems.Textfield({
             controlName = "EditCivName",
             textKey = "TXT_KEY_PEDIA_CIVILIZATION_NAME",
             valueFn = civNameValue,
             priorCallback = commitWrapper(PreGame.SetCivilizationDescription),
+            restoreValidates = true,
         }),
         BaseMenuItems.Textfield({
             controlName = "EditCivShortName",
             textKey = "TXT_KEY_PEDIA_CIVILIZATION_SHORT_NAME",
             valueFn = civShortValue,
             priorCallback = commitWrapper(PreGame.SetCivilizationShortDescription),
+            restoreValidates = true,
         }),
         BaseMenuItems.Textfield({
             controlName = "EditCivAdjective",
             textKey = "TXT_KEY_PEDIA_CIVILIZATION_ADJECTIVE",
             valueFn = civAdjectiveValue,
             priorCallback = commitWrapper(PreGame.SetCivilizationAdjective),
+            restoreValidates = true,
         }),
         BaseMenuItems.Textfield({
             controlName = "EditNickName",
@@ -133,6 +137,7 @@ BaseMenu.install(ContextPtr, {
             textKey = "TXT_KEY_MP_NICK_NAME",
             valueFn = nickNameValue,
             priorCallback = commitWrapper(PreGame.SetNickName),
+            restoreValidates = true,
         }),
         BaseMenuItems.Checkbox({
             controlName = "UsePasswordCheck",
@@ -149,6 +154,7 @@ BaseMenu.install(ContextPtr, {
             textKey = "TXT_KEY_MP_PASSWORD",
             valueFn = passwordValue,
             priorCallback = commitWrapper(PreGame.SetPassword),
+            restoreValidates = true,
         }),
         BaseMenuItems.Textfield({
             controlName = "EditRetypePassword",
@@ -156,6 +162,7 @@ BaseMenu.install(ContextPtr, {
             textKey = "TXT_KEY_MP_RETYPE_PASSWORD",
             valueFn = passwordValue,
             priorCallback = Validate,
+            restoreValidates = true,
         }),
         BaseMenuItems.Button({
             controlName = "CancelButton",

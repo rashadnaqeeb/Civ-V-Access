@@ -35,9 +35,21 @@
 --                     about to push within the same engine event chain and
 --                     the intermediate exposure of Scanner / parent menu
 --                     would speak a transient mode label.
+--   evictWhenHidden   when true, the handler is dropped from the stack at
+--                     the next key press if its Context is hidden while it
+--                     is still on the stack (HandlerStack.purgeDeadEnv). For
+--                     a modal the engine can take down without firing its
+--                     hide: FrontEndPopup, left on top capturing all input
+--                     after the join-failure flow. Opt-in, since a false
+--                     eviction would silently drop a live screen.
 
 function BaseMenu.install(ContextPtr, spec)
     local handler = BaseMenu.create(spec)
+    if spec.evictWhenHidden then
+        handler._orphanProbe = function()
+            return ContextPtr:IsHidden()
+        end
+    end
     if spec.escapeHelp then
         handler.bindings[#handler.bindings + 1] = HandlerStack.helpOnly(spec.escapeHelp, Keys.VK_ESCAPE, 0)
     end
