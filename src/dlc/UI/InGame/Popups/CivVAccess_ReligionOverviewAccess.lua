@@ -163,6 +163,7 @@ local function buildBeliefRow(belief)
             return parts
         end,
         pediaName = beliefPediaName(belief),
+        focusKey = belief.Type,
     })
 end
 
@@ -176,7 +177,10 @@ local function buildYourReligionItems()
     -- the player has founded one; pre-pantheon and post-deadline forms
     -- have no pediable target. pediaNameFn re-resolves at keypress time
     -- so a pantheon-then-religion progression doesn't need the row rebuilt.
+    -- focusKeys throughout: SerialEventCityInfoDirty rebuilds every tab
+    -- while the screen is open, and rows come and go with faith totals.
     items[#items + 1] = BaseMenuItems.Text({
+        focusKey = "status",
         labelText = religiousStatusText(player),
         pediaNameFn = function()
             local p = Players[Game.GetActivePlayer()]
@@ -208,7 +212,7 @@ local function buildYourReligionItems()
     -- its briefing points players there for the religion rules.
     local scenario = ScenarioRegistry.active()
     if scenario ~= nil and scenario.religionNote ~= nil then
-        items[#items + 1] = BaseMenuItems.Text({ labelText = Text.key(scenario.religionNote) })
+        items[#items + 1] = BaseMenuItems.Text({ labelText = Text.key(scenario.religionNote), focusKey = "note" })
     end
 
     -- The faith readout, its sources and the Great People each follow the
@@ -221,6 +225,7 @@ local function buildYourReligionItems()
     -- Prophet") is appended inline.
     if Controls.CurrentFaith ~= nil then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "faith",
             labelFn = function()
                 local p = Players[Game.GetActivePlayer()]
                 local minFaith = p:GetMinimumFaithNextGreatProphet()
@@ -238,18 +243,21 @@ local function buildYourReligionItems()
         local fromCities = player:GetFaithPerTurnFromCities()
         if fromCities ~= 0 then
             items[#items + 1] = BaseMenuItems.Text({
+                focusKey = "faithCities",
                 labelText = TextFilter.filter(Text.format("TXT_KEY_TP_FAITH_FROM_CITIES", fromCities)),
             })
         end
         local fromMinors = player:GetFaithPerTurnFromMinorCivs()
         if fromMinors ~= 0 then
             items[#items + 1] = BaseMenuItems.Text({
+                focusKey = "faithMinors",
                 labelText = TextFilter.filter(Text.format("TXT_KEY_TP_FAITH_FROM_MINORS", fromMinors)),
             })
         end
         local fromReligion = player:GetFaithPerTurnFromReligion()
         if fromReligion ~= 0 then
             items[#items + 1] = BaseMenuItems.Text({
+                focusKey = "faithReligion",
                 labelText = TextFilter.filter(Text.format("TXT_KEY_TP_FAITH_FROM_RELIGION", fromReligion)),
             })
         end
@@ -280,10 +288,12 @@ local function buildYourReligionItems()
         local gpLabel = Text.key("TXT_KEY_RO_POSSIBLE_GP")
         if #greatPeople > 0 then
             items[#items + 1] = BaseMenuItems.Text({
+                focusKey = "greatPeople",
                 labelText = Text.format("TXT_KEY_CIVVACCESS_LABELED_LIST", gpLabel, table.concat(greatPeople, ", ")),
             })
         else
             items[#items + 1] = BaseMenuItems.Text({
+                focusKey = "greatPeople",
                 labelText = Text.format(
                     "TXT_KEY_CIVVACCESS_LABELED_LIST",
                     gpLabel,
@@ -305,6 +315,7 @@ local function buildYourReligionItems()
     -- token resolves to "Faith" instead of reaching Tolk raw.
     items[#items + 1] = BaseMenuItems.Pulldown({
         controlName = "AutomaticPurchasePD",
+        focusKey = "autoPurchase",
         labelText = Text.key("TXT_KEY_RO_AUTO_FAITH_PURCHASE"),
         valueFn = function(control)
             local ok, btn = pcall(function()
@@ -379,6 +390,7 @@ local function buildCityRow(city)
     local cityName = city:GetName()
     return BaseMenuItems.Text({
         labelText = cityName,
+        focusKey = city:GetOwner() .. ":" .. city:GetID(),
         onActivate = function()
             OnClose()
             local Cursor = cursorModule()
@@ -464,10 +476,12 @@ local function buildWorldReligionGroup(eReligion, founderPlayer, activePlayerId,
             labelText = label,
             sectionsFn = sectionsFn,
             pediaName = religionPediaName(eReligion),
+            focusKey = eReligion,
         })
     end
     return BaseMenuItems.Group({
         labelText = label,
+        focusKey = eReligion,
         sectionsFn = sectionsFn,
         items = children,
         pediaName = religionPediaName(eReligion),
@@ -509,6 +523,7 @@ local function buildReligionBeliefGroup(eReligion)
     end
     return BaseMenuItems.Group({
         labelText = Text.key(Game.GetReligionName(eReligion)),
+        focusKey = eReligion,
         items = children,
         pediaName = religionPediaName(eReligion),
     })
@@ -520,6 +535,7 @@ end
 -- belief's pedia entry (the pantheon religion type itself isn't a useful
 -- pedia destination -- one entry covers all pantheon beliefs).
 local function buildPantheonBeliefRow(player, activeTeam)
+    local focusKey = "pantheon:" .. player:GetID()
     local belief = GameInfo.Beliefs[player:GetBeliefInPantheon()]
     if belief == nil then
         return nil
@@ -540,6 +556,7 @@ local function buildPantheonBeliefRow(player, activeTeam)
             return parts
         end,
         pediaName = beliefPediaName(belief),
+        focusKey = focusKey,
     })
 end
 
@@ -595,7 +612,7 @@ local function buildMapItems()
                         entry = entry .. ", " .. Text.key("TXT_KEY_CIVVACCESS_RO_MAP_HOLY_CITY")
                     end
                     local bucket = byReligion[eReligion]
-                    bucket[#bucket + 1] = entry
+                    bucket[#bucket + 1] = { text = entry, key = iPlayer .. ":" .. pCity:GetID() }
                 end
             end
         end
@@ -606,10 +623,11 @@ local function buildMapItems()
     for _, eReligion in ipairs(order) do
         local rows = {}
         for _, entry in ipairs(byReligion[eReligion]) do
-            rows[#rows + 1] = BaseMenuItems.Text({ labelText = entry })
+            rows[#rows + 1] = BaseMenuItems.Text({ labelText = entry.text, focusKey = entry.key })
         end
         items[#items + 1] = BaseMenuItems.Group({
             labelText = Text.key(Game.GetReligionName(eReligion)),
+            focusKey = eReligion,
             items = rows,
         })
     end

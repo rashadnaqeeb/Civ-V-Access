@@ -531,6 +531,10 @@ local function buildUnitsTab()
         columns = buildUnitColumns(),
         rebuildRows = rebuildUnitRows,
         rowLabel = unitRowLabel,
+        -- Units die, upgrade, or get built while the table is open.
+        rowKey = function(unit)
+            return unit:GetID()
+        end,
         -- Open sorted nearest-first on the Distance column (index 1). The
         -- header reports the active sort and Enter cycles it onward; the
         -- military / civilian rebuildRows order shows only once the user

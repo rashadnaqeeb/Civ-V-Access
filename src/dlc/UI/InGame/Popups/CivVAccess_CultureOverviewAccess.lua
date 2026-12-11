@@ -425,6 +425,7 @@ end
 local function buildSlotItem(city, buildingClassID, slotIndex, slotType)
     local idxLabel = tostring(slotIndex + 1)
     return BaseMenuItems.Text({
+        focusKey = slotIndex,
         labelFn = function()
             local gw = city:GetBuildingGreatWork(buildingClassID, slotIndex)
             if gw >= 0 then
@@ -453,6 +454,7 @@ local function buildSingleSlotRow(city, building, buildingClass)
     local buildingDescription = Text.key(building.Description)
     local slotTypeText = slotTypeLabel(slotType)
     return BaseMenuItems.Text({
+        focusKey = building.Type,
         labelFn = function()
             local gw = city:GetBuildingGreatWork(buildingClassID, 0)
             if gw >= 0 then
@@ -487,6 +489,7 @@ local function buildMultiSlotGroup(city, building, buildingClass)
     local buildingDescription = Text.key(building.Description)
     local slotTypeText = slotTypeLabel(slotType)
     return BaseMenuItems.Group({
+        focusKey = building.Type,
         labelFn = function()
             local filled = 0
             for s = 0, slotCount - 1 do
@@ -561,6 +564,7 @@ end
 
 local function buildCityGroup(city)
     return BaseMenuItems.Group({
+        focusKey = "city:" .. city:GetID(),
         labelFn = function()
             local prefix = cityAnnotationPrefix(city)
             local namePart
@@ -627,6 +631,7 @@ local function buildYourCultureItems()
     -- whole row in that state.
     if Game.GetNumArchaeologySites() ~= -1 then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "antiquitySites",
             labelFn = function()
                 return Text.format(
                     "TXT_KEY_CIVVACCESS_CO_ANTIQUITY_SITES",
@@ -749,6 +754,7 @@ end
 -- matching-type designation now exists.
 local function buildOfferingPulldown(typeMeta)
     return BaseMenuItems.Pulldown({
+        focusKey = typeMeta.id,
         controlName = typeMeta.controlName,
         labelFn = function()
             return Text.format(
@@ -781,6 +787,7 @@ end
 
 local function buildYourOfferingsGroup()
     return BaseMenuItems.Group({
+        focusKey = "yourOfferings",
         labelText = Text.key("TXT_KEY_CIVVACCESS_CO_SWAP_YOUR_OFFERINGS_LABEL"),
         cached = false,
         itemsFn = function()
@@ -807,6 +814,7 @@ end
 -- navigation by Text.announce.
 local function buildForeignOfferingLeaf(gwIndex, ownerID)
     return BaseMenuItems.Text({
+        focusKey = gwIndex,
         labelFn = function()
             local typeId = Game.GetGreatWorkClass(gwIndex)
             local meta = typeMetaFor(typeId)
@@ -835,6 +843,7 @@ local function buildForeignCivGroup(iPlayer)
     local civPlayer = Players[iPlayer]
     local civLabel = civDisplayName(civPlayer)
     return BaseMenuItems.Group({
+        focusKey = iPlayer,
         labelText = civLabel,
         cached = false,
         itemsFn = function()
@@ -876,6 +885,7 @@ local function buildForeignOfferingsGroup()
         return out
     end
     return BaseMenuItems.Group({
+        focusKey = "foreignOfferings",
         labelText = Text.key("TXT_KEY_CIVVACCESS_CO_SWAP_FOREIGN_LABEL"),
         cached = false,
         itemsFn = function()
@@ -900,6 +910,7 @@ end
 -- ScreenDirty will rebuild the tab before the user can navigate.
 local function buildTradeItem()
     return BaseMenuItems.Text({
+        focusKey = "trade",
         labelFn = tradeStateLabel,
         onActivate = function()
             local theirIdx = m_swapTheirItem
@@ -1110,6 +1121,9 @@ local function buildVictoryTab()
         tabName = "TXT_KEY_CIVVACCESS_CO_TAB_VICTORY",
         columns = buildVictoryColumns(),
         rebuildRows = rebuildVictoryRows,
+        rowKey = function(pPlayer)
+            return pPlayer:GetID()
+        end,
         rowLabel = victoryRowLabel,
     })
 end
@@ -1440,6 +1454,9 @@ local function buildInfluenceTab()
         tabName = "TXT_KEY_CIVVACCESS_CO_TAB_INFLUENCE",
         columns = buildInfluenceColumns(),
         rebuildRows = rebuildInfluenceRows,
+        rowKey = function(targetID)
+            return targetID
+        end,
         rowLabel = influenceRowLabel,
     }
     -- The by/from direction toggle is a CP/VP affordance; vanilla's influence
@@ -1529,6 +1546,13 @@ local function buildHistoricTab()
             },
         },
         rebuildRows = rebuildHistoricRows,
+        -- The seam's trade rows carry city names only, no IDs.
+        rowKey = function(row)
+            if row.kind == "trade" then
+                return row.domain .. ":" .. row.fromCity .. ":" .. row.toCity
+            end
+            return row.typeKey
+        end,
         rowLabel = historicRowLabel,
         entrySummaryFn = historicEntrySummary,
         -- Most-tourism-first is the useful ordering for speech; VP defaults to

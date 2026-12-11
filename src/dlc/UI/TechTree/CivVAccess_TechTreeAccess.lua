@@ -795,6 +795,7 @@ local function buildQueueItems()
     for _, row in ipairs(rows) do
         local r = row
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = r.info.Type,
             labelFn = function()
                 local liveP = currentPlayer()
                 if liveP == nil then
@@ -831,9 +832,13 @@ local function buildQueueTab()
     -- post-commit Network.SendResearch that fired from the Tree tab. Wraps
     -- TabbedShell.menuTab's existing onTabActivated which handles the
     -- speakInterrupt + chained menu speech.
+    -- Queue rows carry the tech Type as focusKey, so returning to the tab
+    -- lands on the tech the cursor was on even after the queue reordered.
+    -- silent: when that tech left the queue, the activation below speaks
+    -- the landing after the tab name.
     local innerActivate = tab.onTabActivated
     function tab.onTabActivated(self, announce)
-        tab.menu().setItems(buildQueueItems())
+        tab.menu().setItems(buildQueueItems(), nil, { silent = true })
         innerActivate(self, announce)
     end
     return tab

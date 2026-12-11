@@ -105,6 +105,7 @@ end
 
 local function leaderboardPulldown()
     return BaseMenuItems.Pulldown({
+        focusKey = "source",
         controlName = "LeaderboardPull",
         textKey = "TXT_KEY_LEADERBOARD_PULLDOWN",
         tooltipKey = "TXT_KEY_LEADERBOARD_PULLDOWN_TT",
@@ -116,6 +117,7 @@ end
 
 local function refreshButton()
     return BaseMenuItems.Button({
+        focusKey = "refresh",
         controlName = "RefreshButton",
         textKey = "TXT_KEY_MULTIPLAYER_REFRESH_GAME_LIST",
         tooltipKey = "TXT_KEY_LEADERBOARD_REFRESH_TT",
@@ -127,6 +129,7 @@ end
 
 local function prevPageItem()
     return BaseMenuItems.Text({
+        focusKey = "prevPage",
         labelText = Text.key("TXT_KEY_CIVVACCESS_LEADERBOARD_PREV_PAGE"),
         onActivate = function()
             m_pendingCursor = "last"
@@ -138,6 +141,7 @@ end
 
 local function nextPageItem()
     return BaseMenuItems.Text({
+        focusKey = "nextPage",
         labelText = Text.key("TXT_KEY_CIVVACCESS_LEADERBOARD_NEXT_PAGE"),
         onActivate = function()
             m_pendingCursor = "first"
@@ -170,6 +174,9 @@ local function buildItemsForActiveTab()
         for _, v in pairs(games) do
             local parts = rowParts(v)
             items[#items + 1] = BaseMenuItems.Text({
+                -- A score entry is one player's ranked game; rank plus name
+                -- re-finds it across a refresh of the same page.
+                focusKey = "score:" .. tostring(v.GlobalRank) .. ":" .. tostring(v.PlayerName),
                 labelText = Text.joinNonEmpty(parts),
                 sectionsFn = function()
                     return GameResultRow.sectionsOf(parts)
@@ -233,7 +240,9 @@ local function rebuildActiveTab()
     -- triggers a fresh fetch via tab.onActivate / vanilla ShowHide anyway.
     local hidden = ContextPtr:IsHidden()
     local items, firstRowIdx, lastRowIdx = buildItemsForActiveTab()
-    m_handler.setItems(items, m_currentTab)
+    -- A pagination landing speaks its own row below; keep a moved focus
+    -- from speaking first.
+    m_handler.setItems(items, m_currentTab, { silent = m_pendingCursor ~= nil })
     if hidden then
         m_pendingCursor = nil
         return

@@ -19,6 +19,31 @@ TradeLogicOffering = {}
 -- the end of this file.
 local offeringItem
 
+-- Identity of a placed deal entry for BaseMenu focus tracking: the item
+-- type plus the data fields that name the thing traded. Amounts (gold,
+-- gold per turn, strategic quantity) are left out so editing an amount
+-- keeps focus on its row. Cities are keyed by plot (data1 / data2 are x, y),
+-- third-party peace / war by target team, votes by their data / flag
+-- triple, resources and techs by type ID.
+local function offeringKey(itemType, data1, data2, flag1)
+    local T = TradeableItems
+    if itemType == T.TRADE_ITEM_CITIES then
+        return "offer:" .. itemType .. ":" .. tostring(data1) .. "," .. tostring(data2)
+    end
+    if itemType == T.TRADE_ITEM_VOTE_COMMITMENT then
+        return "offer:" .. itemType .. ":" .. tostring(data1) .. ":" .. tostring(data2) .. ":" .. tostring(flag1)
+    end
+    if
+        itemType == T.TRADE_ITEM_RESOURCES
+        or itemType == T.TRADE_ITEM_THIRD_PARTY_PEACE
+        or itemType == T.TRADE_ITEM_THIRD_PARTY_WAR
+        or (T.TRADE_ITEM_TECHS ~= nil and itemType == T.TRADE_ITEM_TECHS)
+    then
+        return "offer:" .. itemType .. ":" .. tostring(data1)
+    end
+    return "offer:" .. itemType
+end
+
 function TradeLogicOffering.buildOfferingItems(side, readOnly)
     local items = {}
     if g_Deal == nil then
@@ -40,6 +65,7 @@ function TradeLogicOffering.buildOfferingItems(side, readOnly)
             if entryFromUs == bFromUs then
                 local item = offeringItem(itemType, data1, data2, data3, flag1, duration, side, readOnly)
                 if item ~= nil then
+                    item.focusKey = offeringKey(itemType, data1, data2, flag1)
                     items[#items + 1] = item
                 end
             end

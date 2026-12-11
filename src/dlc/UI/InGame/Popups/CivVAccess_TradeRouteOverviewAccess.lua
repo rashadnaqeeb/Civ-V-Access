@@ -452,6 +452,23 @@ end
 -- again inside itemsFn on each drill so the per-source breakdown reflects
 -- current live values without waiting for the per-turn rebuild
 -- (cached=false). The action item, when present, is the first drill child.
+-- Identity of a route for focus across rebuilds (per-turn refresh, a sort
+-- change): its endpoint cities by plot plus its domain. Endpoints carry
+-- names only when the engine omits a city handle.
+local function routeFocusKey(route)
+    local function endpoint(city, playerID, name)
+        if city ~= nil then
+            return city:GetX() .. "," .. city:GetY()
+        end
+        return tostring(playerID) .. ":" .. tostring(name)
+    end
+    return endpoint(route.FromCity, route.FromID, route.FromCityName)
+        .. ">"
+        .. endpoint(route.ToCity, route.ToID, route.ToCityName)
+        .. ":"
+        .. tostring(route.Domain)
+end
+
 local function buildRouteItem(route, isInbound, tabKind, ctx)
     local actionKind
     if tabKind == "YourTR" and route.UnitID ~= nil then
@@ -484,9 +501,10 @@ local function buildRouteItem(route, isInbound, tabKind, ctx)
     local probe = fetchTooltip(route)
     local hasBreakdown = probe ~= nil and probe ~= ""
     if actionKind == nil and not hasBreakdown then
-        return BaseMenuItems.Text({ labelFn = labelFn, sectionsFn = sectionsFn })
+        return BaseMenuItems.Text({ labelFn = labelFn, sectionsFn = sectionsFn, focusKey = routeFocusKey(route) })
     end
     return BaseMenuItems.Group({
+        focusKey = routeFocusKey(route),
         labelFn = labelFn,
         sectionsFn = sectionsFn,
         cached = false,
@@ -664,6 +682,7 @@ end
 -- the spoken label without rebuilding the parent item.
 local function buildSortPulldown()
     return BaseMenuItems.Choice({
+        focusKey = "sort",
         labelFn = function()
             return Text.format("TXT_KEY_CIVVACCESS_TRO_SORT_LABEL", Text.key(SORT_LABEL_KEYS[m_currentSort]))
         end,
