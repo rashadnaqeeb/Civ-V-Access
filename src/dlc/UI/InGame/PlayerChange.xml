@@ -29,7 +29,7 @@
               <Label Anchor="C,T" Font="TwCenMT20" ColorSet="Beige_Black_Alpha" FontStyle="Shadow" String="TXT_KEY_MP_ENTER_PASSWORD" ID="EnterPassword"/>
               <Box  Anchor="L,T" Offset="0,-10" Size="242,24" Color="255,255,200,255" ID="EnterPasswordOutline">
                 <Box Anchor="C,C"  Size="240,22" Color="0,0,0,255" >
-                  <EditBox CallOnChar="1" EditMode="0" Size="240,22" Anchor="C,C" ID="EnterPasswordEditBox" Font="TwCenMT20" MaxLength="32" Obscure="1"/>
+                  <!-- CIVVACCESS: EditMode="1" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox CallOnChar="1" EditMode="1" Size="240,22" Anchor="C,C" ID="EnterPasswordEditBox" Font="TwCenMT20" MaxLength="32" Obscure="1"/>
                 </Box>
               </Box>
             </Stack>

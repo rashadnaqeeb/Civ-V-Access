@@ -78,7 +78,7 @@
         <Label Anchor="L,B" Offset="0,10" LeadingOffset="-10" WrapWidth="300" String="TXT_KEY_MULTIPLAYER_CONNECT_TO_IP" ToolTip="TXT_KEY_MULTIPLAYER_CONNECT_TO_IP_TT" ID="ConnectIPBox" Hidden="1">
           <Box Anchor="R,C" AnchorSide="o,i" Offset="10,0" Size="124,24" Color="255,255,200,255" >
             <Box Anchor="C,C"  Offset="0,0" Size="122,22" Color="0,0,0,255" >
-              <EditBox EditMode="0" CallOnChar="0" FocusStop="0" Obscure="0" Size="120,18" Anchor="C,C" ID="ConnectIPEdit" Font="TwCenMT14" NumberInput="0" MaxLength="64" />
+              <!-- CIVVACCESS: EditMode="1" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode="1" CallOnChar="0" FocusStop="0" Obscure="0" Size="120,18" Anchor="C,C" ID="ConnectIPEdit" Font="TwCenMT14" NumberInput="0" MaxLength="64" />
             </Box>
           </Box>
         </Label>

@@ -1,6 +1,46 @@
 {
   "_comment": "Vendor override manifest; see tools/vendoring/vendor.py. prefix/suffix are literal text around the verbatim engine body; edits are exact-match replacements applied to the body; refit files are hand-maintained per engine.",
   "files": {
+    "InGame/WorldView/DiploCorner.xml": {
+      "edits": [
+        {
+          "old": "<EditBox Offset=\"1,0\" MaxLength=\"255\" Size=\"364,16\" Anchor=\"C,C\" Font=\"TwCenMT14\" ID=\"ChatEntry\"/>",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Offset=\"1,0\" MaxLength=\"255\" Size=\"364,16\" Anchor=\"C,C\" Font=\"TwCenMT14\" ID=\"ChatEntry\"/>"
+        }
+      ],
+      "lekmod": {
+        "edits": [
+          {
+            "old": "<EditBox Offset=\"1,0\" MaxLength=\"127\" Size=\"339,16\" Anchor=\"C,C\" Font=\"TwCenMT14\" ID=\"ChatEntry\" FocusStop=\"1\" KeepFocus=\"1\" />",
+            "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml); KeepFocus dropped as in StagingRoom.xml. --><EditBox EditMode=\"1\" Offset=\"1,0\" MaxLength=\"127\" Size=\"339,16\" Anchor=\"C,C\" Font=\"TwCenMT14\" ID=\"ChatEntry\" FocusStop=\"1\" />"
+          }
+        ]
+      }
+    },
+    "FrontEnd/GameSetup/AdvancedSetup.xml": {
+      "edits": [
+        {
+          "old": "<EditBox Size=\"30,18\" Anchor=\"L,C\" ID=\"MaxTurnsEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"30,18\" Anchor=\"L,C\" ID=\"MaxTurnsEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />"
+        }
+      ]
+    },
+    "InGame/ChangePassword.xml": {
+      "edits": [
+        {
+          "old": "<EditBox CallOnChar=\"1\" EditMode=\"0\" Size=\"240,22\" Anchor=\"C,C\" ID=\"OldPasswordEditBox\" Font=\"TwCenMT20\" MaxLength=\"32\" Obscure=\"1\" FocusStop=\"0\"/>",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox CallOnChar=\"1\" EditMode=\"1\" Size=\"240,22\" Anchor=\"C,C\" ID=\"OldPasswordEditBox\" Font=\"TwCenMT20\" MaxLength=\"32\" Obscure=\"1\" FocusStop=\"0\"/>"
+        },
+        {
+          "old": "<EditBox CallOnChar=\"1\" EditMode=\"0\" Size=\"240,22\" Anchor=\"C,C\" ID=\"NewPasswordEditBox\" Font=\"TwCenMT20\" MaxLength=\"32\" Obscure=\"1\" FocusStop=\"1\"/>",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox CallOnChar=\"1\" EditMode=\"1\" Size=\"240,22\" Anchor=\"C,C\" ID=\"NewPasswordEditBox\" Font=\"TwCenMT20\" MaxLength=\"32\" Obscure=\"1\" FocusStop=\"1\"/>"
+        },
+        {
+          "old": "<EditBox CallOnChar=\"1\" EditMode=\"0\" Size=\"240,22\" Anchor=\"C,C\" ID=\"RetypeNewPasswordEditBox\" Font=\"TwCenMT20\" MaxLength=\"32\" Obscure=\"1\" FocusStop=\"2\"/>",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox CallOnChar=\"1\" EditMode=\"1\" Size=\"240,22\" Anchor=\"C,C\" ID=\"RetypeNewPasswordEditBox\" Font=\"TwCenMT20\" MaxLength=\"32\" Obscure=\"1\" FocusStop=\"2\"/>"
+        }
+      ]
+    },
     "FrontEnd/ContentSwitch.lua": {
       "prefix": "-- Civ V Access: base-game override.\r\n-- Target: Assets/UI/FrontEnd/ContentSwitch.{lua,xml}. Contents above the\r\n-- bootstrap marker are a verbatim copy of the base-game file.\r\n",
       "suffix": "\r\n\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_ContentSwitchAccess\")\r\n"
@@ -62,7 +102,18 @@
       "prefix": "-- Civ V Access: base-game override.\r\n-- Target: Assets/UI/FrontEnd/GameSetup/SetCivNames.{lua,xml}. Contents\r\n-- above the bootstrap marker are a verbatim copy of the base-game file.\r\n--\r\n",
       "suffix": "\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_SetCivNamesAccess\")\r\n"
     },
-    "FrontEnd/GameSetup/SetCivNames.xml": {},
+    "FrontEnd/GameSetup/SetCivNames.xml": {
+      "edits": [
+        {
+          "old": "<EditBox Size=\"256,18\" Anchor=\"L,C\" ID=\"EditPassword\" Font=\"TwCenMT14\" MaxLength=\"32\" CallOnChar=\"1\" Obscure=\"1\" FocusStop=\"5\"/>",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"256,18\" Anchor=\"L,C\" ID=\"EditPassword\" Font=\"TwCenMT14\" MaxLength=\"32\" CallOnChar=\"1\" Obscure=\"1\" FocusStop=\"5\"/>"
+        },
+        {
+          "old": "<EditBox Size=\"256,18\" Anchor=\"L,C\" ID=\"EditRetypePassword\" Font=\"TwCenMT14\" MaxLength=\"32\" CallOnChar=\"1\" Obscure=\"1\" FocusStop=\"6\"/>",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"256,18\" Anchor=\"L,C\" ID=\"EditRetypePassword\" Font=\"TwCenMT14\" MaxLength=\"32\" CallOnChar=\"1\" Obscure=\"1\" FocusStop=\"6\"/>"
+        }
+      ]
+    },
     "FrontEnd/JoiningRoom.lua": {
       "prefix": "-- Civ V Access: base-game override.\r\n-- Target: Assets/UI/FrontEnd/Multiplayer/JoiningRoom.{lua,xml}.\r\n-- Flattened to UI/FrontEnd/ because include() resolves by bare filename\r\n-- stem. Contents above the bootstrap marker are a verbatim copy of the\r\n-- base-game file.\r\n",
       "suffix": "\r\n\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_JoiningRoomAccess\")\r\n"
@@ -131,7 +182,22 @@
       "prefix": "-- Civ V Access: base-game override.\r\n-- Target: Assets/UI/FrontEnd/Multiplayer/GameSetup/MPGameSetupScreen.{lua,xml}.\r\n-- Contents below (between ProbeBoot and the bootstrap marker at the bottom)\r\n-- are a verbatim copy of the base-game file.\r\ninclude(\"CivVAccess_ProbeBoot\")\r\n",
       "suffix": "\r\n\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_MPGameSetupAccess\")"
     },
-    "FrontEnd/Multiplayer/GameSetup/MPGameSetupScreen.xml": {},
+    "FrontEnd/Multiplayer/GameSetup/MPGameSetupScreen.xml": {
+      "edits": [
+        {
+          "old": "<EditBox Size=\"30,18\" Anchor=\"L,C\" ID=\"MaxTurnsEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"30,18\" Anchor=\"L,C\" ID=\"MaxTurnsEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />"
+        },
+        {
+          "old": "<EditBox Size=\"30,18\" Anchor=\"L,C\" ID=\"TurnTimerEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"30,18\" Anchor=\"L,C\" ID=\"TurnTimerEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />"
+        },
+        {
+          "old": "<EditBox CallOnChar=\"1\" Size=\"224,22\" Anchor=\"C,C\" Font=\"TwCenMT22\"  ID=\"NameBox\" MaxLength=\"16\" />",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" CallOnChar=\"1\" Size=\"224,22\" Anchor=\"C,C\" Font=\"TwCenMT22\"  ID=\"NameBox\" MaxLength=\"16\" />"
+        }
+      ]
+    },
     "FrontEnd/Multiplayer/Lekmod_staging_draft.lua": {
       "engines": [
         "lekmod"
@@ -142,7 +208,14 @@
       "prefix": "-- Civ V Access: base-game override.\r\n-- Target: Assets/UI/FrontEnd/Multiplayer/Lobby.{lua,xml}.\r\n-- Contents below (up to the bootstrap marker at the bottom) are a verbatim\r\n-- copy of the base-game file.\r\n",
       "suffix": "\r\n\r\n\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_LobbyAccess\")"
     },
-    "FrontEnd/Multiplayer/Lobby.xml": {},
+    "FrontEnd/Multiplayer/Lobby.xml": {
+      "edits": [
+        {
+          "old": "<EditBox EditMode=\"0\" CallOnChar=\"0\" FocusStop=\"0\" Obscure=\"0\" Size=\"120,18\" Anchor=\"C,C\" ID=\"ConnectIPEdit\" Font=\"TwCenMT14\" NumberInput=\"0\" MaxLength=\"64\" />",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" CallOnChar=\"0\" FocusStop=\"0\" Obscure=\"0\" Size=\"120,18\" Anchor=\"C,C\" ID=\"ConnectIPEdit\" Font=\"TwCenMT14\" NumberInput=\"0\" MaxLength=\"64\" />"
+        }
+      ]
+    },
     "FrontEnd/Multiplayer/StagingRoom.lua": {
       "suffix": "\r\n-- CivVAccess: expose locals needed for accessibility wiring. Table refs are\r\n-- captured once; later writes by CreateSlots / chat handlers populate the\r\n-- same tables our access layer reads.\r\ncivvaccess_shared._stagingSlotInstances = m_SlotInstances\r\ncivvaccess_shared._stagingChatInstances = g_ChatInstances\r\n\r\ninclude(\"CivVAccess_StagingRoomAccess\")\r\n",
       "edits": [
@@ -161,19 +234,34 @@
       "edits": [
         {
           "old": "                <EditBox Size=\"825,23\" MaxLength=\"255\" KeepFocus=\"1\" Anchor=\"L,C\" Font=\"TwCenMT18\" ID=\"ChatEntry\" />\r\n",
-          "new": "                <EditBox Size=\"825,23\" MaxLength=\"255\" Anchor=\"L,C\" Font=\"TwCenMT18\" ID=\"ChatEntry\" />\r\n"
+          "new": "                <!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"825,23\" MaxLength=\"255\" Anchor=\"L,C\" Font=\"TwCenMT18\" ID=\"ChatEntry\" />\r\n"
+        },
+        {
+          "old": "<EditBox Size=\"30,18\" Anchor=\"L,C\" ID=\"MaxTurnsEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"30,18\" Anchor=\"L,C\" ID=\"MaxTurnsEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />"
+        },
+        {
+          "old": "<EditBox Size=\"30,18\" Anchor=\"L,C\" ID=\"TurnTimerEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"30,18\" Anchor=\"L,C\" ID=\"TurnTimerEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />"
         }
       ],
       "lekmod": {
         "edits": [
           {
             "old": "                <EditBox Size=\"1135,23\" MaxLength=\"255\" KeepFocus=\"1\" Anchor=\"L,C\" Font=\"TwCenMT18\" ID=\"ChatEntry\" />\r\n",
-            "new": "                <EditBox Size=\"1135,23\" MaxLength=\"255\" Anchor=\"L,C\" Font=\"TwCenMT18\" ID=\"ChatEntry\" />\r\n"
+            "new": "                <!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"1135,23\" MaxLength=\"255\" Anchor=\"L,C\" Font=\"TwCenMT18\" ID=\"ChatEntry\" />\r\n"
+          },
+          {
+            "old": "<EditBox Size=\"30,18\" Anchor=\"L,C\" ID=\"MaxTurnsEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />",
+            "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"30,18\" Anchor=\"L,C\" ID=\"MaxTurnsEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />"
+          },
+          {
+            "old": "<EditBox Size=\"30,18\" Anchor=\"L,C\" ID=\"TurnTimerEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />",
+            "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox EditMode=\"1\" Size=\"30,18\" Anchor=\"L,C\" ID=\"TurnTimerEdit\" Font=\"TwCenMT14\" NumberInput=\"1\" MaxLength=\"3\" CallOnChar=\"1\" />"
           }
         ]
       }
-    },
-    "FrontEnd/MultiplayerSelect.lua": {
+    },    "FrontEnd/MultiplayerSelect.lua": {
       "prefix": "-- Civ V Access: base-game override.\r\n-- Target: Assets/UI/FrontEnd/Multiplayer/MultiplayerSelect.{lua,xml}.\r\n-- Flattened to UI/FrontEnd/ because include() resolves by bare filename\r\n-- stem. Contents above the bootstrap marker are a verbatim copy of the\r\n-- base-game file.\r\n",
       "suffix": "\r\n\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_MultiplayerSelectAccess\")\r\n"
     },
@@ -377,7 +465,14 @@
         }
       ]
     },
-    "InGame/PlayerChange.xml": {},
+    "InGame/PlayerChange.xml": {
+      "edits": [
+        {
+          "old": "<EditBox CallOnChar=\"1\" EditMode=\"0\" Size=\"240,22\" Anchor=\"C,C\" ID=\"EnterPasswordEditBox\" Font=\"TwCenMT20\" MaxLength=\"32\" Obscure=\"1\"/>",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" so Esc ends an edit and releases keyboard focus (see SaveMenu.xml). --><EditBox CallOnChar=\"1\" EditMode=\"1\" Size=\"240,22\" Anchor=\"C,C\" ID=\"EnterPasswordEditBox\" Font=\"TwCenMT20\" MaxLength=\"32\" Obscure=\"1\"/>"
+        }
+      ]
+    },
     "InGame/Popups/AdvisorCounselPopup.lua": {
       "suffix": "\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_AdvisorCounselPopupAccess\")\r\n"
     },
