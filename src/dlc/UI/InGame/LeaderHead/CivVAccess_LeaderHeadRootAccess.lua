@@ -166,6 +166,12 @@ local handler = BaseMenu.install(ContextPtr, {
     -- cursor. Drop in-flight letter / digit keys for a short grace window
     -- so they don't feed type-ahead.
     typeAheadOpenDelay = 0.2,
+    -- The engine shows this Context while it sets up a new game, before the
+    -- load screen closes and with no leader actually in front of the
+    -- player; that show must not announce a screen.
+    shouldActivate = function()
+        return civvaccess_shared.gameLive == true
+    end,
     onShow = function(handler)
         local title = Controls.TitleText:GetText()
         if title ~= nil and title ~= "" then

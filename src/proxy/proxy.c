@@ -1838,6 +1838,14 @@ static void register_rpc(lua_State *L) {
    Context with a TickPump runs every frame, so seconds of silence mean no
    pump is installed right now (map generation, a screen without one). */
 #define DEV_PICKUP_MS 5000
+/* A job Lua has taken is abandoned once Lua has not polled for this long:
+   the game thread stopped pumping TickPump (a load started, a screen with no
+   pump took over), so the job will not advance and its caller should hear so
+   now rather than at the route's full timeout. */
+#define DEV_STALL_MS 5000
+/* Connections are served on their own threads so the C-side routes answer
+   while a Lua job is outstanding; this caps how many run at once. */
+#define DEV_MAX_CONNECTIONS 16
 #define DEV_JOB_MS 30000
 
 static int g_devPort = DEV_DEFAULT_PORT;
@@ -2169,6 +2177,16 @@ static int dev_run_job(const char *route, const char *query, const char *body,
     LONG id;
 
     EnterCriticalSection(&g_devJobLock);
+    /* One Lua job at a time: the game thread runs requests in order and a
+       job may span many frames. A second caller is told so at once. */
+    if (g_devJob.id != 0) {
+        char busy[64];
+        _snprintf(busy, sizeof(busy) - 1, "%s", g_devJob.route ? g_devJob.route : "?");
+        busy[sizeof(busy) - 1] = 0;
+        LeaveCriticalSection(&g_devJobLock);
+        dev_buf_printf(out, "[busy] /%s is still running; retry when it answers.\n", busy);
+        return 409;
+    }
     dev_job_clear_locked();
     id = ++g_devNextJobId;
     g_devJob.id = id;
@@ -2201,6 +2219,16 @@ static int dev_run_job(const char *route, const char *query, const char *body,
                                 "for when it last polled.\n", DEV_PICKUP_MS);
             return 503;
         }
+        if (state == 1 && g_devPolls > 0 &&
+            GetTickCount() - (DWORD)g_devLastPoll > DEV_STALL_MS) {
+            dev_job_clear_locked();
+            LeaveCriticalSection(&g_devJobLock);
+            dev_buf_printf(out, "[stalled] Lua stopped polling for %d ms mid-request "
+                                "(a load or a screen without a TickPump?); the request "
+                                "was abandoned and Lua drops it when it resumes.\n",
+                           DEV_STALL_MS);
+            return 503;
+        }
         if (elapsed > (DWORD)timeoutMs) {
             dev_job_clear_locked();
             LeaveCriticalSection(&g_devJobLock);
@@ -2220,6 +2248,7 @@ static const char *dev_reason(int status) {
         case 400: return "Bad Request";
         case 404: return "Not Found";
         case 405: return "Method Not Allowed";
+        case 409: return "Conflict";
         case 413: return "Payload Too Large";
         case 500: return "Internal Server Error";
         case 503: return "Service Unavailable";
@@ -2367,9 +2396,20 @@ static void dev_serve(SOCKET s) {
     free(req);
 }
 
+static volatile LONG g_devConnections = 0;
+
+static DWORD WINAPI dev_conn_thread(LPVOID arg) {
+    SOCKET c = (SOCKET)arg;
+    dev_serve(c);
+    closesocket(c);
+    InterlockedDecrement(&g_devConnections);
+    return 0;
+}
+
 static DWORD WINAPI dev_server_thread(LPVOID arg) {
     WSADATA wsa;
     SOCKET ls;
+    HANDLE h;
     struct sockaddr_in addr;
     (void)arg;
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
@@ -2395,8 +2435,20 @@ static DWORD WINAPI dev_server_thread(LPVOID arg) {
     for (;;) {
         SOCKET c = accept(ls, NULL, NULL);
         if (c == INVALID_SOCKET) { Sleep(100); continue; }
-        dev_serve(c);
-        closesocket(c);
+        if (InterlockedIncrement(&g_devConnections) > DEV_MAX_CONNECTIONS) {
+            InterlockedDecrement(&g_devConnections);
+            dev_reply(c, 503, "[busy] too many open connections\n", 34);
+            closesocket(c);
+            continue;
+        }
+        h = CreateThread(NULL, 0, dev_conn_thread, (LPVOID)c, 0, NULL);
+        if (h) {
+            CloseHandle(h);
+        } else {
+            InterlockedDecrement(&g_devConnections);
+            proxy_log("devserver: connection thread FAILED err=%lu\n", GetLastError());
+            closesocket(c);
+        }
     }
 }
 
@@ -2585,6 +2637,19 @@ static int ds_speech_since(lua_State *L) {
     return 1;
 }
 
+/* devserver.isPending(id) -> whether the server still waits on job id. Lua
+   checks it before stepping a multi-frame job, so a job the server abandoned
+   (timeout, stall across a load) stops instead of posting keys late. */
+static int ds_is_pending(lua_State *L) {
+    LONG id = (LONG)ORIG_lua_tointeger(L, 1);
+    int pending;
+    EnterCriticalSection(&g_devJobLock);
+    pending = g_devJob.id == id && g_devJob.state == 1;
+    LeaveCriticalSection(&g_devJobLock);
+    ORIG_lua_pushboolean(L, pending);
+    return 1;
+}
+
 static int ds_is_muted(lua_State *L) {
     ORIG_lua_pushboolean(L, g_devMuted ? 1 : 0);
     return 1;
@@ -2603,6 +2668,7 @@ static const luaL_Reg devserver_funcs[] = {
     {"speechState", ds_speech_state},
     {"speechSince", ds_speech_since},
     {"isMuted",     ds_is_muted},
+    {"isPending",   ds_is_pending},
     {NULL, NULL}
 };
 

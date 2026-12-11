@@ -549,7 +549,7 @@ function routes.state(job)
     local out = {}
     local inGame = DevServer._inGame()
     out[#out + 1] = "context: " .. (inGame and "in game" or "front end")
-    out[#out + 1] = "serving: " .. _contextName
+    out[#out + 1] = "serving: " .. tostring(shared.devServing)
     out[#out + 1] = "contexts: " .. table.concat(liveContexts(), ", ")
     if inGame then
         local ok, line = pcall(function()
@@ -580,10 +580,15 @@ local function helpText(help)
     if type(help) ~= "table" then
         return ""
     end
-    local desc = help[2]
+    -- A help line is { keyLabel = TXT_KEY, description = TXT_KEY or fn }
+    -- (HandlerStack header); a function names the key for the live mode.
+    local desc = help.description
     if type(desc) == "function" then
         local ok, v = pcall(desc)
-        desc = ok and v or nil
+        if not ok then
+            return ": [description error] " .. tostring(v)
+        end
+        desc = v
     end
     if type(desc) == "string" and Text ~= nil then
         desc = Text.key(desc)
@@ -752,6 +757,7 @@ function routes.quit(job)
     shared.devJob = {
         id = job.id,
         route = "quit",
+        answered = true,
         step = function()
             shared.devJob = nil
             UI.ExitGame()
@@ -764,6 +770,17 @@ end
 local function serve()
     local job = shared.devJob
     if job ~= nil then
+        -- The server gives up on a job that overran or stalled (Lua stopped
+        -- polling across a load). Drop it rather than finish it late: a
+        -- stale /input would otherwise post keys into whatever came next.
+        if not job.answered and not ds.isPending(job.id) then
+            shared.devJob = nil
+            ds.setMods(0)
+            if Log ~= nil then
+                Log.warn("DevServer: dropped /" .. tostring(job.route) .. ", which the server abandoned")
+            end
+            return
+        end
         local ok, err = pcall(job.step, job)
         if not ok then
             finish(job, 500, "[lua error] " .. tostring(err) .. "\n")
@@ -796,11 +813,17 @@ end
 DevServer._serve = serve
 
 -- TickPump subscriber. Upvalues only (see the header).
+-- WorldView wins whenever it is live: front-end menu Contexts stay alive
+-- through a game and can re-register later, but the in-game boot seat is the
+-- env with every in-game module. Otherwise the newest live server.
 local function router()
     local best
     for name, entry in pairs(shared.devContexts) do
         if alive(entry) then
-            if entry.serve ~= nil and (best == nil or entry.seq > best.seq) then
+            if
+                entry.serve ~= nil
+                and (best == nil or name == "WorldView" or (best.name ~= "WorldView" and entry.seq > best.seq))
+            then
                 best = entry
             end
         else
@@ -808,6 +831,7 @@ local function router()
         end
     end
     if best ~= nil then
+        shared.devServing = best.name
         best.serve()
     end
 end
@@ -820,6 +844,7 @@ function DevServer.register(name, probe, canServe)
     _contextName = name
     shared.devSeq = (shared.devSeq or 0) + 1
     shared.devContexts[name] = {
+        name = name,
         probe = probe,
         seq = shared.devSeq,
         serve = canServe and serve or nil,
@@ -830,7 +855,12 @@ function DevServer.register(name, probe, canServe)
 end
 
 if ContextPtr ~= nil then
-    DevServer.register(ContextPtr:GetID(), function()
+    -- Some Contexts (a front-end root) have an empty ID.
+    local id = ContextPtr:GetID()
+    if id == nil or id == "" then
+        id = "unnamed"
+    end
+    DevServer.register(id, function()
         return ContextPtr ~= nil
     end, TickPump ~= nil and HandlerStack ~= nil and InputRouter ~= nil)
 end

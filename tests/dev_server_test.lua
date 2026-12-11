@@ -17,6 +17,7 @@ local heldMods
 local spoken -- speech ring
 local lastSpeechAt
 local nextId
+local waiting -- ids the server still waits on (devserver.isPending)
 
 local function say(text)
     spoken[#spoken + 1] = text
@@ -28,18 +29,21 @@ _G.devTestSay = say
 
 local function setup()
     clock, pending, replies, posted, typed, heldMods = 1000, nil, {}, {}, {}, 0
-    spoken, lastSpeechAt, nextId = {}, nil, 0
+    spoken, lastSpeechAt, nextId, waiting = {}, nil, 0, {}
     devserver = {
         poll = function()
             local p = pending
             pending = nil
             if p ~= nil then
+                waiting[p.id] = true
                 return p.id, p.route, p.query or "", p.body or ""
             end
         end,
         respond = function(id, status, text)
             replies[#replies + 1] = { id = id, status = status, text = text }
-            return true
+            local was = waiting[id]
+            waiting[id] = nil
+            return was == true
         end,
         postKey = function(vk, down, mods)
             posted[#posted + 1] = { vk = vk, down = down, mods = mods, held = heldMods }
@@ -78,6 +82,9 @@ local function setup()
                 out[#out + 1] = (i - 1) .. ": " .. spoken[i] .. "\n"
             end
             return table.concat(out)
+        end,
+        isPending = function(id)
+            return waiting[id] == true
         end,
         isMuted = function()
             return true
@@ -359,6 +366,27 @@ function M.test_state_lists_the_stack_and_reads_the_current_item()
     teardown()
 end
 
+-- Help lines are named-field tables; a function description names the key
+-- for the live mode.
+function M.test_keys_prints_each_bindings_help_description()
+    setup()
+    HandlerStack.push({
+        name = "Map",
+        bindings = {
+            HandlerStack.bind(81, 0, function() end, { keyLabel = "TXT_KEY_K", description = "Move northwest" }),
+            HandlerStack.bind(87, 1, function() end, {
+                keyLabel = "TXT_KEY_K",
+                description = function()
+                    return "Live mode"
+                end,
+            }),
+        },
+    })
+    local r = request("keys")
+    T.truthy(r.text:find("  Q: Move northwest\n  Shift+W: Live mode", 1, true), r.text)
+    teardown()
+end
+
 function M.test_keys_lists_bindings_down_to_the_first_barrier()
     setup()
     HandlerStack.push({ name = "Floor", bindings = { HandlerStack.bind(70, 0, function() end, false) } })
@@ -390,8 +418,60 @@ function M.test_router_skips_and_prunes_dead_contexts()
     teardown()
 end
 
+-- A job the server abandoned (stalled across a load, timed out) stops at
+-- once: no further keys posted, modifiers released, no late reply.
+function M.test_an_abandoned_input_job_is_dropped_without_posting()
+    setup()
+    nextId = nextId + 1
+    pending = { id = nextId, route = "input", body = "Shift+A B" }
+    TickPump.tick()
+    T.eq(#posted, 2)
+    T.eq(heldMods, 1)
+    waiting[nextId] = nil
+    clock = clock + 1000
+    for _ = 1, 5 do
+        TickPump.tick()
+    end
+    T.eq(#posted, 2)
+    T.eq(heldMods, 0)
+    T.eq(#replies, 0)
+    T.eq(civvaccess_shared.devJob, nil)
+    teardown()
+end
+
+-- Front-end menu Contexts stay alive through a game and can register after
+-- WorldView; the game is still served from WorldView.
+function M.test_router_prefers_a_live_worldview_over_newer_contexts()
+    setup()
+    DevServer.register("WorldView", function()
+        return true
+    end, true)
+    DevServer.register("MainMenu", function()
+        return true
+    end, true)
+    local r = request("state")
+    T.truthy(r.text:find("serving: WorldView", 1, true), r.text)
+    teardown()
+end
+
+function M.test_a_context_with_an_empty_id_registers_as_unnamed()
+    setup()
+    local priorContextPtr = ContextPtr
+    ContextPtr = {
+        GetID = function()
+            return ""
+        end,
+    }
+    dofile("src/dlc/UI/Shared/CivVAccess_DevServer.lua")
+    ContextPtr = priorContextPtr
+    T.truthy(civvaccess_shared.devContexts.unnamed ~= nil)
+    T.eq(civvaccess_shared.devContexts[""], nil)
+    teardown()
+end
+
 function M.test_a_failing_job_step_answers_500()
     setup()
+    waiting[41] = true
     civvaccess_shared.devJob = {
         id = 41,
         route = "wait",
