@@ -1286,15 +1286,14 @@ local function toggleChatPanel()
     -- Backslash closes the panel (same key that opened it). VK_OEM_5 = 220
     -- per the Windows VK table; Keys.VK_OEM_5 is populated by the engine
     -- but falls back to the literal for the polyfilled test harness.
-    chatHandler.bindings[#chatHandler.bindings + 1] = {
+    BaseMenuHelp.addScreenBinding(chatHandler, {
         key = Keys.VK_OEM_5 or 220,
         mods = 0,
-        description = "Close chat",
+        help = {
+            keyLabel = "TXT_KEY_CIVVACCESS_STAGING_CHAT_HELP_KEY_CLOSE",
+            description = "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE",
+        },
         fn = closeChatPanel,
-    }
-    BaseMenuHelp.addScreenKey(chatHandler, {
-        keyLabel = "TXT_KEY_CIVVACCESS_STAGING_CHAT_HELP_KEY_CLOSE",
-        description = "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE",
     })
     HandlerStack.push(chatHandler)
 end
@@ -1726,13 +1725,12 @@ handler = BaseMenu.install(ContextPtr, {
 -- so the chord is free across base / G&K / BNW, mirroring the in-game chat
 -- key handled by Baseline. Documented in docs/hotkey-reference.md under
 -- CivVAccess additions.
-handler.bindings[#handler.bindings + 1] = {
+BaseMenuHelp.addScreenBinding(handler, {
     key = Keys.VK_OEM_5 or 220,
     mods = 0,
-    description = "Open chat",
+    help = {
+        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_BACKSLASH",
+        description = "TXT_KEY_CIVVACCESS_STAGING_CHAT_HELP_OPEN",
+    },
     fn = toggleChatPanel,
-}
-BaseMenuHelp.addScreenKey(handler, {
-    keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_BACKSLASH",
-    description = "TXT_KEY_CIVVACCESS_STAGING_CHAT_HELP_OPEN",
 })

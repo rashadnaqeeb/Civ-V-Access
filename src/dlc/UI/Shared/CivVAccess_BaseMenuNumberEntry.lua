@@ -103,6 +103,10 @@ function BaseMenuNumberEntry.push(opts)
     end
 
     local bind = HandlerStack.bind
+    local HELP_DIGITS = {
+        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_DIGITS",
+        description = "TXT_KEY_CIVVACCESS_HELP_DESC_NUMENTRY_DIGIT",
+    }
     local bindings = {}
     -- Top-row digits 0-9: Keys["0"] .. Keys["9"] (printable ASCII bare per
     -- the engine's Keys enum convention).
@@ -112,7 +116,7 @@ function BaseMenuNumberEntry.push(opts)
         if key ~= nil then
             bindings[#bindings + 1] = bind(key, 0, function()
                 appendDigit(ch)
-            end, "Digit " .. ch)
+            end, HELP_DIGITS)
         end
     end
     -- Numpad digits 0-9: VK_NUMPAD0 .. VK_NUMPAD9 (special keys use VK_ per
@@ -124,32 +128,23 @@ function BaseMenuNumberEntry.push(opts)
             local ch = tostring(i)
             bindings[#bindings + 1] = bind(vk, 0, function()
                 appendDigit(ch)
-            end, "Numpad " .. ch)
+            end, HELP_DIGITS)
         end
     end
-    bindings[#bindings + 1] = bind(Keys.VK_BACK, 0, backspace, "Backspace")
-    bindings[#bindings + 1] = bind(Keys.VK_RETURN, 0, commit, "Commit")
-    bindings[#bindings + 1] = bind(Keys.VK_ESCAPE, 0, cancel, "Cancel")
+    bindings[#bindings + 1] = bind(Keys.VK_BACK, 0, backspace, {
+        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_BACKSPACE",
+        description = "TXT_KEY_CIVVACCESS_HELP_DESC_NUMENTRY_BACKSPACE",
+    })
+    bindings[#bindings + 1] = bind(Keys.VK_RETURN, 0, commit, {
+        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ENTER",
+        description = "TXT_KEY_CIVVACCESS_HELP_DESC_NUMENTRY_COMMIT",
+    })
+    bindings[#bindings + 1] = bind(Keys.VK_ESCAPE, 0, cancel, {
+        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC",
+        description = "TXT_KEY_CIVVACCESS_HELP_DESC_CANCEL",
+    })
 
     sub.bindings = bindings
-    sub.helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_DIGITS",
-            description = "TXT_KEY_CIVVACCESS_HELP_DESC_NUMENTRY_DIGIT",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_BACKSPACE",
-            description = "TXT_KEY_CIVVACCESS_HELP_DESC_NUMENTRY_BACKSPACE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ENTER",
-            description = "TXT_KEY_CIVVACCESS_HELP_DESC_NUMENTRY_COMMIT",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC",
-            description = "TXT_KEY_CIVVACCESS_HELP_DESC_CANCEL",
-        },
-    }
 
     -- Prompt on push. Must fire before HandlerStack.push so onActivate
     -- (empty by default) doesn't clobber it.

@@ -1579,18 +1579,20 @@ hubHandler.onActivate = function(self)
     return _origOnActivate(self)
 end
 
-hubHandler.bindings[#hubHandler.bindings + 1] = {
-    key = VK_OEM_PERIOD,
-    mods = 0,
-    description = "Next city",
-    fn = nextCity,
-}
-hubHandler.bindings[#hubHandler.bindings + 1] = {
-    key = VK_OEM_COMMA,
-    mods = 0,
-    description = "Previous city",
-    fn = previousCity,
-}
+BaseMenuHelp.addScreenBinding(
+    hubHandler,
+    HandlerStack.bind(VK_OEM_PERIOD, 0, nextCity, {
+        keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_KEY_NEXT",
+        description = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_DESC_NEXT",
+    })
+)
+BaseMenuHelp.addScreenBinding(
+    hubHandler,
+    HandlerStack.bind(VK_OEM_COMMA, 0, previousCity, {
+        keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_KEY_PREV",
+        description = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_DESC_PREV",
+    })
+)
 
 -- Esc binding: when the City Screen is opened underneath a popup-queued
 -- screen (e.g. the Economic Overview, whose Choose Production drill-in can
@@ -1603,19 +1605,7 @@ hubHandler.bindings[#hubHandler.bindings + 1] = {
 -- and close regardless of which Context dispatched. CityView's own
 -- InputHandler still closes via priorInput in the ordinary case (it never
 -- routes hub Esc through dispatch), so this fires only cross-Context.
-hubHandler.bindings[#hubHandler.bindings + 1] = {
-    key = Keys.VK_ESCAPE,
-    mods = 0,
-    description = "Close",
-    fn = function()
-        Events.SerialEventExitCityScreen()
-    end,
-}
-BaseMenuHelp.addScreenKey(hubHandler, {
-    keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_KEY_NEXT",
-    description = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_DESC_NEXT",
-})
-BaseMenuHelp.addScreenKey(hubHandler, {
-    keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_KEY_PREV",
-    description = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_DESC_PREV",
-})
+-- Left out of help like every screen's close-on-Esc.
+hubHandler.bindings[#hubHandler.bindings + 1] = HandlerStack.bind(Keys.VK_ESCAPE, 0, function()
+    Events.SerialEventExitCityScreen()
+end, false)

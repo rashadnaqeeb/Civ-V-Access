@@ -72,9 +72,12 @@ local function stubTab(opts)
     local tab = {
         tabName = opts.tabName or "TXT_KEY_CIVVACCESS_TS_TAB_A",
         bindings = opts.bindings or {},
-        helpEntries = opts.helpEntries or {},
         _calls = calls,
     }
+    -- opts.help: help lines, each carried by a keyed binding on the tab.
+    for i, line in ipairs(opts.help or {}) do
+        tab.bindings[#tab.bindings + 1] = HandlerStack.bind(2000 + i, 0, function() end, line)
+    end
     tab.onTabActivated = function(self, announce)
         calls.activated[#calls.activated + 1] = announce
         if announce then
@@ -130,7 +133,6 @@ function M.test_create_shape()
     })
     T.eq(h.capturesAllInput, true)
     T.eq(type(h.bindings), "table")
-    T.eq(type(h.helpEntries), "table")
     T.eq(type(h.onActivate), "function")
     T.eq(type(h.onDeactivate), "function")
     T.eq(type(h.activeTabIndex), "function")
@@ -312,13 +314,13 @@ function M.test_bindings_compose_shell_first_then_active_tab()
     local tabA = stubTab({
         tabName = "TXT_KEY_CIVVACCESS_TS_TAB_A",
         bindings = {
-            { key = Keys.A, mods = 0, fn = function() end, description = "from tabA" },
+            { key = Keys.A, mods = 0, fn = function() end, help = false },
         },
     })
     local tabB = stubTab({
         tabName = "TXT_KEY_CIVVACCESS_TS_TAB_B",
         bindings = {
-            { key = Keys.B, mods = 0, fn = function() end, description = "from tabB" },
+            { key = Keys.B, mods = 0, fn = function() end, help = false },
         },
     })
     local h = TabbedShell.create({
@@ -367,11 +369,11 @@ function M.test_active_tab_tab_and_esc_bindings_filtered()
         tabName = "TXT_KEY_CIVVACCESS_TS_TAB_A",
         bindings = {
             -- Tab gets filtered (shell owns).
-            { key = Keys.VK_TAB, mods = 0, fn = function() end, description = "tab's own Tab" },
+            { key = Keys.VK_TAB, mods = 0, fn = function() end, help = false },
             -- Esc gets filtered (shell owns).
-            { key = Keys.VK_ESCAPE, mods = 0, fn = function() end, description = "tab's own Esc" },
+            { key = Keys.VK_ESCAPE, mods = 0, fn = function() end, help = false },
             -- Other keys pass through.
-            { key = Keys.X, mods = 0, fn = function() end, description = "tab's X" },
+            { key = Keys.X, mods = 0, fn = function() end, help = false },
         },
     })
     local h = TabbedShell.create({
@@ -396,83 +398,79 @@ function M.test_active_tab_tab_and_esc_bindings_filtered()
     T.eq(xBinding, 1, "tab's other bindings preserved")
 end
 
+-- Help lines reachable through the shell: its own Tab / Shift+Tab / F1 lines
+-- and the active tab's, read through the production collector.
+local function helpLabels(h)
+    HandlerStack._reset()
+    HandlerStack.push(h)
+    local labels = {}
+    for _, e in ipairs(HandlerStack.collectHelpEntries()) do
+        labels[e.keyLabel] = true
+    end
+    return labels
+end
+
 function M.test_help_entries_compose_shell_then_active_tab()
     setup()
     local tabA = stubTab({
         tabName = "TXT_KEY_CIVVACCESS_TS_TAB_A",
-        helpEntries = { { keyLabel = "TXT_KEY_AAA", description = "tabA help" } },
+        help = { { keyLabel = "TXT_KEY_AAA", description = "tabA help" } },
     })
     local tabB = stubTab({
         tabName = "TXT_KEY_CIVVACCESS_TS_TAB_B",
-        helpEntries = { { keyLabel = "TXT_KEY_BBB", description = "tabB help" } },
+        help = { { keyLabel = "TXT_KEY_BBB", description = "tabB help" } },
     })
     local h = TabbedShell.create({
         name = "X",
         displayName = "X",
         tabs = { tabA, tabB },
     })
-    local foundA, foundB = false, false
-    for _, e in ipairs(h.helpEntries) do
-        if e.keyLabel == "TXT_KEY_AAA" then
-            foundA = true
-        end
-        if e.keyLabel == "TXT_KEY_BBB" then
-            foundB = true
-        end
-    end
-    T.truthy(foundA)
-    T.falsy(foundB)
-    -- Cycle and re-check.
+    HandlerStack._reset()
     HandlerStack.push(h)
+    local entries = HandlerStack.collectHelpEntries()
+    T.eq(entries[1].keyLabel, "TXT_KEY_CIVVACCESS_HELP_KEY_TAB", "shell lines lead")
+    local labels = helpLabels(h)
+    T.truthy(labels["TXT_KEY_AAA"])
+    T.falsy(labels["TXT_KEY_BBB"])
+    -- Cycle and re-check.
     for _, b in ipairs(h.bindings) do
         if b.key == Keys.VK_TAB and (b.mods or 0) == 0 then
             b.fn()
             break
         end
     end
-    foundA, foundB = false, false
-    for _, e in ipairs(h.helpEntries) do
-        if e.keyLabel == "TXT_KEY_AAA" then
-            foundA = true
-        end
-        if e.keyLabel == "TXT_KEY_BBB" then
-            foundB = true
-        end
-    end
-    T.falsy(foundA)
-    T.truthy(foundB)
+    labels = helpLabels(h)
+    T.falsy(labels["TXT_KEY_AAA"])
+    T.truthy(labels["TXT_KEY_BBB"])
 end
 
-function M.test_rebuildExposed_picks_up_active_tab_help_mutation()
-    -- Screens that swap a tab's helpEntries in place (e.g. tech tree's
-    -- grid/tree mode toggle) call rebuildExposed to recompose the shell
-    -- handler's helpEntries so the ? overlay reads the active set.
+function M.test_rebuildExposed_picks_up_active_tab_binding_mutation()
+    -- A screen that adds to a tab's bindings after create calls
+    -- rebuildExposed to recompose the shell handler's bindings, and with
+    -- them the ? overlay's lines.
     setup()
     local tab = stubTab({
         tabName = "TXT_KEY_CIVVACCESS_TS_TAB_A",
-        helpEntries = { { keyLabel = "TXT_KEY_BEFORE", description = "before" } },
+        help = { { keyLabel = "TXT_KEY_BEFORE", description = "before" } },
     })
     local h = TabbedShell.create({
         name = "X",
         displayName = "X",
         tabs = { tab },
     })
-    local function findKey(label)
-        for _, e in ipairs(h.helpEntries) do
-            if e.keyLabel == label then
-                return true
-            end
-        end
-        return false
-    end
-    T.truthy(findKey("TXT_KEY_BEFORE"))
-    tab.helpEntries = { { keyLabel = "TXT_KEY_AFTER", description = "after" } }
+    T.truthy(helpLabels(h)["TXT_KEY_BEFORE"])
+    tab.bindings[#tab.bindings + 1] = HandlerStack.bind(
+        Keys.Y,
+        0,
+        function() end,
+        { keyLabel = "TXT_KEY_AFTER", description = "after" }
+    )
     -- Mutation alone doesn't update the shell's composed list; rebuild
     -- is what propagates.
-    T.truthy(findKey("TXT_KEY_BEFORE"), "mutation without rebuild leaves stale help")
+    T.falsy(helpLabels(h)["TXT_KEY_AFTER"], "mutation without rebuild leaves stale help")
     h.rebuildExposed()
-    T.falsy(findKey("TXT_KEY_BEFORE"))
-    T.truthy(findKey("TXT_KEY_AFTER"))
+    T.truthy(helpLabels(h)["TXT_KEY_BEFORE"])
+    T.truthy(helpLabels(h)["TXT_KEY_AFTER"])
 end
 
 -- F1 readShellHeader ---------------------------------------------------
@@ -877,7 +875,7 @@ function M.test_install_pedia_transit_reseats_shell_beneath_open_sub()
         tabs = { stubTab({ tabName = "TXT_KEY_CIVVACCESS_TS_TAB_A" }) },
     })
     ctx._sh(false, false)
-    local sub = { name = "Sub", bindings = {}, helpEntries = {} }
+    local sub = { name = "Sub", bindings = {} }
     HandlerStack.push(sub)
     civvaccess_shared.pediaTransitArmed = true
     ctx._sh(true, false)

@@ -52,10 +52,13 @@ end
 -- the iPlayer off Events.AILeaderMessage returns the captured id;
 -- DiploTrade returns g_iThem directly.
 function LeaderDescription.bindF2(handler, getPlayerIdFn)
-    handler.bindings[#handler.bindings + 1] = {
+    BaseMenuHelp.addScreenBinding(handler, {
         key = Keys.VK_F2 or 113,
         mods = 0,
-        description = "Read leader description",
+        help = {
+            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F2",
+            description = "TXT_KEY_CIVVACCESS_HELP_DESC_IMAGE_DESC",
+        },
         fn = function()
             local ok, iPlayer = pcall(getPlayerIdFn)
             if not ok then
@@ -65,10 +68,6 @@ function LeaderDescription.bindF2(handler, getPlayerIdFn)
             end
             LeaderDescription.speakFor(iPlayer)
         end,
-    }
-    BaseMenuHelp.addScreenKey(handler, {
-        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F2",
-        description = "TXT_KEY_CIVVACCESS_HELP_DESC_IMAGE_DESC",
     })
 end
 

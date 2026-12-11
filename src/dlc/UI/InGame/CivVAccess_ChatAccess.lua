@@ -239,15 +239,14 @@ local function toggleChatPanel()
         end
     end
     -- `\` self-toggles like F2 does in StagingRoomAccess.
-    chatHandler.bindings[#chatHandler.bindings + 1] = {
+    BaseMenuHelp.addScreenBinding(chatHandler, {
         key = VK_OEM_5,
         mods = 0,
-        description = "Close chat",
+        help = {
+            keyLabel = "TXT_KEY_CIVVACCESS_INGAME_CHAT_HELP_KEY_CLOSE",
+            description = "TXT_KEY_CIVVACCESS_INGAME_CHAT_HELP_DESC_CLOSE",
+        },
         fn = closeChatPanel,
-    }
-    BaseMenuHelp.addScreenKey(chatHandler, {
-        keyLabel = "TXT_KEY_CIVVACCESS_INGAME_CHAT_HELP_KEY_CLOSE",
-        description = "TXT_KEY_CIVVACCESS_INGAME_CHAT_HELP_DESC_CLOSE",
     })
     civvaccess_shared.chatPanelActive = true
     HandlerStack.push(chatHandler)

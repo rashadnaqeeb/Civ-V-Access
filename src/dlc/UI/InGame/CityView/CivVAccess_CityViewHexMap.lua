@@ -452,84 +452,62 @@ local function pushHexMap()
     -- snapshot is auto-scoped to this city. Surveyor deliberately sweeps
     -- its radius ignoring the scope predicate: its radius cap is the
     -- real bound, and scoping it would hide info a sighted player
-    -- glances at. Pull helpEntries too so F1 lists every key.
+    -- glances at. Their bindings carry their help lines, so ? lists
+    -- every key. The bindings order is the help order.
+    local bind = HandlerStack.bind
+    local HELP_MOVE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_MOVE",
+        description = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_MOVE",
+    }
     local bindings = {
-        { key = Keys.VK_ESCAPE, mods = MOD_NONE, description = "Back", fn = popSelf },
-        { key = Keys.VK_RETURN, mods = MOD_NONE, description = "Activate tile", fn = activateHexTile },
-        { key = Keys.VK_UP, mods = MOD_NONE, description = "Consume arrow", fn = noop },
-        { key = Keys.VK_DOWN, mods = MOD_NONE, description = "Consume arrow", fn = noop },
-        { key = Keys.VK_LEFT, mods = MOD_NONE, description = "Consume arrow", fn = noop },
-        { key = Keys.VK_RIGHT, mods = MOD_NONE, description = "Consume arrow", fn = noop },
-        { key = Keys.Q, mods = MOD_NONE, description = "Move NW", fn = moveDir(DirectionTypes.DIRECTION_NORTHWEST) },
-        { key = Keys.E, mods = MOD_NONE, description = "Move NE", fn = moveDir(DirectionTypes.DIRECTION_NORTHEAST) },
-        { key = Keys.A, mods = MOD_NONE, description = "Move W", fn = moveDir(DirectionTypes.DIRECTION_WEST) },
-        { key = Keys.D, mods = MOD_NONE, description = "Move E", fn = moveDir(DirectionTypes.DIRECTION_EAST) },
-        { key = Keys.Z, mods = MOD_NONE, description = "Move SW", fn = moveDir(DirectionTypes.DIRECTION_SOUTHWEST) },
-        { key = Keys.C, mods = MOD_NONE, description = "Move SE", fn = moveDir(DirectionTypes.DIRECTION_SOUTHEAST) },
+        bind(Keys.Q, MOD_NONE, moveDir(DirectionTypes.DIRECTION_NORTHWEST), HELP_MOVE),
+        bind(Keys.E, MOD_NONE, moveDir(DirectionTypes.DIRECTION_NORTHEAST), HELP_MOVE),
+        bind(Keys.A, MOD_NONE, moveDir(DirectionTypes.DIRECTION_WEST), HELP_MOVE),
+        bind(Keys.D, MOD_NONE, moveDir(DirectionTypes.DIRECTION_EAST), HELP_MOVE),
+        bind(Keys.Z, MOD_NONE, moveDir(DirectionTypes.DIRECTION_SOUTHWEST), HELP_MOVE),
+        bind(Keys.C, MOD_NONE, moveDir(DirectionTypes.DIRECTION_SOUTHEAST), HELP_MOVE),
+        bind(Keys.VK_RETURN, MOD_NONE, activateHexTile, {
+            keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_ENTER",
+            description = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_ENTER",
+        }),
+        bind(Keys.VK_ESCAPE, MOD_NONE, popSelf, {
+            keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_BACK",
+            description = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_BACK",
+        }),
         -- Tile readouts ported from BaselineHandler so the same chord
         -- speaks the same answer in the hex sub. Cursor.economy / .combat
         -- read the live plot, so the hex-sub scoping flows through naturally.
-        {
-            key = Keys.W,
-            mods = MOD_NONE,
-            description = "Economy details",
-            fn = function()
-                SpeechPipeline.speakInterrupt(Cursor.economy())
-            end,
-        },
-        {
-            key = Keys.X,
-            mods = MOD_NONE,
-            description = "Combat details",
-            fn = function()
-                SpeechPipeline.speakInterrupt(Cursor.combat())
-            end,
-        },
-    }
-    local helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_MOVE",
-            description = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_MOVE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_ENTER",
-            description = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_ENTER",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_KEY_BACK",
-            description = "TXT_KEY_CIVVACCESS_CITYVIEW_HEX_HELP_DESC_BACK",
-        },
-        {
+        bind(Keys.W, MOD_NONE, function()
+            SpeechPipeline.speakInterrupt(Cursor.economy())
+        end, {
             keyLabel = "TXT_KEY_CIVVACCESS_CURSOR_HELP_KEY_ECONOMY",
             description = "TXT_KEY_CIVVACCESS_CURSOR_HELP_DESC_ECONOMY",
-        },
-        {
+        }),
+        bind(Keys.X, MOD_NONE, function()
+            SpeechPipeline.speakInterrupt(Cursor.combat())
+        end, {
             keyLabel = "TXT_KEY_CIVVACCESS_CURSOR_HELP_KEY_COMBAT",
             description = "TXT_KEY_CIVVACCESS_CURSOR_HELP_DESC_COMBAT",
-        },
+        }),
+        bind(Keys.VK_UP, MOD_NONE, noop, false),
+        bind(Keys.VK_DOWN, MOD_NONE, noop, false),
+        bind(Keys.VK_LEFT, MOD_NONE, noop, false),
+        bind(Keys.VK_RIGHT, MOD_NONE, noop, false),
     }
     -- Surveyor keys come first so their per-feature help reads before
     -- the scanner's generic page-cycling chords -- the user's mental
     -- model is "specific (Q radius, A resources...) above general
     -- (PageUp/Down to walk a snapshot)".
     if type(SurveyorCore) == "table" and type(SurveyorCore.getBindings) == "function" then
-        local surv = SurveyorCore.getBindings()
-        for _, b in ipairs(surv.bindings or {}) do
+        for _, b in ipairs(SurveyorCore.getBindings().bindings) do
             bindings[#bindings + 1] = b
-        end
-        for _, h in ipairs(surv.helpEntries or {}) do
-            helpEntries[#helpEntries + 1] = h
         end
     else
         Log.warn("CityView hex: SurveyorCore not loaded; surveyor keys unreachable in hex sub")
     end
     if type(ScannerHandler) == "table" and type(ScannerHandler.create) == "function" then
-        local scanner = ScannerHandler.create()
-        for _, b in ipairs(scanner.bindings or {}) do
+        for _, b in ipairs(ScannerHandler.create().bindings) do
             bindings[#bindings + 1] = b
-        end
-        for _, h in ipairs(scanner.helpEntries or {}) do
-            helpEntries[#helpEntries + 1] = h
         end
     else
         Log.warn("CityView hex: ScannerHandler not loaded; scanner keys unreachable in hex sub")
@@ -558,7 +536,6 @@ local function pushHexMap()
         -- back would land on a surprising item.
         capturesAllInput = false,
         bindings = bindings,
-        helpEntries = helpEntries,
         onActivate = function()
             -- Mode landmark first (interrupt clears any hub speech), then
             -- jumpTo routes the city-center tile read through our announcer

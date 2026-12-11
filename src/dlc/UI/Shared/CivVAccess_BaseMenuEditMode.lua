@@ -176,37 +176,23 @@ function BaseMenuEditMode.push(menu, textfieldItem)
         end
     end
 
-    sub.bindings = {
-        {
-            key = Keys.VK_ESCAPE,
-            mods = 0,
-            description = "Cancel edit",
-            fn = function()
-                exit(true)
-            end,
-        },
-        {
-            key = Keys.VK_RETURN,
-            mods = 0,
-            description = "Commit edit",
-            fn = function()
-                exit(false)
-            end,
-        },
-    }
     -- Edit-mode overrides the menu's Esc binding with "Cancel edit" semantics.
-    -- Authoring these explicitly means ? help shows the edit-mode meaning
-    -- (not the menu's "Cancel") while edit mode is on top -- the keyLabel
-    -- dedupe in collectHelpEntries drops the menu's entry in favor of ours.
-    sub.helpEntries = {
-        {
+    -- The help lines carry the edit-mode meaning (not the menu's "Cancel")
+    -- while edit mode is on top -- the keyLabel dedupe in
+    -- collectHelpEntries drops the menu's line in favor of ours.
+    sub.bindings = {
+        HandlerStack.bind(Keys.VK_ESCAPE, 0, function()
+            exit(true)
+        end, {
             keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC",
             description = "TXT_KEY_CIVVACCESS_HELP_DESC_CANCEL_EDIT",
-        },
-        {
+        }),
+        HandlerStack.bind(Keys.VK_RETURN, 0, function()
+            exit(false)
+        end, {
             keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ENTER",
             description = "TXT_KEY_CIVVACCESS_HELP_DESC_COMMIT_EDIT",
-        },
+        }),
     }
 
     SpeechPipeline.speakInterrupt(

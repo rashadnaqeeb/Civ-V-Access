@@ -552,20 +552,26 @@ local function cycleCity(direction)
     })
 end
 
-table.insert(mainHandler.bindings, {
-    key = VK_OEM_COMMA,
-    mods = 0,
-    description = "Previous city",
-    fn = function()
-        cycleCity("prev")
-    end,
-})
-table.insert(mainHandler.bindings, {
+BaseMenuHelp.addScreenBinding(mainHandler, {
     key = VK_OEM_PERIOD,
     mods = 0,
-    description = "Next city",
+    help = {
+        keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_KEY_NEXT",
+        description = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_DESC_NEXT",
+    },
     fn = function()
         cycleCity("next")
+    end,
+})
+BaseMenuHelp.addScreenBinding(mainHandler, {
+    key = VK_OEM_COMMA,
+    mods = 0,
+    help = {
+        keyLabel = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_KEY_PREV",
+        description = "TXT_KEY_CIVVACCESS_CITYVIEW_HELP_DESC_PREV",
+    },
+    fn = function()
+        cycleCity("prev")
     end,
 })
 
@@ -578,12 +584,8 @@ table.insert(mainHandler.bindings, {
 -- binding and swallows the key, so the priorInput path that would have
 -- closed via OnClose never runs. Binding Esc here makes the dispatch find
 -- a match and fire OnClose regardless of which Context's InputHandler ran.
-table.insert(mainHandler.bindings, {
-    key = Keys.VK_ESCAPE,
-    mods = 0,
-    description = "Close",
-    fn = closePopup,
-})
+-- Left out of help like every screen's close-on-Esc.
+table.insert(mainHandler.bindings, HandlerStack.bind(Keys.VK_ESCAPE, 0, closePopup, false))
 
 -- ===== Popup intercept =====
 

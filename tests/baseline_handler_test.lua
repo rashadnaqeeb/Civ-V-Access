@@ -75,7 +75,7 @@ local function setup()
     function SurveyorCore.getBindings()
         local SHIFT = 1
         local function b(key, fn)
-            return { key = key, mods = SHIFT, fn = fn, description = "" }
+            return { key = key, mods = SHIFT, fn = fn, help = { keyLabel = "SURV_KEY_1", description = "SURV_DESC_1" } }
         end
         return {
             bindings = {
@@ -104,9 +104,6 @@ local function setup()
                     SurveyorCore.cities()
                 end),
             },
-            helpEntries = {
-                { keyLabel = "SURV_KEY_1", description = "SURV_DESC_1" },
-            },
         }
     end
     SpeechPipeline = SpeechPipeline or {}
@@ -117,12 +114,12 @@ local function setup()
     -- wiring is in-game verification).
     UnitControl = {
         getBindings = function()
-            return { bindings = {}, helpEntries = {} }
+            return { bindings = {} }
         end,
     }
     Turn = {
         getBindings = function()
-            return { bindings = {}, helpEntries = {} }
+            return { bindings = {} }
         end,
     }
     -- EmpireStatus's bare-letter readouts (T/R/G/H/F/P/I) are concatenated
@@ -132,7 +129,7 @@ local function setup()
     -- doesn't index nil.
     EmpireStatus = {
         getBindings = function()
-            return { bindings = {}, helpEntries = {} }
+            return { bindings = {} }
         end,
     }
     -- TaskList contributes Shift+T to the empire-status cluster. Its own
@@ -140,19 +137,8 @@ local function setup()
     -- non-nil getBindings so BaselineHandler.create doesn't index nil.
     TaskList = {
         getBindings = function()
-            return { bindings = {}, helpEntries = {} }
+            return { bindings = {} }
         end,
-    }
-    -- BaselineHandler surfaces the scanner keys from ScannerHandler's
-    -- module-level HELP_ENTRIES (its own handler.helpEntries is {} so the
-    -- four-section map-mode help list can place scanner keys between the
-    -- surveyor and function-row sections). The test doesn't exercise the
-    -- entries themselves, so a single sentinel entry is enough to keep
-    -- the count assertions simple.
-    ScannerHandler = {
-        HELP_ENTRIES = {
-            { keyLabel = "SCAN_KEY_1", description = "SCAN_DESC_1" },
-        },
     }
     -- Bookmarks contributes Ctrl/Shift/Alt + 1-0 to Baseline's bindings
     -- and three help-row entries. Its own behavior is covered by
@@ -160,7 +146,7 @@ local function setup()
     -- BaselineHandler.create doesn't index nil.
     Bookmarks = {
         getBindings = function()
-            return { bindings = {}, helpEntries = {} }
+            return { bindings = {} }
         end,
     }
     -- MessageBuffer's [ / ] / Ctrl+ / Shift+ chords go through Baseline's
@@ -169,7 +155,7 @@ local function setup()
     -- BaselineHandler.create doesn't index nil.
     MessageBuffer = {
         getBindings = function()
-            return { bindings = {}, helpEntries = {} }
+            return { bindings = {} }
         end,
     }
     -- Beacons exposes Ctrl+Shift + 1-0 toggle bindings. The audibility
@@ -178,7 +164,7 @@ local function setup()
     -- carry any beacons lifecycle wiring of its own to assert on.
     Beacons = {
         getBindings = function()
-            return { bindings = {}, helpEntries = {} }
+            return { bindings = {} }
         end,
         refresh = function() end,
         -- onCursorMove is wired from CursorCore.setCursor; baseline_handler
@@ -208,7 +194,9 @@ function M.test_create_returns_named_handler_with_help_entries()
     T.eq(h.capturesAllInput, true)
     -- 6 move + S + Shift+S + W + X + 1/2/3 cursor = 13, plus 8 surveyor.
     T.truthy(#h.bindings >= 21, "expected cursor + surveyor bindings, got " .. #h.bindings)
-    T.truthy(#h.helpEntries >= 8, "expected cursor + surveyor help entries")
+    HandlerStack._reset()
+    HandlerStack.push(h)
+    T.truthy(#HandlerStack.collectHelpEntries() >= 8, "expected cursor + surveyor help lines")
 end
 
 function M.test_passthrough_covers_f_row_and_escape()
@@ -333,7 +321,9 @@ function M.test_supported_scenario_adds_the_briefing_chord_and_help()
     local h = BaselineHandler.create()
     T.truthy(findBinding(h, Keys.B, 1), "Shift+B bound")
     local listed = false
-    for _, entry in ipairs(h.helpEntries) do
+    HandlerStack._reset()
+    HandlerStack.push(h)
+    for _, entry in ipairs(HandlerStack.collectHelpEntries()) do
         if entry.keyLabel == "TXT_KEY_CIVVACCESS_BRIEFING_HELP_KEY" then
             listed = true
         end

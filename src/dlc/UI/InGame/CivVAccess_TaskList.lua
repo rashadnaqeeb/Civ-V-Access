@@ -83,16 +83,16 @@ end
 local bind = HandlerStack.bind
 
 function TaskList.getBindings()
+    -- Shift+T only speaks in a scenario that uses the engine task list, and
+    -- no scenario the mod supports does, so it stays out of ? help: listing
+    -- it only confuses players who try the key and hear nothing. The binding
+    -- stays wired so the line can come back with a scenario that has tasks:
+    -- { keyLabel = "TXT_KEY_CIVVACCESS_TASKLIST_HELP_KEY",
+    --   description = "TXT_KEY_CIVVACCESS_TASKLIST_HELP_DESC" }.
     local bindings = {
-        bind(Keys.T, MOD_SHIFT, speakActiveTasks, "Read active tasks"),
+        bind(Keys.T, MOD_SHIFT, speakActiveTasks, false),
     }
-    local helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TASKLIST_HELP_KEY",
-            description = "TXT_KEY_CIVVACCESS_TASKLIST_HELP_DESC",
-        },
-    }
-    return { bindings = bindings, helpEntries = helpEntries }
+    return { bindings = bindings }
 end
 
 -- Test seam. The Shift+T binding's callback is otherwise reachable only

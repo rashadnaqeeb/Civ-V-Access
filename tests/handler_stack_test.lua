@@ -31,7 +31,13 @@ local function makeHandler(name, opts)
     h.capturesAllInput = opts.capturesAllInput or false
     h.exclusivePicker = opts.exclusivePicker or nil
     h.bindings = opts.bindings
-    h.helpEntries = opts.helpEntries
+    -- opts.help: one keyed binding per help line, in order.
+    if opts.help ~= nil then
+        h.bindings = {}
+        for i, line in ipairs(opts.help) do
+            h.bindings[i] = HandlerStack.bind(1000 + i, 0, function() end, line)
+        end
+    end
     h.onActivate = function(self)
         self.activate = self.activate + 1
     end
@@ -314,7 +320,7 @@ local function makeEscSub(name, escFn)
     return {
         name = name,
         bindings = {
-            { key = Keys.VK_ESCAPE, mods = 0, fn = escFn, description = "Esc" },
+            { key = Keys.VK_ESCAPE, mods = 0, fn = escFn, help = false },
         },
     }
 end
@@ -405,10 +411,10 @@ end
 
 -- collectHelpEntries ----------------------------------------------------
 
-function M.test_collectHelpEntries_reads_helpEntries_only()
+function M.test_collectHelpEntries_reads_binding_help_lines()
     setup()
     local a = makeHandler("a", {
-        helpEntries = {
+        help = {
             { keyLabel = "Up/Down", description = "Navigate" },
             { keyLabel = "Enter", description = "Activate" },
         },
@@ -417,47 +423,151 @@ function M.test_collectHelpEntries_reads_helpEntries_only()
     local entries = HandlerStack.collectHelpEntries()
     T.eq(#entries, 2)
     T.eq(entries[1].keyLabel, "Up/Down")
+    T.eq(entries[2].description, "Activate")
 end
 
-function M.test_collectHelpEntries_ignores_bindings_without_helpEntries()
+function M.test_collectHelpEntries_shared_line_lists_once()
     setup()
-    local a = makeHandler("a", { bindings = {
-        { key = 1, mods = 0, description = "one" },
-    } })
-    HandlerStack.push(a)
-    local entries = HandlerStack.collectHelpEntries()
-    T.eq(#entries, 0, "bindings are not a help source")
-end
-
-function M.test_push_warns_when_bindings_lack_helpEntries()
-    setup()
-    local a = makeHandler("a", { bindings = {
-        { key = 1, mods = 0, description = "one" },
-    } })
-    HandlerStack.push(a)
-    T.truthy(#warns >= 1, "bindings without helpEntries logs a warning")
-end
-
-function M.test_push_does_not_warn_when_empty_helpEntries_declared()
-    setup()
+    local nav = { keyLabel = "Up/Down", description = "Navigate" }
     local a = makeHandler("a", {
-        bindings = { { key = 1, mods = 0, description = "one" } },
-        helpEntries = {},
+        bindings = {
+            HandlerStack.bind(1, 0, function() end, nav),
+            HandlerStack.bind(2, 0, function() end, nav),
+        },
     })
     HandlerStack.push(a)
-    T.eq(#warns, 0, "explicit empty helpEntries opts out cleanly")
+    local entries = HandlerStack.collectHelpEntries()
+    T.eq(#entries, 1, "two bindings naming one line make one row")
+end
+
+function M.test_collectHelpEntries_skips_bindings_opted_out_with_false()
+    setup()
+    local a = makeHandler("a", { bindings = {
+        HandlerStack.bind(1, 0, function() end, false),
+    } })
+    HandlerStack.push(a)
+    T.eq(#HandlerStack.collectHelpEntries(), 0, "help = false leaves the key out")
+    T.eq(#warns, 0, "an explicit opt-out is not a missing help line")
+end
+
+function M.test_collectHelpEntries_helpOnly_row_keeps_its_place()
+    setup()
+    local a = makeHandler("a", {
+        bindings = {
+            HandlerStack.bind(1, 0, function() end, { keyLabel = "A", description = "a" }),
+            HandlerStack.helpOnly({ keyLabel = "Letters", description = "search" }),
+            HandlerStack.bind(2, 0, function() end, { keyLabel = "B", description = "b" }),
+        },
+    })
+    HandlerStack.push(a)
+    local entries = HandlerStack.collectHelpEntries()
+    T.eq(#entries, 3)
+    T.eq(entries[2].keyLabel, "Letters", "a help-only row is listed in bindings order")
+end
+
+function M.test_helpOnly_row_never_dispatches_and_never_warns()
+    setup()
+    local a = makeHandler(
+        "a",
+        { bindings = {
+            HandlerStack.helpOnly({ keyLabel = "Letters", description = "search" }),
+        } }
+    )
+    HandlerStack.push(a)
+    T.eq(#warns, 0)
+    T.eq(#HandlerStack.bindingsMissingHelp(a), 0)
+    T.eq(a.bindings[1].key, nil, "no key, so the dispatch walk can never match it")
+end
+
+function M.test_collectHelpEntries_helpSlot_splices_upper_handler_lines()
+    setup()
+    local floor = makeHandler("Floor", {
+        capturesAllInput = true,
+        bindings = {
+            HandlerStack.bind(1, 0, function() end, { keyLabel = "First", description = "f" }),
+            HandlerStack.helpSlot("Upper"),
+            HandlerStack.bind(2, 0, function() end, { keyLabel = "Last", description = "l" }),
+        },
+    })
+    local upper = makeHandler("Upper", { help = { { keyLabel = "Mid", description = "m" } } })
+    HandlerStack.push(floor)
+    HandlerStack.push(upper)
+    local entries = HandlerStack.collectHelpEntries()
+    T.eq(#entries, 3, "the slotted handler's lines are listed once")
+    T.eq(entries[1].keyLabel, "First")
+    T.eq(entries[2].keyLabel, "Mid", "listed at the slot, not at its own stack position")
+    T.eq(entries[3].keyLabel, "Last")
+end
+
+function M.test_collectHelpEntries_helpSlot_without_target_is_skipped()
+    setup()
+    local floor = makeHandler("Floor", {
+        bindings = {
+            HandlerStack.helpSlot("Absent"),
+            HandlerStack.bind(1, 0, function() end, { keyLabel = "A", description = "a" }),
+        },
+    })
+    HandlerStack.push(floor)
+    local entries = HandlerStack.collectHelpEntries()
+    T.eq(#entries, 1)
+end
+
+function M.test_collectHelpEntries_resolves_function_description_per_open()
+    setup()
+    local mode = "grid"
+    local a = makeHandler("a", {
+        help = {
+            {
+                keyLabel = "Arrows",
+                description = function()
+                    return mode == "grid" and "DESC_GRID" or "DESC_TREE"
+                end,
+            },
+        },
+    })
+    HandlerStack.push(a)
+    T.eq(HandlerStack.collectHelpEntries()[1].description, "DESC_GRID")
+    mode = "tree"
+    T.eq(HandlerStack.collectHelpEntries()[1].description, "DESC_TREE", "read live at each open")
+end
+
+function M.test_collectHelpEntries_throwing_description_drops_row_and_logs()
+    setup()
+    local a = makeHandler("a", {
+        help = {
+            {
+                keyLabel = "Arrows",
+                description = function()
+                    error("resolver blew up")
+                end,
+            },
+        },
+    })
+    HandlerStack.push(a)
+    T.eq(#HandlerStack.collectHelpEntries(), 0)
+    T.truthy(#errors > 0, "the failure is logged rather than swallowed")
+end
+
+function M.test_push_warns_when_binding_has_no_help_decision()
+    setup()
+    local a = makeHandler("a", { bindings = {
+        { key = 1, mods = 0, fn = function() end },
+    } })
+    HandlerStack.push(a)
+    T.truthy(#warns >= 1, "a binding with help = nil logs a warning")
+    T.eq(#HandlerStack.bindingsMissingHelp(a), 1)
 end
 
 function M.test_collectHelpEntries_dedups_by_keyLabel_top_wins()
     setup()
     local a = makeHandler(
         "a",
-        { helpEntries = {
+        { help = {
             { keyLabel = "Escape", description = "Back to previous screen" },
         } }
     )
     local b = makeHandler("b", {
-        helpEntries = {
+        help = {
             { keyLabel = "Escape", description = "Close" },
             { keyLabel = "Enter", description = "Activate" },
         },
@@ -471,14 +581,14 @@ end
 
 function M.test_collectHelpEntries_stops_after_capture_barrier()
     setup()
-    local a = makeHandler("a", { helpEntries = {
+    local a = makeHandler("a", { help = {
         { keyLabel = "A", description = "a" },
     } })
     local b = makeHandler("b", {
         capturesAllInput = true,
-        helpEntries = { { keyLabel = "B", description = "b" } },
+        help = { { keyLabel = "B", description = "b" } },
     })
-    local c = makeHandler("c", { helpEntries = {
+    local c = makeHandler("c", { help = {
         { keyLabel = "C", description = "c" },
     } })
     HandlerStack.push(a)
@@ -494,7 +604,7 @@ function M.test_collectHelpEntries_appends_commonHelpEntries()
     HandlerStack.commonHelpEntries = {
         { keyLabel = "F12", description = "global toggle" },
     }
-    local a = makeHandler("a", { helpEntries = {
+    local a = makeHandler("a", { help = {
         { keyLabel = "Up/Down", description = "nav" },
     } })
     HandlerStack.push(a)
@@ -509,7 +619,7 @@ function M.test_collectHelpEntries_common_does_not_duplicate_handler_label()
     HandlerStack.commonHelpEntries = {
         { keyLabel = "Escape", description = "global esc" },
     }
-    local a = makeHandler("a", { helpEntries = {
+    local a = makeHandler("a", { help = {
         { keyLabel = "Escape", description = "handler esc" },
     } })
     HandlerStack.push(a)
@@ -523,7 +633,7 @@ function M.test_collectHelpEntries_when_predicate_gates_the_row()
     setup()
     local enabled = false
     local a = makeHandler("a", {
-        helpEntries = {
+        help = {
             { keyLabel = "Up/Down", description = "nav" },
             {
                 keyLabel = "Ctrl+Arrows",
@@ -546,14 +656,11 @@ end
 
 function M.test_collectHelpEntries_declined_entry_leaves_label_to_lower_handler()
     setup()
-    local a = makeHandler(
-        "a",
-        { helpEntries = {
-            { keyLabel = "Escape", description = "lower meaning" },
-        } }
-    )
+    local a = makeHandler("a", { help = {
+        { keyLabel = "Escape", description = "lower meaning" },
+    } })
     local b = makeHandler("b", {
-        helpEntries = {
+        help = {
             {
                 keyLabel = "Escape",
                 description = "gated meaning",
@@ -573,7 +680,7 @@ end
 function M.test_collectHelpEntries_throwing_when_drops_row_and_logs()
     setup()
     local a = makeHandler("a", {
-        helpEntries = {
+        help = {
             {
                 keyLabel = "Ctrl+Arrows",
                 description = "opt-in feature",

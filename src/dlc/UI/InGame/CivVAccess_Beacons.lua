@@ -345,20 +345,19 @@ end
 local bind = HandlerStack.bind
 local speak = SpeechPipeline.speakInterrupt
 
+local HELP_TOGGLE = {
+    keyLabel = "TXT_KEY_CIVVACCESS_BEACON_HELP_KEY",
+    description = "TXT_KEY_CIVVACCESS_BEACON_HELP_DESC",
+}
+
 function Beacons.getBindings()
     local bindings = {}
     for _, slot in ipairs(SLOT_KEYS) do
         bindings[#bindings + 1] = bind(Keys[slot], MOD_CTRL_SHIFT, function()
             speak(Beacons.toggle(slot))
-        end, "Toggle beacon slot " .. slot)
+        end, HELP_TOGGLE)
     end
-    local helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_BEACON_HELP_KEY",
-            description = "TXT_KEY_CIVVACCESS_BEACON_HELP_DESC",
-        },
-    }
-    return { bindings = bindings, helpEntries = helpEntries }
+    return { bindings = bindings }
 end
 
 -- Subscribe Beacons.refresh to every HandlerStack mutation so the audio

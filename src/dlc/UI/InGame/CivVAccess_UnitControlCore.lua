@@ -70,10 +70,7 @@ function UnitControl.getBindings()
     local bindings = {}
     appendAll(bindings, sel.bindings)
     appendAll(bindings, mov.bindings)
-    local helpEntries = {}
-    appendAll(helpEntries, sel.helpEntries)
-    appendAll(helpEntries, mov.helpEntries)
-    return { bindings = bindings, helpEntries = helpEntries }
+    return { bindings = bindings }
 end
 
 -- Boot calls this once per game load (LoadScreenClose). Each sub-module

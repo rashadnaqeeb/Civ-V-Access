@@ -8,11 +8,11 @@
 --
 -- Tab object contract:
 --   tabName        TXT_KEY string spoken on Tab/Shift+Tab cycle (announce=true).
---   bindings       array of {key, mods, fn, description}, composed into the
---                  shell's bindings on activation. Tab/Shift+Tab/Esc are
---                  filtered out -- the shell owns those chords.
---   helpEntries    array of {keyLabel, description}, composed after the
---                  shell's own help entries.
+--   bindings       array of HandlerStack.bind entries (each carrying its
+--                  help line), composed into the shell's bindings on
+--                  activation, after the shell's own. Tab/Shift+Tab/Esc are
+--                  filtered out -- the shell owns those chords. ? help reads
+--                  the composed list, so a tab's lines follow the shell's.
 --   onTabActivated(announce)
 --                  announce=false on first-open: the shell already
 --                  speakInterrupted displayName + speakQueued tabName; the
@@ -94,7 +94,7 @@ end
 
 -- Validate a tab object passed in spec.tabs. Each tab is a free-form table
 -- so we only require what the shell actually consumes; missing-but-optional
--- fields (helpEntries, onTabDeactivated, handleSearchInput) are tolerated.
+-- fields (bindings, onTabDeactivated, handleSearchInput) are tolerated.
 local function checkTab(tab, i)
     Log.check(type(tab) == "table", "tabs[" .. i .. "] must be a table")
     Log.check(type(tab.tabName) == "string" and tab.tabName ~= "", "tabs[" .. i .. "].tabName required")
@@ -102,10 +102,6 @@ local function checkTab(tab, i)
     Log.check(
         tab.bindings == nil or type(tab.bindings) == "table",
         "tabs[" .. i .. "].bindings must be a table if provided"
-    )
-    Log.check(
-        tab.helpEntries == nil or type(tab.helpEntries) == "table",
-        "tabs[" .. i .. "].helpEntries must be a table if provided"
     )
     Log.check(
         tab.onTabDeactivated == nil or type(tab.onTabDeactivated) == "function",
@@ -133,25 +129,8 @@ local function composeBindings(self)
     return out
 end
 
--- Shell-level help + active tab's help. ? help dedupes by keyLabel string,
--- so duplicate "Esc" entries from a tab's authored list won't double up.
-local function composeHelpEntries(self)
-    local out = {}
-    for _, e in ipairs(self._shellHelpEntries) do
-        out[#out + 1] = e
-    end
-    local tab = self._tabs[self._activeIdx]
-    if type(tab.helpEntries) == "table" then
-        for _, e in ipairs(tab.helpEntries) do
-            out[#out + 1] = e
-        end
-    end
-    return out
-end
-
 local function rebuildExposed(self)
     self.bindings = composeBindings(self)
-    self.helpEntries = composeHelpEntries(self)
 end
 
 -- Resolve the spoken tab name. tabName is a TXT_KEY; the shell unconditionally
@@ -252,41 +231,17 @@ local function readShellHeader(self)
 end
 
 local function buildShellBindings(self)
+    local bind = HandlerStack.bind
     return {
-        {
-            key = Keys.VK_TAB,
-            mods = 0,
-            description = "Next tab",
-            fn = function()
-                cycleTab(self, 1)
-            end,
-        },
-        {
-            key = Keys.VK_TAB,
-            mods = MOD_SHIFT,
-            description = "Previous tab",
-            fn = function()
-                cycleTab(self, -1)
-            end,
-        },
-        {
-            key = Keys.VK_F1,
-            mods = 0,
-            description = "Read shell header",
-            fn = function()
-                readShellHeader(self)
-            end,
-        },
-    }
-end
-
--- Reuses the BaseMenu help-entry templates so the ? overlay reads
--- consistently with every other tabbed screen in the mod.
-local function buildShellHelpEntries()
-    return {
-        { keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_TAB", description = "TXT_KEY_CIVVACCESS_HELP_DESC_NEXT_TAB" },
-        { keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_SHIFT_TAB", description = "TXT_KEY_CIVVACCESS_HELP_DESC_PREV_TAB" },
-        { keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F1", description = "TXT_KEY_CIVVACCESS_HELP_DESC_READ_HEADER" },
+        bind(Keys.VK_TAB, 0, function()
+            cycleTab(self, 1)
+        end, BaseMenuHelp.NEXT_TAB),
+        bind(Keys.VK_TAB, MOD_SHIFT, function()
+            cycleTab(self, -1)
+        end, BaseMenuHelp.PREV_TAB),
+        bind(Keys.VK_F1, 0, function()
+            readShellHeader(self)
+        end, BaseMenuHelp.READ_HEADER),
     }
 end
 
@@ -332,7 +287,6 @@ function TabbedShell.create(spec)
     }
 
     self._shellBindings = buildShellBindings(self)
-    self._shellHelpEntries = buildShellHelpEntries()
     rebuildExposed(self)
 
     function self.onActivate()
@@ -406,10 +360,10 @@ function TabbedShell.create(spec)
         return self._tabs[self._activeIdx]
     end
 
-    -- Recompose self.bindings / self.helpEntries from the active tab. Call
-    -- after mutating tab.helpEntries (or tab.bindings) so the live shell
-    -- handler picks up the change without a tab cycle. Help.lua reads
-    -- handler.helpEntries at ? press time, so a refresh here propagates.
+    -- Recompose self.bindings from the active tab. Call after mutating
+    -- tab.bindings so the live shell handler picks up the change without a
+    -- tab cycle. ? help reads handler.bindings at press time, so a refresh
+    -- here propagates to help too.
     function self.rebuildExposed()
         rebuildExposed(self)
     end
@@ -450,7 +404,6 @@ function TabbedShell.menuTab(args)
     local tab = {
         tabName = args.tabName,
         bindings = menu.bindings,
-        helpEntries = menu.helpEntries,
         _menu = menu,
     }
 
@@ -591,12 +544,9 @@ function TabbedShell.install(ContextPtr, spec)
     -- so every TabbedShell screen (Culture Overview, Trade Route Overview,
     -- F2-F8 advisors) is immune. filterTabBindings strips Esc from tab
     -- bindings already, so this never collides with a tab-authored binding.
-    table.insert(handler._shellBindings, {
-        key = Keys.VK_ESCAPE,
-        mods = 0,
-        description = "Close",
-        fn = handleEscape,
-    })
+    -- Left out of help like every screen's close-on-Esc (BaseMenu.install
+    -- screens close through priorInput, never a binding).
+    table.insert(handler._shellBindings, HandlerStack.bind(Keys.VK_ESCAPE, 0, handleEscape, false))
     rebuildExposed(handler)
 
     -- Sub-handlers above the shell when a Ctrl+I pedia trip hid it; see

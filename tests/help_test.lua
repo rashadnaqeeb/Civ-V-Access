@@ -9,6 +9,16 @@ local M = {}
 local speaks
 local warns
 
+-- One help-only row per line: Help reads help lines from a handler's
+-- bindings, and these stand-in handlers bind no keys.
+local function rows(lines)
+    local out = {}
+    for i, line in ipairs(lines) do
+        out[i] = HandlerStack.helpOnly(line)
+    end
+    return out
+end
+
 local function setup()
     warns = {}
     Log.warn = function(msg)
@@ -76,12 +86,12 @@ function M.test_help_open_pushes_handler_named_Help()
     setup()
     HandlerStack.push({
         name = "base",
-        helpEntries = {
+        bindings = rows({
             {
                 keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_UP_DOWN",
                 description = "TXT_KEY_CIVVACCESS_HELP_DESC_NAV_ITEMS",
             },
-        },
+        }),
     })
     Help.open()
     T.eq(HandlerStack.active().name, "Help")
@@ -89,7 +99,7 @@ end
 
 function M.test_help_announces_screen_name_on_open()
     setup()
-    HandlerStack.push({ name = "base", helpEntries = {} })
+    HandlerStack.push({ name = "base", bindings = {} })
     speaks = {}
     Help.open()
     T.eq(speakTextAt(1), "Help", "first speech is the screen name")
@@ -99,12 +109,12 @@ function M.test_help_items_are_keyLabel_comma_description()
     setup()
     HandlerStack.push({
         name = "base",
-        helpEntries = {
+        bindings = rows({
             {
                 keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_UP_DOWN",
                 description = "TXT_KEY_CIVVACCESS_HELP_DESC_NAV_ITEMS",
             },
-        },
+        }),
     })
     Help.open()
     local handler = HandlerStack.active()
@@ -120,7 +130,7 @@ function M.test_help_collects_from_stack_before_pushing_itself()
     setup()
     HandlerStack.push({
         name = "base",
-        helpEntries = {
+        bindings = rows({
             {
                 keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_UP_DOWN",
                 description = "TXT_KEY_CIVVACCESS_HELP_DESC_NAV_ITEMS",
@@ -129,7 +139,7 @@ function M.test_help_collects_from_stack_before_pushing_itself()
                 keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC",
                 description = "TXT_KEY_CIVVACCESS_HELP_DESC_CANCEL",
             },
-        },
+        }),
     })
     Help.open()
     -- Both entries from the underlying handler show up as items. The Help
@@ -140,23 +150,33 @@ end
 
 function M.test_help_self_entries_describe_navigation_not_base_menu()
     setup()
-    HandlerStack.push({ name = "base", helpEntries = {} })
+    HandlerStack.push({ name = "base", bindings = {} })
     Help.open()
-    local help = HandlerStack.active()
-    -- Help replaces the auto-populated BaseMenu helpEntries with a short
-    -- curated list. Should include escape + ? for closing.
+    T.eq(HandlerStack.active().name, "Help")
+    -- Help keeps a short curated set of its BaseMenu bindings' lines, in
+    -- this order: search, Up/Down, Home/End, then Escape and ? to close.
+    local entries = HandlerStack.collectHelpEntries()
+    local want = {
+        "TXT_KEY_CIVVACCESS_HELP_KEY_AZ09",
+        "TXT_KEY_CIVVACCESS_HELP_KEY_UP_DOWN",
+        "TXT_KEY_CIVVACCESS_HELP_KEY_HOME_END",
+        "TXT_KEY_CIVVACCESS_HELP_KEY_ESC",
+        "TXT_KEY_CIVVACCESS_HELP_KEY_QUESTION",
+    }
+    for i, label in ipairs(want) do
+        T.eq(entries[i].keyLabel, label)
+    end
+    T.eq(entries[4].description, "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE", "Escape closes help")
     local seen = {}
-    for _, e in ipairs(help.helpEntries) do
+    for _, e in ipairs(entries) do
         seen[e.keyLabel] = true
     end
-    T.truthy(seen["TXT_KEY_CIVVACCESS_HELP_KEY_ESC"])
-    T.truthy(seen["TXT_KEY_CIVVACCESS_HELP_KEY_QUESTION"])
     T.falsy(seen["TXT_KEY_CIVVACCESS_HELP_KEY_F1"], "F1 read-header not applicable to help list")
 end
 
 function M.test_help_escape_pops_handler()
     setup()
-    HandlerStack.push({ name = "base", helpEntries = {} })
+    HandlerStack.push({ name = "base", bindings = {} })
     Help.open()
     T.eq(HandlerStack.active().name, "Help")
     -- Escape is wired by BaseMenu.create when spec.escapePops is set.
@@ -167,7 +187,7 @@ end
 
 function M.test_help_shift_question_pops_handler()
     setup()
-    HandlerStack.push({ name = "base", helpEntries = {} })
+    HandlerStack.push({ name = "base", bindings = {} })
     Help.open()
     T.eq(HandlerStack.active().name, "Help")
     -- Shift+? while Help is on top: InputRouter skips the Help.open pre-walk
@@ -186,22 +206,22 @@ function M.test_help_respects_captures_barrier_below()
     setup()
     HandlerStack.push({
         name = "bottom",
-        helpEntries = {
+        bindings = rows({
             {
                 keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F1",
                 description = "TXT_KEY_CIVVACCESS_HELP_DESC_READ_HEADER",
             },
-        },
+        }),
     })
     HandlerStack.push({
         name = "middle-barrier",
         capturesAllInput = true,
-        helpEntries = {
+        bindings = rows({
             {
                 keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_TAB",
                 description = "TXT_KEY_CIVVACCESS_HELP_DESC_NEXT_TAB",
             },
-        },
+        }),
     })
     Help.open()
     -- Only the barrier's entries (inclusive) reach the list; bottom is hidden.
@@ -212,21 +232,21 @@ function M.test_help_dedupes_keyLabel_top_wins()
     setup()
     HandlerStack.push({
         name = "bottom",
-        helpEntries = {
+        bindings = rows({
             {
                 keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC",
                 description = "TXT_KEY_CIVVACCESS_HELP_DESC_CANCEL",
             },
-        },
+        }),
     })
     HandlerStack.push({
         name = "top",
-        helpEntries = {
+        bindings = rows({
             {
                 keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC",
                 description = "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE",
             },
-        },
+        }),
     })
     Help.open()
     -- Both entries share keyLabel "Escape"; top's "Close" wins.
@@ -243,12 +263,12 @@ function M.test_help_appends_more_help_group()
     setup()
     HandlerStack.push({
         name = "base",
-        helpEntries = {
+        bindings = rows({
             {
                 keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC",
                 description = "TXT_KEY_CIVVACCESS_HELP_DESC_CANCEL",
             },
-        },
+        }),
     })
     Help.open()
     local items = HandlerStack.active()._items

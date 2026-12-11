@@ -264,20 +264,19 @@ local handler = session.install(ContextPtr, {
             keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ALT_LEFT_RIGHT",
             description = "TXT_KEY_CIVVACCESS_HELP_DESC_PEDIA_HISTORY",
         },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_CTRL_F",
-            description = "TXT_KEY_CIVVACCESS_HELP_DESC_PEDIA_SEARCH",
-        },
     },
 })
 
 -- Ctrl+F: open the body search. Clears the game's search box, pushes the
 -- modal query capture above the menu, and speaks the prompt. The commit
 -- callback owns everything after Enter.
-handler.bindings[#handler.bindings + 1] = {
+BaseMenuHelp.addScreenBinding(handler, {
     key = Keys.F,
     mods = MOD_CTRL,
-    description = "Search article text",
+    help = {
+        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_CTRL_F",
+        description = "TXT_KEY_CIVVACCESS_HELP_DESC_PEDIA_SEARCH",
+    },
     fn = function()
         if Controls.SearchEditBox ~= nil then
             Controls.SearchEditBox:SetText("")
@@ -291,7 +290,7 @@ handler.bindings[#handler.bindings + 1] = {
         })
         SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_PEDIA_SEARCH_PROMPT"))
     end,
-}
+})
 
 -- Wrap switchToTab so any tab change disarms quick-close. Covers Tab /
 -- Shift+Tab cycling, Entry activation from the picker, follow-link from

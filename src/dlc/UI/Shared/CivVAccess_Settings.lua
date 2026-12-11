@@ -808,15 +808,6 @@ local function buildItems()
     return { generalGroup, cursorGroup, audioGroup, scannerGroup, notificationsGroup, resetItem }
 end
 
--- F12 binding spec. Help-list entry uses the curated label so the help
--- overlay reads "F12: Close settings" rather than the auto-derived name.
-local SETTINGS_HELP_EXTRAS = {
-    {
-        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F12",
-        description = "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE_SETTINGS",
-    },
-}
-
 function Settings.open()
     local handler = BaseMenu.create({
         name = MENU_NAME,
@@ -824,20 +815,22 @@ function Settings.open()
         items = buildItems(),
         capturesAllInput = true,
         escapePops = true,
-        helpExtras = SETTINGS_HELP_EXTRAS,
     })
 
     -- F12 while Settings is on top closes it. InputRouter's pre-walk hook
     -- bails when top.name == "Settings" so this binding gets a chance to
     -- fire. Mirrors the ?-close binding inside Help.
-    handler.bindings[#handler.bindings + 1] = {
+    BaseMenuHelp.addScreenBinding(handler, {
         key = Keys.VK_F12,
         mods = 0,
-        description = "Close settings",
+        help = {
+            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F12",
+            description = "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE_SETTINGS",
+        },
         fn = function()
             HandlerStack.removeByName("Settings", true)
         end,
-    }
+    })
 
     HandlerStack.push(handler)
 end

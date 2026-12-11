@@ -1146,7 +1146,10 @@ if type(ContextPtr) == "table" and type(ContextPtr.SetShowHideHandler) == "funct
     local f8Binding = {
         key = Keys.VK_F8,
         mods = 0,
-        description = "Close Victory Progress",
+        help = {
+            keyLabel = "TXT_KEY_CIVVACCESS_FKEY_HELP_KEY_F8",
+            description = "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE",
+        },
         fn = toggleClose,
     }
     scoreTab.bindings[#scoreTab.bindings + 1] = f8Binding

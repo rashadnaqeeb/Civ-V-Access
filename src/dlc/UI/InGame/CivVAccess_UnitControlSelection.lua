@@ -269,42 +269,44 @@ end
 
 local bind = HandlerStack.bind
 
+-- ? help lines for the bindings below.
+local HELP = {
+    CYCLE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_CYCLE",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_CYCLE",
+    },
+    CYCLE_ALL = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_CYCLE_ALL",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_CYCLE_ALL",
+    },
+    INFO = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_INFO",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_INFO",
+    },
+    RECENTER = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_RECENTER",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_RECENTER",
+    },
+}
+
 function UnitControlSelection.getBindings()
     local bindings = {
         bind(VK_OEM_PERIOD, MOD_NONE, function()
             UnitControlSelection.cycleAll(true)
-        end, "Next unit"),
+        end, HELP.CYCLE),
         bind(VK_OEM_COMMA, MOD_NONE, function()
             UnitControlSelection.cycleAll(false)
-        end, "Previous unit"),
+        end, HELP.CYCLE),
         bind(VK_OEM_PERIOD, MOD_CTRL, function()
             UnitControlSelection.cycleAllUnits(true)
-        end, "Next unit (including acted)"),
+        end, HELP.CYCLE_ALL),
         bind(VK_OEM_COMMA, MOD_CTRL, function()
             UnitControlSelection.cycleAllUnits(false)
-        end, "Previous unit (including acted)"),
-        bind(VK_OEM_2, MOD_NONE, speakInfo, "Unit info"),
-        bind(VK_OEM_2, MOD_CTRL, recenterOnUnit, "Recenter cursor on selected unit"),
+        end, HELP.CYCLE_ALL),
+        bind(VK_OEM_2, MOD_NONE, speakInfo, HELP.INFO),
+        bind(VK_OEM_2, MOD_CTRL, recenterOnUnit, HELP.RECENTER),
     }
-    local helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_CYCLE",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_CYCLE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_CYCLE_ALL",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_CYCLE_ALL",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_INFO",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_INFO",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_RECENTER",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_RECENTER",
-        },
-    }
-    return { bindings = bindings, helpEntries = helpEntries }
+    return { bindings = bindings }
 end
 
 -- Registers a fresh listener on every call (per CLAUDE.md's no-install-

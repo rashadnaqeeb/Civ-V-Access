@@ -182,6 +182,8 @@ function CityRangeStrikeMode.enter(city)
         popHandler()
     end
 
+    -- Movement help is provided by Baseline's cursor line; only the
+    -- strike-specific keys carry lines here.
     self.bindings = {
         bind(Keys.VK_SPACE, MOD_NONE, function()
             local c = resolveCity(ownerID, cityID)
@@ -193,12 +195,21 @@ function CityRangeStrikeMode.enter(city)
                 return
             end
             speakInterrupt(targetAnnouncement(c, Map.GetPlot(cx, cy), cx, cy))
-        end, "Target preview"),
-        bind(Keys.VK_RETURN, MOD_NONE, commitStrike, "Commit strike"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_PREVIEW",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_PREVIEW",
+        }),
+        bind(Keys.VK_RETURN, MOD_NONE, commitStrike, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_COMMIT",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_COMMIT",
+        }),
         bind(Keys.VK_ESCAPE, MOD_NONE, function()
             popHandler()
             speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
-        end, "Cancel"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_CANCEL",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL",
+        }),
     }
     -- Block Baseline's Alt+QAZEDC direct-move while the engine holds
     -- CITY_RANGE_ATTACK interface mode. Quick-action letter blocks aren't
@@ -210,22 +221,6 @@ function CityRangeStrikeMode.enter(city)
     if EngineData.squadsAvailable() then
         HandlerStack.appendSquadBlocks(self.bindings)
     end
-    -- Movement help is provided by Baseline's cursor entry; we don't
-    -- duplicate it here. Listing only the strike-specific keys.
-    self.helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_PREVIEW",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_PREVIEW",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_COMMIT",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_COMMIT",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_CANCEL",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL",
-        },
-    }
 
     self.onActivate = function()
         speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITY_RANGED_MODE"))

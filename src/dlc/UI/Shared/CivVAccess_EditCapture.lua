@@ -45,7 +45,6 @@ EditCapture = {}
 --               current text while this capture is active (the box needs
 --               CallOnChar). Used to mirror the query into a visible
 --               engine control for a sighted partner.
---   helpEntries optional override for the Enter / Escape help rows.
 function EditCapture.open(opts)
     local name = opts.name
     local control = opts.control
@@ -79,16 +78,6 @@ function EditCapture.open(opts)
         name = name,
         capturesAllInput = true,
         _editMode = true,
-        helpEntries = opts.helpEntries or {
-            {
-                keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ENTER",
-                description = "TXT_KEY_CIVVACCESS_HELP_DESC_COMMIT_EDIT",
-            },
-            {
-                keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC",
-                description = "TXT_KEY_CIVVACCESS_HELP_DESC_CANCEL_EDIT",
-            },
-        },
     }
 
     sub.onDeactivate = function()
@@ -106,7 +95,10 @@ function EditCapture.open(opts)
         {
             key = Keys.VK_RETURN,
             mods = 0,
-            description = "Commit text entry",
+            help = {
+                keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ENTER",
+                description = "TXT_KEY_CIVVACCESS_HELP_DESC_COMMIT_EDIT",
+            },
             fn = function()
                 local okG, typed = safe("commit GetText", function()
                     return control:GetText()
@@ -127,7 +119,10 @@ function EditCapture.open(opts)
         {
             key = Keys.VK_ESCAPE,
             mods = 0,
-            description = "Cancel text entry",
+            help = {
+                keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC",
+                description = "TXT_KEY_CIVVACCESS_HELP_DESC_CANCEL_EDIT",
+            },
             fn = function()
                 HandlerStack.removeByName(name)
                 if opts.onCancel ~= nil then

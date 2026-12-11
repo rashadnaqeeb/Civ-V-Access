@@ -579,85 +579,87 @@ local speak = SpeechPipeline.speakInterrupt
 
 local bind = HandlerStack.bind
 
+-- ? help lines for the bindings below.
+local HELP = {
+    RADIUS = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_RADIUS",
+        description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_RADIUS",
+    },
+    YIELDS = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_YIELDS",
+        description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_YIELDS",
+    },
+    RESOURCES = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_RESOURCES",
+        description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_RESOURCES",
+    },
+    TERRAIN = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_TERRAIN",
+        description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_TERRAIN",
+    },
+    OWN_UNITS = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_OWN_UNITS",
+        description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_OWN_UNITS",
+    },
+    ENEMY_UNITS = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_ENEMY_UNITS",
+        description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_ENEMY_UNITS",
+    },
+    CITIES = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_CITIES",
+        description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_CITIES",
+    },
+    IMPROVEMENTS = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_IMPROVEMENTS",
+        description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_IMPROVEMENTS",
+    },
+    NEUTRAL_UNITS = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_NEUTRAL_UNITS",
+        description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_NEUTRAL_UNITS",
+    },
+    BORDERS = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_BORDERS",
+        description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_BORDERS",
+    },
+}
+
 function SurveyorCore.getBindings()
     local bindings = {
         bind(Keys.W, MOD_SHIFT, function()
             speak(SurveyorCore.grow())
-        end, "Surveyor: grow radius"),
+        end, HELP.RADIUS),
         bind(Keys.X, MOD_SHIFT, function()
             speak(SurveyorCore.shrink())
-        end, "Surveyor: shrink radius"),
+        end, HELP.RADIUS),
         bind(Keys.Q, MOD_SHIFT, function()
             speak(SurveyorCore.yields())
-        end, "Surveyor: yields"),
+        end, HELP.YIELDS),
         bind(Keys.A, MOD_SHIFT, function()
             speak(SurveyorCore.resources())
-        end, "Surveyor: resources"),
+        end, HELP.RESOURCES),
         bind(Keys.Z, MOD_SHIFT, function()
             speak(SurveyorCore.terrain())
-        end, "Surveyor: terrain"),
+        end, HELP.TERRAIN),
         bind(Keys.E, MOD_SHIFT, function()
             speak(SurveyorCore.ownUnits())
-        end, "Surveyor: own units"),
+        end, HELP.OWN_UNITS),
         bind(Keys.D, MOD_SHIFT, function()
             speak(SurveyorCore.enemyUnits())
-        end, "Surveyor: enemy units"),
+        end, HELP.ENEMY_UNITS),
         bind(Keys.C, MOD_SHIFT, function()
             speak(SurveyorCore.cities())
-        end, "Surveyor: cities"),
+        end, HELP.CITIES),
         bind(Keys.A, MOD_CTRL_SHIFT, function()
             speak(SurveyorCore.improvements())
-        end, "Surveyor: improvements"),
+        end, HELP.IMPROVEMENTS),
         bind(Keys.D, MOD_CTRL_SHIFT, function()
             speak(SurveyorCore.neutralUnits())
-        end, "Surveyor: neutral units"),
+        end, HELP.NEUTRAL_UNITS),
         bind(Keys.Z, MOD_CTRL_SHIFT, function()
             speak(SurveyorCore.borders())
-        end, "Surveyor: borders"),
+        end, HELP.BORDERS),
     }
-    local helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_RADIUS",
-            description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_RADIUS",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_YIELDS",
-            description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_YIELDS",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_RESOURCES",
-            description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_RESOURCES",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_TERRAIN",
-            description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_TERRAIN",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_OWN_UNITS",
-            description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_OWN_UNITS",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_ENEMY_UNITS",
-            description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_ENEMY_UNITS",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_CITIES",
-            description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_CITIES",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_IMPROVEMENTS",
-            description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_IMPROVEMENTS",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_NEUTRAL_UNITS",
-            description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_NEUTRAL_UNITS",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_KEY_BORDERS",
-            description = "TXT_KEY_CIVVACCESS_SURVEYOR_HELP_DESC_BORDERS",
-        },
-    }
-    return { bindings = bindings, helpEntries = helpEntries }
+    return { bindings = bindings }
 end
 
 -- Test seam.

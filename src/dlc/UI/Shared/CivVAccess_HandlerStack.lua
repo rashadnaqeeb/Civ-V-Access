@@ -8,19 +8,34 @@
 --                      walk. Stays false for almost all handlers. Set true only
 --                      for modal-like contexts (popups, confirmations, overlays)
 --                      that should swallow unbound keys.
---   bindings           (array, optional) {key, mods, fn, description} entries.
---                      The handler owns its bindings; there is no central registry.
---   helpEntries        (array, required when the handler has bindings) authored
---                      {keyLabel, description} entries for the ? help overlay.
---                      Handlers with no user-visible bindings (Baseline, transient
---                      subs) should set this to an empty {} to opt in explicitly.
---                      keyLabel is a TXT_KEY for a merged, human-readable chord
---                      label ("Up/Down", "Ctrl+Shift+Left/Right"); description
---                      is a TXT_KEY. An entry may carry `when` (fn -> bool),
---                      evaluated every time the overlay opens, for a binding
---                      whose availability follows a live setting. See
---                      CivVAccess_Help.lua and BaseMenuHelp's MenuHelpEntries /
---                      ListNavHelpEntries templates.
+--   bindings           (array, optional) entries built with HandlerStack.bind:
+--                      {key, mods, fn, help}. The handler owns its bindings;
+--                      there is no central registry. `help` is the binding's
+--                      line in the ? help overlay, or false for a binding
+--                      deliberately left out of help (no-op blocks, keys a
+--                      sibling binding's line already covers, keys that do
+--                      nothing in the current game). nil is a bug: push logs
+--                      it and the binding_help test suite fails on it.
+--                      A help line is {keyLabel, description, when?}: keyLabel
+--                      is a TXT_KEY for a merged, human-readable chord label
+--                      ("Up/Down", "Ctrl+Shift+Left/Right") and description is
+--                      a TXT_KEY, or a fn returning one for a key whose
+--                      meaning follows a live mode. `when` (fn -> bool), if
+--                      present, is evaluated every time the overlay opens and
+--                      hides the line while false, for a binding whose
+--                      availability follows a live setting. Several bindings
+--                      share one line table to merge chords ("Up/Down").
+--                      Entries without a key are help rows rather than
+--                      bindings; dispatch never matches them:
+--                        HandlerStack.helpOnly(line)  a key handled outside
+--                          bindings (type-ahead letters, engine passthrough
+--                          keys, the InputRouter numpad mirror).
+--                        HandlerStack.helpSlot(name)  list the help of the
+--                          reachable handler named `name` at this point
+--                          instead of at that handler's own stack position.
+--                      ? help lists each handler's lines in bindings order,
+--                      one row per keyLabel, so the bindings array also sets
+--                      the help order. See HandlerStack.collectHelpEntries.
 --   onActivate         (fn(self), optional) fired on push / re-exposure
 --                      (becomes top of stack).
 --   onSuspend          (fn(self), optional) fired when this handler stops being
@@ -125,9 +140,25 @@ local function invoke(handler, methodName)
 end
 
 -- Constructor for a single binding entry. Handlers import this as
--- `local bind = HandlerStack.bind` so call sites read as bind(key, mods, fn, desc).
-function HandlerStack.bind(key, mods, fn, description)
-    return { key = key, mods = mods, fn = fn, description = description }
+-- `local bind = HandlerStack.bind` so call sites read as bind(key, mods, fn, help).
+-- help is a help line table or false; see the bindings field in the header.
+function HandlerStack.bind(key, mods, fn, help)
+    return { key = key, mods = mods, fn = fn, help = help }
+end
+
+-- Help row for a key handled outside the bindings walk. Sits in the bindings
+-- array so it takes its place in the help order; it has no key, so dispatch
+-- never matches it.
+function HandlerStack.helpOnly(line)
+    return { help = line }
+end
+
+-- Help row that lists the help of the reachable handler named `name` at this
+-- point. That handler's own stack position then contributes nothing. Lets a
+-- handler stacked above (Scanner over Baseline) have its keys read in the
+-- middle of the lower handler's list rather than at the top.
+function HandlerStack.helpSlot(name)
+    return { helpSlot = name }
 end
 
 -- MOD_ALT bit-mask value mirrored from individual handlers (Civ V's modifier
@@ -156,23 +187,23 @@ local function noop() end
 function HandlerStack.appendAltBlocks(bindings, opts)
     opts = opts or {}
     if opts.directMove ~= false then
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.Q, MOD_ALT, noop, "Block direct-move NW")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.E, MOD_ALT, noop, "Block direct-move NE")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.A, MOD_ALT, noop, "Block direct-move W")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.D, MOD_ALT, noop, "Block direct-move E")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.Z, MOD_ALT, noop, "Block direct-move SW")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.C, MOD_ALT, noop, "Block direct-move SE")
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.Q, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.E, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.A, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.D, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.Z, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.C, MOD_ALT, noop, false)
     end
     if opts.quickActions then
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.F, MOD_ALT, noop, "Block sleep/fortify")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.S, MOD_ALT, noop, "Block sentry")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.W, MOD_ALT, noop, "Block wake/cancel")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.H, MOD_ALT, noop, "Block heal")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.P, MOD_ALT, noop, "Block pillage")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.R, MOD_ALT, noop, "Block ranged attack")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.U, MOD_ALT, noop, "Block upgrade")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.M, MOD_ALT, noop, "Block move-to")
-        bindings[#bindings + 1] = HandlerStack.bind(Keys.X, MOD_ALT, noop, "Block skip turn")
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.F, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.S, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.W, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.H, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.P, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.R, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.U, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.M, MOD_ALT, noop, false)
+        bindings[#bindings + 1] = HandlerStack.bind(Keys.X, MOD_ALT, noop, false)
     end
 end
 
@@ -185,11 +216,11 @@ end
 -- Baseline-bound while squads are live, and blocking them unconditionally
 -- would swallow vanilla engine bindings (e.g. F11) outside squad play.
 function HandlerStack.appendSquadBlocks(bindings)
-    bindings[#bindings + 1] = HandlerStack.bind(Keys.VK_UP, MOD_ALT, noop, "Block squad move")
-    bindings[#bindings + 1] = HandlerStack.bind(Keys.VK_DOWN, MOD_ALT, noop, "Block squad editor")
-    bindings[#bindings + 1] = HandlerStack.bind(Keys.VK_LEFT, MOD_ALT, noop, "Block squad remove unit")
-    bindings[#bindings + 1] = HandlerStack.bind(Keys.VK_RIGHT, MOD_ALT, noop, "Block squad add unit")
-    bindings[#bindings + 1] = HandlerStack.bind(Keys.VK_F11, 0, noop, "Block squad menu")
+    bindings[#bindings + 1] = HandlerStack.bind(Keys.VK_UP, MOD_ALT, noop, false)
+    bindings[#bindings + 1] = HandlerStack.bind(Keys.VK_DOWN, MOD_ALT, noop, false)
+    bindings[#bindings + 1] = HandlerStack.bind(Keys.VK_LEFT, MOD_ALT, noop, false)
+    bindings[#bindings + 1] = HandlerStack.bind(Keys.VK_RIGHT, MOD_ALT, noop, false)
+    bindings[#bindings + 1] = HandlerStack.bind(Keys.VK_F11, 0, noop, false)
 end
 
 function HandlerStack._reset()
@@ -254,18 +285,37 @@ function HandlerStack.at(i)
     return _shared.stack[i]
 end
 
--- Warn when a handler exposes bindings but forgot to declare helpEntries
--- (an empty table opts out cleanly; nil is treated as "the author forgot"
--- and the ? help overlay won't list the handler's keys).
-local function warnIfMissingHelpEntries(handler, callerName)
-    if handler.helpEntries == nil and type(handler.bindings) == "table" and #handler.bindings > 0 then
+-- Keyed bindings whose help is nil: the author neither named a help line
+-- nor opted out with false. Returned in bindings order. The binding_help
+-- test suite asserts this is empty for every handler factory.
+function HandlerStack.bindingsMissingHelp(handler)
+    local out = {}
+    if type(handler.bindings) ~= "table" then
+        return out
+    end
+    for _, b in ipairs(handler.bindings) do
+        if b.key ~= nil and b.help == nil then
+            out[#out + 1] = b
+        end
+    end
+    return out
+end
+
+-- Log every binding that has no help decision, so a key missing from the ?
+-- help overlay is visible in the log rather than silently absent.
+local function warnIfMissingHelp(handler, callerName)
+    for _, b in ipairs(HandlerStack.bindingsMissingHelp(handler)) do
         Log.warn(
             "HandlerStack."
                 .. callerName
                 .. ": '"
                 .. tostring(handler.name)
-                .. "' has bindings but no helpEntries; ? help will not list it."
-                .. " Set helpEntries (or an explicit {}) to opt in."
+                .. "' binding key="
+                .. tostring(b.key)
+                .. " mods="
+                .. tostring(b.mods)
+                .. " has no help line; ? help will not list it."
+                .. " Set help to a line (or false to leave it out)."
         )
     end
 end
@@ -304,7 +354,7 @@ function HandlerStack.push(handler)
         Log.warn("HandlerStack.push: nil handler")
         return false
     end
-    warnIfMissingHelpEntries(handler, "push")
+    warnIfMissingHelp(handler, "push")
     -- A gate handler on top can refuse to let an unsolicited handler land
     -- above it. The hotseat PlayerChange switcher uses this: during a player
     -- handoff the engine can show a full-screen event (a diplo popup, etc.)
@@ -392,7 +442,7 @@ function HandlerStack.insertAt(handler, idx)
         Log.warn("HandlerStack.insertAt: nil handler")
         return false
     end
-    warnIfMissingHelpEntries(handler, "insertAt")
+    warnIfMissingHelp(handler, "insertAt")
     local n = #_shared.stack
     if type(idx) ~= "number" or idx < 1 or idx > n + 1 then
         Log.warn(
@@ -609,9 +659,9 @@ function HandlerStack.clear()
     notifyMutated()
 end
 
--- Always-on help entries appended at the bottom of every collected list.
--- For mod-wide hotkeys reachable at every depth of the stack. Authored as
--- {keyLabel, description} TXT_KEYs.
+-- Always-on help rows appended at the bottom of every collected list, for
+-- the mod-wide hotkeys InputRouter handles before the bindings walk, so no
+-- handler binds them. Help lines, same shape as a binding's help.
 HandlerStack.commonHelpEntries = {
     {
         keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F12",
@@ -623,21 +673,21 @@ HandlerStack.commonHelpEntries = {
     },
 }
 
--- An entry carrying `when` is listed only while its predicate holds, so a
+-- A line carrying `when` is listed only while its predicate holds, so a
 -- binding behind a live setting is advertised exactly when it fires. Declined
--- entries never claim their keyLabel, leaving a lower handler's meaning for
+-- lines never claim their keyLabel, leaving a lower handler's meaning for
 -- the same chord free to surface. A throwing predicate drops the row and logs:
 -- a help list that promises a dead key sends the user hunting for a feature
 -- that isn't there.
-local function helpEntryActive(entry)
-    if entry.when == nil then
+local function helpLineActive(line)
+    if line.when == nil then
         return true
     end
-    local ok, active = pcall(entry.when)
+    local ok, active = pcall(line.when)
     if not ok then
         Log.error(
             "HandlerStack.collectHelpEntries: `when` predicate for '"
-                .. tostring(entry.keyLabel)
+                .. tostring(line.keyLabel)
                 .. "' failed: "
                 .. tostring(active)
         )
@@ -646,32 +696,100 @@ local function helpEntryActive(entry)
     return active == true
 end
 
+-- A function description names the TXT_KEY for the live mode. Resolved at
+-- collect time so the overlay reads the key's current meaning. A throwing
+-- resolver drops the row and logs, same reasoning as `when`.
+local function resolveDescription(line)
+    local d = line.description
+    if type(d) ~= "function" then
+        return d
+    end
+    local ok, key = pcall(d)
+    if not ok then
+        Log.error(
+            "HandlerStack.collectHelpEntries: description resolver for '"
+                .. tostring(line.keyLabel)
+                .. "' failed: "
+                .. tostring(key)
+        )
+        return nil
+    end
+    return key
+end
+
 -- Walk the stack top-to-bottom (mirroring InputRouter's dispatch walk),
--- collecting authored helpEntries from each reachable handler. Stops after
--- the first capturesAllInput handler (inclusive). Deduplicates by the
--- keyLabel string -- the topmost handler wins, so a lower handler's
--- different meaning for the same chord is dropped (it wouldn't fire anyway).
+-- collecting each reachable handler's help lines from its bindings, in
+-- bindings order. Stops after the first capturesAllInput handler
+-- (inclusive). Deduplicates by the keyLabel string -- the topmost handler
+-- wins, so a lower handler's different meaning for the same chord is dropped
+-- (it wouldn't fire anyway); bindings sharing one line collapse to one row.
+-- A helpSlot row splices the named reachable handler's lines in at that
+-- point instead. Returns {keyLabel, description} rows with descriptions
+-- resolved to TXT_KEYs.
 -- Convention: keyLabels must be canonically merged ("Up/Down" not "Up"),
 -- otherwise dedupe can't collapse equivalent entries from stacked handlers.
 function HandlerStack.collectHelpEntries()
-    local seen = {}
-    local out = {}
-    local function take(e)
-        local k = tostring(e.keyLabel)
-        if not seen[k] and helpEntryActive(e) then
-            seen[k] = true
-            out[#out + 1] = e
-        end
-    end
+    local reachable = {}
     for i = #_shared.stack, 1, -1 do
         local h = _shared.stack[i]
-        if type(h.helpEntries) == "table" then
-            for _, e in ipairs(h.helpEntries) do
-                take(e)
-            end
-        end
+        reachable[#reachable + 1] = h
         if h.capturesAllInput then
             break
+        end
+    end
+    -- Handlers some reachable handler slots into its own list. The first
+    -- (topmost) reachable handler with a slotted name is the one spliced.
+    local slotNames = {}
+    for _, h in ipairs(reachable) do
+        if type(h.bindings) == "table" then
+            for _, b in ipairs(h.bindings) do
+                if b.helpSlot ~= nil then
+                    slotNames[b.helpSlot] = true
+                end
+            end
+        end
+    end
+    local slotted = {}
+    for _, h in ipairs(reachable) do
+        if slotNames[h.name] and slotted[h.name] == nil then
+            slotted[h.name] = h
+        end
+    end
+
+    local seen = {}
+    local out = {}
+    local function take(line)
+        local k = tostring(line.keyLabel)
+        if seen[k] or not helpLineActive(line) then
+            return
+        end
+        local description = resolveDescription(line)
+        if description == nil then
+            return
+        end
+        seen[k] = true
+        out[#out + 1] = { keyLabel = line.keyLabel, description = description }
+    end
+    -- Slots expand one level: a slotted handler's own slots are ignored, so
+    -- two handlers naming each other cannot recurse.
+    local function takeHandler(h, expandSlots)
+        if type(h.bindings) ~= "table" then
+            return
+        end
+        for _, b in ipairs(h.bindings) do
+            if b.helpSlot ~= nil then
+                local target = slotted[b.helpSlot]
+                if expandSlots and target ~= nil and target ~= h then
+                    takeHandler(target, false)
+                end
+            elseif b.help then
+                take(b.help)
+            end
+        end
+    end
+    for _, h in ipairs(reachable) do
+        if slotted[h.name] ~= h then
+            takeHandler(h, true)
         end
     end
     for _, e in ipairs(HandlerStack.commonHelpEntries) do

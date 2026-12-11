@@ -181,9 +181,11 @@ local function walkBindings(keyCode, modMask)
                     local ok, err = pcall(b.fn)
                     if not ok then
                         Log.error(
-                            "InputRouter binding '"
-                                .. tostring(b.description)
-                                .. "' in '"
+                            "InputRouter binding key="
+                                .. tostring(b.key)
+                                .. " mods="
+                                .. tostring(b.mods)
+                                .. " in '"
                                 .. tostring(h.name)
                                 .. "' failed: "
                                 .. tostring(err)

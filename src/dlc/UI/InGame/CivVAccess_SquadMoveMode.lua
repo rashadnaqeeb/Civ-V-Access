@@ -65,7 +65,10 @@ function SquadMoveMode.enter(num)
                 return
             end
             speak(SquadSpeech.movePreview(rep, plot))
-        end, "Preview squad move"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_KEY_PREVIEW",
+            description = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_DESC_PREVIEW",
+        }),
         bind(Keys.VK_RETURN, MOD_NONE, function()
             local plot = cursorPlot()
             if plot == nil then
@@ -80,24 +83,30 @@ function SquadMoveMode.enter(num)
             EngineData.moveSquad(rep, plot, SquadRoster.getEscort(num))
             pop()
             speak(Text.format("TXT_KEY_CIVVACCESS_SQUAD_MOVE_ORDERED", SquadRoster.getName(num)))
-        end, "Commit squad move"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_KEY_COMMIT",
+            description = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_DESC_COMMIT",
+        }),
         bind(Keys.VK_ESCAPE, MOD_NONE, function()
             pop()
             speak(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
-        end, "Cancel squad move"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_KEY_CANCEL",
+            description = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_DESC_CANCEL",
+        }),
         -- capturesAllInput = false lets the cursor keys fall through to
         -- Baseline, but the squad Alt-arrow family lives on Baseline too
         -- (SquadMapMode: Alt+Left/Right add/remove, Alt+Up move, Alt+Down
         -- editor). Blocking them keeps the squad-management keys from fighting
         -- the destination pick; Alt+Up in particular re-runs SquadMoveMode.enter
         -- and would stack a second copy on every press.
-        bind(Keys.VK_UP, MOD_ALT, noop, "Block squad move re-entry"),
-        bind(Keys.VK_DOWN, MOD_ALT, noop, "Block squad editor"),
-        bind(Keys.VK_LEFT, MOD_ALT, noop, "Block squad remove unit"),
-        bind(Keys.VK_RIGHT, MOD_ALT, noop, "Block squad add unit"),
+        bind(Keys.VK_UP, MOD_ALT, noop, false),
+        bind(Keys.VK_DOWN, MOD_ALT, noop, false),
+        bind(Keys.VK_LEFT, MOD_ALT, noop, false),
+        bind(Keys.VK_RIGHT, MOD_ALT, noop, false),
         -- Tab opens the unit action menu on Baseline; block it so the menu
         -- can't open over the destination pick.
-        bind(Keys.VK_TAB, MOD_NONE, noop, "Block unit action menu"),
+        bind(Keys.VK_TAB, MOD_NONE, noop, false),
     }
     -- Block Baseline's Alt+QAZEDC direct-move and Alt+letter quick-actions
     -- (move-to / fortify / pillage / etc.) the same way the unit target picker
@@ -105,20 +114,6 @@ function SquadMoveMode.enter(num)
     -- head-selected unit and fight the picker, and Alt+M / Alt+R would try to
     -- enter the unit target picker on top.
     HandlerStack.appendAltBlocks(self.bindings, { directMove = true, quickActions = true })
-    self.helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_KEY_PREVIEW",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_DESC_PREVIEW",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_KEY_COMMIT",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_DESC_COMMIT",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_KEY_CANCEL",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_MOVE_HELP_DESC_CANCEL",
-        },
-    }
     -- Speak the squad name on entry: the action keys carry the confirmation
     -- that the silent Up/Down scan omits, so entering move mode is where the
     -- player hears which squad they are commanding.

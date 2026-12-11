@@ -226,12 +226,21 @@ function GiftMode.enter(toPlayerID, kind)
     self.bindings = {
         bind(Keys.VK_SPACE, MOD_NONE, function()
             speakInterrupt(previewFn())
-        end, "Target preview"),
-        bind(Keys.VK_RETURN, MOD_NONE, commitFn, "Commit gift"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_PREVIEW",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_PREVIEW",
+        }),
+        bind(Keys.VK_RETURN, MOD_NONE, commitFn, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_COMMIT",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_COMMIT",
+        }),
         bind(Keys.VK_ESCAPE, MOD_NONE, function()
             popHandler()
             speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
-        end, "Cancel"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_CANCEL",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL",
+        }),
     }
     -- Block Baseline's Alt+QAZEDC direct-move and Alt+letter quick-actions
     -- (fortify / heal / pillage / wake / etc.) while the engine holds the
@@ -243,20 +252,6 @@ function GiftMode.enter(toPlayerID, kind)
     if EngineData.squadsAvailable() then
         HandlerStack.appendSquadBlocks(self.bindings)
     end
-    self.helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_PREVIEW",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_PREVIEW",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_COMMIT",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_COMMIT",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_CANCEL",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL",
-        },
-    }
     self.onActivate = function()
         speakInterrupt(Text.key(modeWordKey))
         -- Convenience landing only; nil leaves the cursor where it was.

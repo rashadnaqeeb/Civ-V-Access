@@ -283,28 +283,30 @@ local bind = HandlerStack.bind
 -- Turn / etc. Lives at the bottom of the stack so any popup or overlay
 -- above it pre-empts the bracket keys (a popup that wants [ / ] for its
 -- own purpose can bind them and our bindings stay dormant).
+-- ? help lines for the bindings below.
+local HELP = {
+    NAV = {
+        keyLabel = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_KEY_NAV",
+        description = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_DESC_NAV",
+    },
+    EDGE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_KEY_EDGE",
+        description = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_DESC_EDGE",
+    },
+    FILTER = {
+        keyLabel = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_KEY_FILTER",
+        description = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_DESC_FILTER",
+    },
+}
+
 function MessageBuffer.getBindings()
     local bindings = {
-        bind(VK_OEM_4, MOD_NONE, MessageBuffer.prev, "Previous message in buffer"),
-        bind(VK_OEM_6, MOD_NONE, MessageBuffer.next, "Next message in buffer"),
-        bind(VK_OEM_4, MOD_CTRL, MessageBuffer.jumpFirst, "Oldest message in buffer"),
-        bind(VK_OEM_6, MOD_CTRL, MessageBuffer.jumpLast, "Newest message in buffer"),
-        bind(VK_OEM_4, MOD_SHIFT, MessageBuffer.cycleFilterBackward, "Cycle buffer filter backward"),
-        bind(VK_OEM_6, MOD_SHIFT, MessageBuffer.cycleFilterForward, "Cycle buffer filter forward"),
+        bind(VK_OEM_4, MOD_NONE, MessageBuffer.prev, HELP.NAV),
+        bind(VK_OEM_6, MOD_NONE, MessageBuffer.next, HELP.NAV),
+        bind(VK_OEM_4, MOD_CTRL, MessageBuffer.jumpFirst, HELP.EDGE),
+        bind(VK_OEM_6, MOD_CTRL, MessageBuffer.jumpLast, HELP.EDGE),
+        bind(VK_OEM_4, MOD_SHIFT, MessageBuffer.cycleFilterBackward, HELP.FILTER),
+        bind(VK_OEM_6, MOD_SHIFT, MessageBuffer.cycleFilterForward, HELP.FILTER),
     }
-    local helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_KEY_NAV",
-            description = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_DESC_NAV",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_KEY_EDGE",
-            description = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_DESC_EDGE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_KEY_FILTER",
-            description = "TXT_KEY_CIVVACCESS_MSGBUF_HELP_DESC_FILTER",
-        },
-    }
-    return { bindings = bindings, helpEntries = helpEntries }
+    return { bindings = bindings }
 end

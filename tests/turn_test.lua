@@ -829,7 +829,12 @@ function M.test_bindings_expose_end_turn_chords()
     T.truthy(findBinding(b.bindings, Keys.VK_RETURN, MOD_CTRL), "Ctrl+Enter registered")
     T.truthy(findBinding(b.bindings, Keys.VK_SPACE, MOD_CTRL_SHIFT), "Ctrl+Shift+Space registered")
     T.truthy(findBinding(b.bindings, Keys.VK_RETURN, MOD_CTRL_SHIFT), "Ctrl+Shift+Enter registered")
-    T.eq(#b.helpEntries, 2)
+    T.eq(findBinding(b.bindings, Keys.VK_SPACE, MOD_CTRL).help, findBinding(b.bindings, Keys.VK_RETURN, MOD_CTRL).help)
+    T.eq(
+        findBinding(b.bindings, Keys.VK_SPACE, MOD_CTRL_SHIFT).help,
+        findBinding(b.bindings, Keys.VK_RETURN, MOD_CTRL_SHIFT).help,
+        "each Space / Enter pair shares one help line"
+    )
 end
 
 return M
