@@ -504,21 +504,64 @@ end
 -- setItems records the key at each level of the cursor path before the swap
 -- and re-finds it level by level afterwards, so focus follows the thing.
 --
+-- An item without a focusKey has an implicit identity when it names a static
+-- XML control (controlName: Controls.X persists across rebuilds, unlike the
+-- InstanceManager rows passed as `control`) or, failing that, when its label
+-- is a fixed textKey. Implicit identities only count while unique in the
+-- list, so two rows with the same label never trade places. A fixed
+-- checkbox, button or footer mixed in with keyed rows thereby follows itself
+-- too. Only a lost focusKey counts
+-- as focus moving away; a control that is gone falls back like a keyless
+-- item, silently, so screens with no focusKeys behave as they always have
+-- apart from following their controls.
+--
 -- A keyed item that is gone (or no longer navigable) hands focus to its
 -- nearest old sibling that survived, by distance in the old list, following
 -- sibling first on a tie; failing that, to the old position clamped into the
--- new list. Depth below a lost level is dropped. A keyless item keeps the
--- positional behaviour: same index, else the next navigable one; at level 1
--- that also drops any drill depth, exactly as before keys existed.
+-- new list. Depth below a lost level is dropped.
+--
+-- An item with no identity at all is placed relative to its nearest old
+-- sibling that has one and survived (same offset from it), so a fixed row
+-- below a list of keyed rows stays put when that list grows or shrinks. With
+-- no such anchor it keeps the plain positional behaviour: same index, else
+-- the next navigable one. Either way it is silent and, at level 1, drops any
+-- drill depth, exactly as before keys existed.
 
-local function findKeyIndex(items, key)
-    for i = 1, #items do
-        local it = items[i]
-        if it.focusKey == key and it:isNavigable() then
-            return i
-        end
+-- Returns (key, implicit).
+local function rawIdentity(item)
+    if item.focusKey ~= nil then
+        return item.focusKey, false
+    end
+    if item.controlName ~= nil then
+        return "ctl:" .. item.controlName, true
+    end
+    if item.textKey ~= nil and item.labelText == nil and item.labelFn == nil then
+        return "txt:" .. item.textKey, true
     end
     return nil
+end
+
+-- One pass over a list: keys[i] is item i's identity (nil when it has none
+-- or its implicit identity is shared within the list); pos[key] is the
+-- first navigable index carrying that key.
+local function indexIdentities(items)
+    local keys, implicitCount, pos = {}, {}, {}
+    for i = 1, #items do
+        local key, implicit = rawIdentity(items[i])
+        keys[i] = key
+        if key ~= nil and implicit then
+            implicitCount[key] = (implicitCount[key] or 0) + 1
+        end
+    end
+    for i = 1, #items do
+        local key = keys[i]
+        if key ~= nil and (implicitCount[key] or 0) > 1 then
+            keys[i] = nil
+        elseif key ~= nil and pos[key] == nil and items[i]:isNavigable() then
+            pos[key] = i
+        end
+    end
+    return { keys = keys, pos = pos }
 end
 
 -- Same index if still navigable, else the next navigable one (wrapping, as
@@ -536,23 +579,38 @@ local function clampIndex(items, idx, stopAtEnd)
     return nextValidIndex(items, idx - 1, 1)
 end
 
-local function nearestSurvivor(oldItems, oldIndex, newItems)
-    for d = 1, #oldItems do
-        for _, j in ipairs({ oldIndex + d, oldIndex - d }) do
-            local it = oldItems[j]
-            if it ~= nil and it.focusKey ~= nil then
-                local found = findKeyIndex(newItems, it.focusKey)
-                if found ~= nil then
-                    return found
-                end
+-- Nearest old sibling with an identity that is still in the new list, by
+-- distance, `firstStep` side first on a tie. Returns (newIndex, oldIndex).
+local function nearestSurvivor(oldIds, oldIndex, newIds, firstStep)
+    local n = #oldIds.keys
+    for d = 1, math.max(oldIndex, n - oldIndex + 1) do
+        for _, j in ipairs({ oldIndex + d * firstStep, oldIndex - d * firstStep }) do
+            local key = oldIds.keys[j]
+            if key ~= nil and newIds.pos[key] ~= nil then
+                return newIds.pos[key], j
             end
         end
     end
     return nil
 end
 
--- Snapshot of the cursor path: per level, the focused item's key, its index,
--- and the list it sat in (needed for the neighbour search after the swap).
+-- Keyless item: same offset from the nearest surviving identified sibling
+-- (preceding first: rows above the cursor are what shifts it), else the
+-- plain positional clamp.
+local function anchoredIndex(oldIds, oldIndex, newItems, newIds)
+    local anchorNew, anchorOld = nearestSurvivor(oldIds, oldIndex, newIds, -1)
+    if anchorNew ~= nil then
+        local target = anchorNew + (oldIndex - anchorOld)
+        if target >= 1 then
+            return clampIndex(newItems, target)
+        end
+    end
+    return clampIndex(newItems, oldIndex)
+end
+
+-- Snapshot of the cursor path: per level, the focused item's identity, its
+-- index, and the old list's identities (for the neighbour search after the
+-- swap).
 local function captureFocusPath(self)
     local path = {}
     local items = topLevelItems(self)
@@ -562,7 +620,8 @@ local function captureFocusPath(self)
         if item == nil then
             break
         end
-        path[l] = { key = item.focusKey, index = idx, siblings = items }
+        local ids = indexIdentities(items)
+        path[l] = { key = ids.keys[idx], explicit = item.focusKey ~= nil, index = idx, ids = ids }
         if l == self._level or type(item.children) ~= "function" then
             break
         end
@@ -579,14 +638,15 @@ local function restoreFocusPath(self, path)
     local lost = false
     for l, rec in ipairs(path) do
         local idx
-        if rec.key ~= nil then
-            idx = findKeyIndex(items, rec.key)
-            if idx == nil then
-                lost = true
-                idx = nearestSurvivor(rec.siblings, rec.index, items) or clampIndex(items, rec.index, true)
-            end
+        local ids = indexIdentities(items)
+        local found = rec.key ~= nil and ids.pos[rec.key] or nil
+        if found ~= nil then
+            idx = found
+        elseif rec.explicit then
+            lost = true
+            idx = nearestSurvivor(rec.ids, rec.index, ids, 1) or clampIndex(items, rec.index, true)
         else
-            idx = clampIndex(items, rec.index)
+            idx = anchoredIndex(rec.ids, rec.index, items, ids)
         end
         if idx == nil then
             -- Nothing navigable at this level. Below level 1 that means the
@@ -597,7 +657,7 @@ local function restoreFocusPath(self, path)
             break
         end
         indices[l] = idx
-        if lost or rec.key == nil or path[l + 1] == nil then
+        if lost or found == nil or path[l + 1] == nil then
             break
         end
         local item = items[idx]
@@ -1544,10 +1604,12 @@ function BaseMenu.create(spec)
     -- Re-speak the current cursor's item as if the user had just navigated
     -- onto it. Pairs with setItems (which is silent): a caller that rebuilds
     -- the list calls this to announce the new landing.
-    function self.announceCurrent()
+    -- `more` speaks it as the continuation of the line before it (an
+    -- action's confirmation) instead of as a fresh answer.
+    function self.announceCurrent(more)
         local item = currentItems(self)[currentIndex(self)]
         if item ~= nil then
-            landingSpeak(self, item)
+            landingSpeak(self, item, more)
         end
     end
 

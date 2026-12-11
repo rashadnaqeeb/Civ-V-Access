@@ -603,6 +603,7 @@ local function buildCityGroup(city)
             end
             if #items == 0 then
                 items[1] = BaseMenuItems.Text({
+                    focusKey = "noBuildings",
                     labelText = Text.key("TXT_KEY_CIVVACCESS_CO_CITY_NO_BUILDINGS"),
                 })
             end
@@ -623,6 +624,7 @@ local function buildYourCultureItems()
     end
     if not hadCity then
         items[#items + 1] = BaseMenuItems.Text({
+            focusKey = "noCities",
             labelText = Text.key("TXT_KEY_CIVVACCESS_CO_NO_CITIES"),
         })
     end
@@ -865,6 +867,7 @@ local function buildForeignCivGroup(iPlayer)
             end
             if #items == 0 then
                 items[1] = BaseMenuItems.Text({
+                    focusKey = "noSlots",
                     labelText = Text.key("TXT_KEY_CIVVACCESS_CO_SWAP_FOREIGN_NO_SLOTS"),
                 })
             end
@@ -895,6 +898,7 @@ local function buildForeignOfferingsGroup()
             end
             if #items == 0 then
                 items[1] = BaseMenuItems.Text({
+                    focusKey = "noOfferings",
                     labelText = Text.key("TXT_KEY_CIVVACCESS_CO_SWAP_NO_OFFERINGS"),
                 })
             end

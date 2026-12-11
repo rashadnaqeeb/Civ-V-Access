@@ -66,7 +66,7 @@ local function setup()
     CivVAccess_Strings["TXT_KEY_CIVVACCESS_SEARCH_CLEARED"] = "cleared"
     CivVAccess_Strings["TXT_KEY_CIVVACCESS_CHOICE_SELECTED"] = "selected"
     CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] = "empty"
-    CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] = "no selection"
+    CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] = "no selection, see {1_TabName}"
     CivVAccess_Strings["TXT_KEY_INSTALL_PICKER_TAB"] = "Picker"
     CivVAccess_Strings["TXT_KEY_INSTALL_READER_TAB"] = "Content"
 end
@@ -177,6 +177,15 @@ function M.test_handler_starts_on_picker_tab_level_1()
     local _, h = installFixture()
     T.eq(h._tabIndex, 1, "starts on picker tab")
     T.eq(h._level, 1, "starts at level 1")
+end
+
+-- The reader's placeholder names the picker tab the player has to go to.
+function M.test_empty_reader_names_the_picker_tab()
+    setup()
+    local _, h = installFixture()
+    -- The fixture's tab key is not a mod key, so the offline Locale passes it
+    -- through unresolved; what matters is that it is the picker tab's.
+    T.eq(h.tabs[2]._items[1].labelText, "no selection, see TXT_KEY_INSTALL_PICKER_TAB")
 end
 
 function M.test_entry_activation_swaps_reader_items_and_switches_tab()

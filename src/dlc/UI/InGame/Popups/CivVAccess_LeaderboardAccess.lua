@@ -194,7 +194,7 @@ local function buildItemsForActiveTab()
     else
         local s = statusLabelText()
         if s ~= nil then
-            items[#items + 1] = BaseMenuItems.Text({ labelText = s })
+            items[#items + 1] = BaseMenuItems.Text({ focusKey = "status", labelText = s })
         end
     end
     if not m_atBottom then

@@ -1,7 +1,8 @@
 -- BaseMenu focus identity across setItems rebuilds: a focusKey on an item
 -- keeps the cursor on that item (and at the same drill depth) when the list
 -- is rebuilt; a vanished key lands on the nearest surviving neighbour and
--- speaks it; keyless items keep positional focus.
+-- speaks it; a controlName stands in for a missing focusKey; items with
+-- neither keep their offset from the nearest identified row.
 local T = require("support")
 local Setup = require("menu_test_setup")
 local M = {}
@@ -179,6 +180,98 @@ function M.test_silent_option_suppresses_moved_focus_speech()
     h.setItems(rows({ "Archer", "Settler" }), nil, { silent = true })
     T.eq(focusedLabel(h), "Settler", "focus still moves to the neighbour")
     T.eq(#speaks, 0)
+end
+
+-- A fixed control below keyed rows (Load Game's Autosaves checkbox under the
+-- save list) is identified by its controlName: toggling it changes how many
+-- rows sit above it, and focus must stay on it.
+function M.test_control_name_identifies_keyless_control_item()
+    setup()
+    local auto = Polyfill.makeCheckBox()
+    Setup.populateControls({ AutoCheck = auto })
+    local function build(saves)
+        local items = rows(saves)
+        items[#items + 1] = BaseMenuItems.Checkbox({ controlName = "AutoCheck", labelText = "Autosaves" })
+        return items
+    end
+    local h = openMenu(build({ "Rome", "Athens" }))
+    h.setIndex(3)
+    h.setItems(build({ "Rome", "AutoSave_1", "AutoSave_2", "Athens" }))
+    T.eq(focusedLabel(h), "Autosaves")
+    T.eq(#speaks, 0)
+end
+
+-- A row with no identity at all keeps its offset from the nearest identified
+-- row above it, not its absolute index.
+function M.test_keyless_item_keeps_offset_from_keyed_anchor()
+    setup()
+    local function build(names)
+        local items = rows(names)
+        items[#items + 1] = row("Footer")
+        items[#items + 1] = row("Tail")
+        return items
+    end
+    local h = openMenu(build({ "Archer", "Warrior" }))
+    h.setIndex(4)
+    h.setItems(build({ "Scout", "Archer", "Warrior" }))
+    T.eq(focusedLabel(h), "Tail", "moved down with the rows above it")
+    T.eq(#speaks, 0, "keyless placement stays silent")
+end
+
+-- A row labelled by a fixed textKey follows that key; a textKey shared by
+-- two rows is no identity at all, so neither can claim the other's place.
+function M.test_textKey_identity_only_when_unique()
+    setup()
+    local function fixed(key)
+        return BaseMenuItems.Text({ textKey = key })
+    end
+    local h = openMenu({ row("Rome", "Rome"), fixed("TXT_KEY_DELETE") })
+    h.setIndex(2)
+    h.setItems({ row("Rome", "Rome"), row("Athens", "Athens"), fixed("TXT_KEY_DELETE") })
+    T.eq(h.currentItem().textKey, "TXT_KEY_DELETE", "unique textKey followed")
+
+    -- Focus on the second "empty" row; a label match would grab the first.
+    h = openMenu({ fixed("TXT_KEY_EMPTY"), row("Rome", "Rome"), fixed("TXT_KEY_EMPTY") })
+    h.setIndex(3)
+    h.setItems({ fixed("TXT_KEY_EMPTY"), row("Scout", "Scout"), row("Rome", "Rome"), fixed("TXT_KEY_EMPTY") })
+    T.eq(h._indices[1], 4, "duplicate textKey placed by offset from Rome")
+end
+
+-- Deleting a save from its details tab returns to the picker on the deleted
+-- save's neighbour, spoken after the deletion message.
+function M.test_delete_returns_to_picker_on_neighbour()
+    setup()
+    dofile("src/dlc/UI/Shared/CivVAccess_SavedGameShared.lua")
+    local function entry(name)
+        return BaseMenuItems.Text({ labelText = name, focusKey = SavedGameShared.fileKey(name) })
+    end
+    local function picker(names)
+        local items = { BaseMenuItems.Text({ labelText = "Save name" }) }
+        for _, n in ipairs(names) do
+            items[#items + 1] = entry(n)
+        end
+        return items
+    end
+    local h = BaseMenu.create({
+        name = "Save",
+        displayName = "Save",
+        tabs = {
+            { name = "TAB_SAVES", items = picker({ "Alpha", "DevTest1", "Gustavus" }) },
+            { name = "TAB_DETAILS", items = { row("DevTest1 details") } },
+        },
+    })
+    HandlerStack.push(h)
+    h.switchToTab(2)
+    local subName = "Save/DeleteConfirm"
+    HandlerStack.push(BaseMenu.create({ name = subName, displayName = "Delete?", items = { row("Yes") } }))
+    clearArr(speaks)
+    SavedGameShared.deleteAndReturnToPicker(h, subName, "DevTest1", function()
+        h.setItems(picker({ "Alpha", "Gustavus" }), 1)
+    end, { deletedTextKey = "TXT_KEY_CIVVACCESS_SAVE_DELETED" })
+    T.eq(h._tabIndex, 1, "back on the picker")
+    T.eq(focusedLabel(h), "Gustavus", "deleted save's following neighbour")
+    T.eq(speaks[#speaks].text, "Gustavus")
+    T.falsy(speaks[#speaks].interrupt, "neighbour follows the deletion message")
 end
 
 return M

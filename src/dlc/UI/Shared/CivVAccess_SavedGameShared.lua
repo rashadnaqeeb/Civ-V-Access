@@ -226,16 +226,21 @@ function SavedGameShared.pushRequirementsSub(mainHandler, kind, dlcList, modsLis
     }))
 end
 
--- Post-delete focus transition. Speaks the deletion message, replaces the
--- reader-tab items with a stub Text leaf (so a later Tab back has something
--- readable), switches the active tab to the picker, and pops the delete-
--- confirm sub. The picker tab's first item is announced as a queued line
--- after the deletion message, so the user hears "Save deleted." then the
--- next save's name in one chained utterance.
---
--- Picker-rebuild is the caller's responsibility (LoadMenu's monkey-patched
--- SetupFileButtonList; SaveMenu's performDelete -> SetupFileButtonList).
--- This function only handles the focus transition.
+-- The focusKey of a save / replay file's picker entry. One spelling for
+-- every picker so a delete can find the deleted file's row.
+function SavedGameShared.fileKey(filename)
+    return "file:" .. tostring(filename)
+end
+
+-- Delete a file from the reader tab and return to the picker on the deleted
+-- file's neighbour. Moves the picker cursor onto the file's row first, then
+-- runs deleteFn (which deletes and rebuilds the picker through
+-- SetupFileButtonList); the rebuild's setItems finds the row gone and lands
+-- on its nearest surviving neighbour. Then speaks the deletion message,
+-- replaces the reader-tab items with a stub Text leaf (so a later Tab back
+-- has something readable), and pops the delete-confirm sub, whose
+-- re-activation of the picker speaks the neighbour as a continuation, so
+-- the user hears "Save deleted." then the next save's name.
 --
 -- Reaches into _tabIndex / _level / _indices / _chainSpeech directly
 -- because there's no public API for "switch tabs silently and have the
@@ -247,15 +252,24 @@ end
 --   deletedTextKey  TXT_KEY for the deletion announcement + reader placeholder
 --   pickerTabIdx    picker tab index (default 1, matching PickerReader)
 --   readerTabIdx    reader tab index (default 2, matching PickerReader)
-function SavedGameShared.commitDeleteAndPopSub(mainHandler, subName, opts)
+function SavedGameShared.deleteAndReturnToPicker(mainHandler, subName, filename, deleteFn, opts)
     local pickerTabIdx = opts.pickerTabIdx or 1
     local readerTabIdx = opts.readerTabIdx or 2
+    local key = SavedGameShared.fileKey(filename)
+    local row = 1
+    for i, item in ipairs(mainHandler.tabs[pickerTabIdx]._items) do
+        if item.focusKey == key then
+            row = i
+            break
+        end
+    end
+    mainHandler._tabIndex = pickerTabIdx
+    mainHandler._level = 1
+    mainHandler._indices = { row }
+    deleteFn(filename)
     mainHandler.setItems({
         BaseMenuItems.Text({ textKey = opts.deletedTextKey }),
     }, readerTabIdx)
-    mainHandler._tabIndex = pickerTabIdx
-    mainHandler._level = 1
-    mainHandler._indices = { 1 }
     SpeechPipeline.speak(Text.key(opts.deletedTextKey))
     mainHandler._chainSpeech = true
     HandlerStack.removeByName(subName, true)
@@ -263,9 +277,9 @@ function SavedGameShared.commitDeleteAndPopSub(mainHandler, subName, opts)
 end
 
 -- Push a Yes/No delete-confirm sub. Bypasses the visual DeleteConfirm popup
--- (no speech affordance). On Yes calls deleteFn(filename) + SetupFileButtonList,
--- then hands off to commitDeleteAndPopSub for the focus transition back to
--- the picker. Esc on the sub pops without committing (escapePops).
+-- (no speech affordance). On Yes calls deleteFn(filename) + SetupFileButtonList
+-- through deleteAndReturnToPicker, which also moves focus back to the
+-- picker. Esc on the sub pops without committing (escapePops).
 --
 -- "No" is first so arrow-down to Yes is an explicit affirmative step;
 -- accidental Enter on the default cancels rather than deletes.
@@ -275,8 +289,8 @@ end
 --                    (UI.DeleteSavedGame / UI.DeleteReplayFile)
 --   deletedTextKey   TXT_KEY for the post-delete announcement and reader
 --                    placeholder
---   pickerTabIdx     forwarded to commitDeleteAndPopSub
---   readerTabIdx     forwarded to commitDeleteAndPopSub
+--   pickerTabIdx     forwarded to deleteAndReturnToPicker
+--   readerTabIdx     forwarded to deleteAndReturnToPicker
 function SavedGameShared.pushDeleteConfirmSub(mainHandler, filename, opts)
     if filename == nil or filename == "" then
         return
@@ -297,9 +311,10 @@ function SavedGameShared.pushDeleteConfirmSub(mainHandler, filename, opts)
             BaseMenuItems.Choice({
                 textKey = "TXT_KEY_YES_BUTTON",
                 activate = function()
-                    opts.deleteFn(filename)
-                    SetupFileButtonList()
-                    SavedGameShared.commitDeleteAndPopSub(mainHandler, subName, opts)
+                    SavedGameShared.deleteAndReturnToPicker(mainHandler, subName, filename, function(f)
+                        opts.deleteFn(f)
+                        SetupFileButtonList()
+                    end, opts)
                 end,
             }),
         },

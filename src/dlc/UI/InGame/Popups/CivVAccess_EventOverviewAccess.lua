@@ -364,7 +364,7 @@ local function buildTabItems(def)
         items[#items + 1] = def.buildRowItem(row)
     end
     if #rows == 0 then
-        items[#items + 1] = BaseMenuItems.Text({ labelText = Text.key(def.emptyKey) })
+        items[#items + 1] = BaseMenuItems.Text({ focusKey = "empty", labelText = Text.key(def.emptyKey) })
     end
     local sortItem = buildSortItem(def)
     if sortItem ~= nil then

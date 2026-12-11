@@ -50,7 +50,7 @@ local priorShowHide = ShowHideHandler
 local mainHandler -- forward declared; assigned by install at the bottom
 
 local function emptyItem()
-    return BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_NOTIFICATION_EMPTY") })
+    return BaseMenuItems.Text({ focusKey = "empty", labelText = Text.key("TXT_KEY_CIVVACCESS_NOTIFICATION_EMPTY") })
 end
 
 -- Vanilla names these NotificationSelected / OnClose; Community Patch's
@@ -301,7 +301,8 @@ local function buildItems()
         end
     end
     if #combatChildren == 0 then
-        combatChildren[1] = BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_COMBAT_LOG_EMPTY") })
+        combatChildren[1] =
+            BaseMenuItems.Text({ focusKey = "empty", labelText = Text.key("TXT_KEY_CIVVACCESS_COMBAT_LOG_EMPTY") })
     end
     turnLog[#turnLog + 1] = BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_COMBAT_LOG_GROUP"),
@@ -315,7 +316,8 @@ local function buildItems()
         moveChildren = buildUnitMoveChildren(moveLog)
     end
     if #moveChildren == 0 then
-        moveChildren[1] = BaseMenuItems.Text({ labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_MOVES_EMPTY") })
+        moveChildren[1] =
+            BaseMenuItems.Text({ focusKey = "empty", labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_MOVES_EMPTY") })
     end
     turnLog[#turnLog + 1] = BaseMenuItems.Group({
         labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_MOVES_GROUP"),

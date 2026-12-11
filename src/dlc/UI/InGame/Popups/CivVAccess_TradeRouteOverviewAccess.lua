@@ -142,8 +142,11 @@ local function buildSectionItem(lines, leaderNames)
     local header = lines[1]:gsub("[%s:]+$", "")
     local total = stripLeaderPrefix(lines[#lines], leaderNames)
     local label = header .. ". " .. total
+    -- Keyed by the section header (its total changes turn to turn): the
+    -- per-turn rebuild can add or drop sections around the one in focus.
+    local key = "section:" .. header
     if #lines == 2 then
-        return BaseMenuItems.Text({ labelText = label })
+        return BaseMenuItems.Text({ labelText = label, focusKey = key })
     end
     local detailItems = {}
     for i = 2, #lines - 1 do
@@ -151,6 +154,7 @@ local function buildSectionItem(lines, leaderNames)
     end
     return BaseMenuItems.Group({
         labelText = label,
+        focusKey = key,
         items = detailItems,
     })
 end
@@ -426,6 +430,7 @@ end
 local function buildActionItem(route, actionKind)
     if actionKind == "locate" then
         return BaseMenuItems.Text({
+            focusKey = "action",
             labelText = Text.key("TXT_KEY_CIVVACCESS_TRO_LOCATE_UNIT"),
             onActivate = function()
                 locateUnit(route)
@@ -435,6 +440,7 @@ local function buildActionItem(route, actionKind)
     local labelKey = actionKind == "relocate" and "TXT_KEY_CIVVACCESS_TRO_RELOCATE"
         or "TXT_KEY_CIVVACCESS_TRO_ESTABLISH"
     return BaseMenuItems.Text({
+        focusKey = "action",
         labelText = Text.key(labelKey),
         onActivate = function()
             commitAvailableMission(route)

@@ -139,7 +139,7 @@ function LoadReplayMenu.buildPickerItems(entryFactory, mainHandlerRef)
         local filename = g_FileList[i]
         items[#items + 1] = entryFactory({
             id = "replay:" .. tostring(i),
-            focusKey = "file:" .. filename,
+            focusKey = SavedGameShared.fileKey(filename),
             labelText = stripPath(filename),
             buildReader = function(handler, id)
                 return LoadReplayMenu.buildReader(mainHandlerRef(), id)

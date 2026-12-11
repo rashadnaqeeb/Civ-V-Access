@@ -10,7 +10,7 @@
 -- - The slot drill-in (Move up / Move down / Move to top / Move to
 --   bottom / Remove / Back) with engine
 --   net-message dispatch (GAMEMESSAGE_SWAP_ORDER / POP_ORDER) and the
---   pop-and-re-push rebuild that follows a successful mutation.
+--   rebuild that follows once the engine has applied the mutation.
 -- - The Production handler itself (push), its item builder
 --   (queue slots + queue-mode toggle + Choose Production + Purchase),
 --   and the wrapped onActivate that rebuilds the slot list on a popup
@@ -171,15 +171,81 @@ local function slotNLabel(city, displaySlot, zeroIdx, orderType, data1)
     return Text.format("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_SLOT_TRAIN_INFINITE", displaySlot, name, help)
 end
 
-local pushProductionQueue -- forward; the drill-in re-enters the queue list after a mutation.
+local buildProductionQueueItems -- forward; the mutation path rebuilds the queue list.
 
--- After Move up / Move down / Remove: drop the drill-in and the queue
--- list without re-announcing either (reactivate=false on both), then
--- rebuild the list against the new queue order and re-enter it.
-local function rebuildQueueAfterMutation()
+-- The live Production queue handler, so a slot mutation can rebuild it once
+-- the engine has applied the change. A handle on the live menu, not game
+-- state.
+local queueHandler
+
+-- Order identities currently in the city's queue, slot order.
+local function queueSnapshot(city)
+    local out = {}
+    for i = 0, city:GetOrderQueueLength() - 1 do
+        local orderType, data1 = city:GetOrderFromQueue(i)
+        out[#out + 1] = tostring(orderType) .. ":" .. tostring(data1)
+    end
+    return out
+end
+
+local function sameQueue(a, b)
+    if #a ~= #b then
+        return false
+    end
+    for i = 1, #a do
+        if a[i] ~= b[i] then
+            return false
+        end
+    end
+    return true
+end
+
+-- Upper bound on waiting for a queue net message to apply. Single player
+-- applies within a frame or two; a multiplayer round trip takes longer.
+local MUTATION_WAIT_TICKS = 120
+
+-- After Move up / down / to top / to bottom / Remove. The net message only
+-- changes the queue a tick or more later, so rebuilding at once would key
+-- and announce the old order. Drop the drill-in silently, wait until the
+-- live queue matches `expected` (the order list the mutation produces),
+-- then rebuild the queue list with focus on `targetSlot` (1-based; the
+-- moved item, or the removed slot's neighbour) and speak it after the
+-- action's confirmation.
+local function rebuildQueueAfterMutation(expected, targetSlot)
     HandlerStack.removeByName("CityView.ProdActions", false)
-    HandlerStack.removeByName("CityView.Production", false)
-    pushProductionQueue()
+    local handler = queueHandler
+    local ticks = 0
+    local function settle()
+        local city = UI.GetHeadSelectedCity()
+        if city == nil or handler ~= queueHandler then
+            return
+        end
+        if not sameQueue(queueSnapshot(city), expected) then
+            ticks = ticks + 1
+            if ticks < MUTATION_WAIT_TICKS then
+                TickPump.runOnce(settle)
+                return
+            end
+            Log.warn("CityViewProduction: queue did not reach the expected order; rebuilding from the live queue")
+        end
+        handler.setItems(buildProductionQueueItems(), nil, { silent = true })
+        local slots = #expected
+        if slots > 0 then
+            handler.setIndex(math.max(1, math.min(targetSlot, slots)))
+        end
+        if HandlerStack.active() == handler then
+            handler.announceCurrent(true)
+        end
+    end
+    TickPump.runOnce(settle)
+end
+
+-- The order list after moving slot `from` to slot `to` (1-based).
+local function movedQueue(city, from, to)
+    local q = queueSnapshot(city)
+    local item = table.remove(q, from)
+    table.insert(q, to, item)
+    return q
 end
 
 local function pushQueueSlotActions(zeroIdx, slotName)
@@ -204,9 +270,10 @@ local function pushQueueSlotActions(zeroIdx, slotName)
                 if not isTurnActive() then
                     return
                 end
+                local expected = movedQueue(UI.GetHeadSelectedCity(), zeroIdx + 1, zeroIdx)
                 Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, zeroIdx - 1)
                 SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_UP"))
-                rebuildQueueAfterMutation()
+                rebuildQueueAfterMutation(expected, zeroIdx)
             end,
         })
     end
@@ -223,9 +290,10 @@ local function pushQueueSlotActions(zeroIdx, slotName)
                 if not isTurnActive() then
                     return
                 end
+                local expected = movedQueue(UI.GetHeadSelectedCity(), zeroIdx + 1, zeroIdx + 2)
                 Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, zeroIdx)
                 SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_DOWN"))
-                rebuildQueueAfterMutation()
+                rebuildQueueAfterMutation(expected, zeroIdx + 2)
             end,
         })
     end
@@ -247,11 +315,12 @@ local function pushQueueSlotActions(zeroIdx, slotName)
                 if not isTurnActive() then
                     return
                 end
+                local expected = movedQueue(UI.GetHeadSelectedCity(), zeroIdx + 1, 1)
                 for i = zeroIdx - 1, 0, -1 do
                     Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, i)
                 end
                 SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_TOP"))
-                rebuildQueueAfterMutation()
+                rebuildQueueAfterMutation(expected, 1)
             end,
         })
     end
@@ -268,11 +337,13 @@ local function pushQueueSlotActions(zeroIdx, slotName)
                 if not isTurnActive() then
                     return
                 end
-                for i = zeroIdx, UI.GetHeadSelectedCity():GetOrderQueueLength() - 2 do
+                local last = UI.GetHeadSelectedCity():GetOrderQueueLength()
+                local expected = movedQueue(UI.GetHeadSelectedCity(), zeroIdx + 1, last)
+                for i = zeroIdx, last - 2 do
                     Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, i)
                 end
                 SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_BOTTOM"))
-                rebuildQueueAfterMutation()
+                rebuildQueueAfterMutation(expected, last)
             end,
         })
     end
@@ -326,9 +397,11 @@ local function pushQueueSlotActions(zeroIdx, slotName)
             if not isTurnActive() then
                 return
             end
+            local expected = queueSnapshot(UI.GetHeadSelectedCity())
+            table.remove(expected, zeroIdx + 1)
             Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_POP_ORDER, zeroIdx)
             SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_REMOVED"))
-            rebuildQueueAfterMutation()
+            rebuildQueueAfterMutation(expected, zeroIdx + 1)
         end,
     })
 
@@ -347,7 +420,7 @@ end
 -- closes over it. Stable tags on the fixed-position entries let the re-
 -- activation path restore the cursor onto the same role item after queue
 -- length changes.
-local function buildProductionQueueItems()
+buildProductionQueueItems = function()
     local city = UI.GetHeadSelectedCity()
     if city == nil then
         return {}
@@ -568,7 +641,7 @@ local function buildProductionQueueItems()
     return items
 end
 
-pushProductionQueue = function()
+local function pushProductionQueue()
     local city = UI.GetHeadSelectedCity()
     if city == nil then
         return
@@ -612,6 +685,7 @@ pushProductionQueue = function()
         end)
     end
 
+    queueHandler = handler
     HandlerStack.push(handler)
 end
 
