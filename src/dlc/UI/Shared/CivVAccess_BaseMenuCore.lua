@@ -600,7 +600,7 @@ local function restoreFocusPath(self, path)
         items = item:children()
     end
     if #indices == 0 then
-        indices[1] = 1
+        indices[1] = nextValidIndex(topLevelItems(self), 0, 1) or 1
     end
     self._indices = indices
     self._level = #indices
@@ -1555,10 +1555,19 @@ function BaseMenu.create(spec)
     -- and reset to level 1. Silent while the focused item survives. When a
     -- keyed item on the cursor path is gone and this menu is what the player
     -- is on, the new landing item is spoken so Enter never acts on a row the
-    -- player has not heard. Callers that want an announcement after any
+    -- player has not heard (queued, so it trails any confirmation already
+    -- speaking). Callers that want an announcement after any
     -- rebuild call refresh() (dynamic preambles) or announceCurrent().
-    function self.setItems(items, tabIndex)
+    --
+    -- opts (optional table):
+    --   fresh   the new list is a different list, not a rebuild of this
+    --           one (a drill into a sub-page): land on its first navigable
+    --           item at level 1, silently.
+    --   silent  never speak a moved focus; the caller speaks the landing
+    --           itself (a rebuild run inside its own activation speech).
+    function self.setItems(items, tabIndex, opts)
         Log.check(type(items) == "table", "setItems: items must be a table")
+        opts = opts or {}
         local isCurrent = not self.tabs or (tabIndex or self._tabIndex) == self._tabIndex
         local path = isCurrent and captureFocusPath(self) or nil
         if self.tabs then
@@ -1568,13 +1577,20 @@ function BaseMenu.create(spec)
         else
             self._items = items
         end
-        if isCurrent then
+        if isCurrent and opts.fresh then
+            self._level = 1
+            self._indices = { nextValidIndex(items, 0, 1) or 1 }
+            resetSearch(self)
+        elseif isCurrent then
             local lost = restoreFocusPath(self, path)
             resetSearch(self)
-            if lost and isLiveFocus(self) then
+            if lost and not opts.silent and isLiveFocus(self) then
                 local item = currentItems(self)[currentIndex(self)]
                 if item ~= nil and item:isNavigable() then
-                    landingSpeak(self, item)
+                    -- Queued: a rebuild that follows the player's own action
+                    -- (removing a row) lands after that action's confirmation
+                    -- rather than cutting it off.
+                    landingSpeak(self, item, true)
                 end
             end
         end

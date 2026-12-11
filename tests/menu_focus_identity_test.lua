@@ -59,7 +59,7 @@ function M.test_gone_key_lands_on_following_neighbour_and_speaks()
     T.eq(focusedLabel(h), "Settler", "next old sibling wins the distance tie")
     T.eq(#speaks, 1)
     T.eq(speaks[1].text, "Settler")
-    T.truthy(speaks[1].interrupt, "moved focus interrupts")
+    T.falsy(speaks[1].interrupt, "moved focus queues behind any confirmation")
 end
 
 function M.test_gone_key_falls_back_to_preceding_neighbour_at_end()
@@ -150,6 +150,35 @@ function M.test_moved_focus_silent_when_menu_not_on_top()
     h.setItems(rows({ "Archer", "Settler" }))
     T.eq(focusedLabel(h), "Settler", "cursor still moves")
     T.eq(#speaks, 0, "covered menu does not speak")
+end
+
+function M.test_fresh_option_lands_on_first_item_silently()
+    setup()
+    local h = openMenu(rows({ "Archer", "Warrior", "Settler" }))
+    h.setIndex(3)
+    h.setItems({
+        BaseMenuItems.Text({
+            labelText = "hidden",
+            visibilityControl = {
+                IsHidden = function()
+                    return true
+                end,
+            },
+        }),
+        row("Gold", "gold"),
+        row("Unit", "unit"),
+    }, nil, { fresh = true })
+    T.eq(focusedLabel(h), "Gold", "first navigable item")
+    T.eq(#speaks, 0)
+end
+
+function M.test_silent_option_suppresses_moved_focus_speech()
+    setup()
+    local h = openMenu(rows({ "Archer", "Warrior", "Settler" }))
+    h.setIndex(2)
+    h.setItems(rows({ "Archer", "Settler" }), nil, { silent = true })
+    T.eq(focusedLabel(h), "Settler", "focus still moves to the neighbour")
+    T.eq(#speaks, 0)
 end
 
 return M
