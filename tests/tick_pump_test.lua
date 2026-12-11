@@ -184,4 +184,91 @@ function M.test_subscriber_error_caught_and_logged()
     T.truthy(#errors >= 1)
 end
 
+-- Closed Contexts ------------------------------------------------------------
+-- The queues live on civvaccess_shared and drain from whichever Context
+-- pumps. A Context whose env the engine wipes (exit to main menu, load from
+-- game) leaves its subscribers and one-shots behind; they must be dropped,
+-- not run and throw every frame.
+
+-- Load TickPump into a separate env standing in for another Context, and
+-- return that env plus a function that wipes it the way the engine does.
+local function otherContext()
+    local env = setmetatable({}, { __index = _G })
+    local chunk = assert(loadfile("src/dlc/UI/Shared/CivVAccess_TickPump.lua"))
+    setfenv(chunk, env)
+    chunk()
+    local function wipe()
+        for k in pairs(env) do
+            env[k] = nil
+        end
+        setmetatable(env, nil)
+    end
+    return env, wipe
+end
+
+function M.test_subscriber_from_a_closed_context_is_dropped()
+    setup()
+    local env, wipe = otherContext()
+    local deadRuns, liveRuns = 0, 0
+    env.TickPump.subscribe("dead", function()
+        deadRuns = deadRuns + 1
+    end)
+    TickPump.subscribe("live", function()
+        liveRuns = liveRuns + 1
+    end)
+    wipe()
+    TickPump.tick()
+    TickPump.tick()
+    T.eq(deadRuns, 0)
+    T.eq(liveRuns, 2)
+    T.eq(#errors, 0, "dropped quietly, not run and failed")
+    T.eq(civvaccess_shared.tickSubscribers["dead"], nil, "removed, not re-checked every frame")
+end
+
+function M.test_one_shot_from_a_closed_context_is_dropped()
+    setup()
+    local env, wipe = otherContext()
+    local ran = false
+    env.TickPump.runOnce(function()
+        ran = true
+    end)
+    wipe()
+    TickPump.tick()
+    T.falsy(ran)
+    T.eq(#errors, 0)
+end
+
+function M.test_one_shot_carrying_a_key_from_a_closed_context_is_dropped()
+    -- The key-carrying wrapper is the case that threw at load-from-game.
+    setup()
+    local env, wipe = otherContext()
+    SpeechPipeline.keyPressed()
+    local ran = false
+    env.TickPump.runOnce(function()
+        ran = true
+    end)
+    wipe()
+    TickPump.tick()
+    T.falsy(ran)
+    T.eq(#errors, 0)
+end
+
+function M.test_active_handler_from_a_closed_context_does_not_tick()
+    setup()
+    local ticked = false
+    HandlerStack.push({ name = "live" })
+    HandlerStack.push({
+        name = "stranded",
+        _envProbe = function()
+            return false
+        end,
+        tick = function()
+            ticked = true
+        end,
+    })
+    TickPump.tick()
+    T.falsy(ticked)
+    T.eq(HandlerStack.active().name, "live", "evicted from the stack")
+end
+
 return M

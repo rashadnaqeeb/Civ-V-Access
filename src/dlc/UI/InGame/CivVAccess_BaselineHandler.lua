@@ -442,6 +442,13 @@ function BaselineHandler.create()
     return {
         name = "Baseline",
         capturesAllInput = true,
+        -- Same dead-env probe as Scanner. Baseline is the floor of the
+        -- in-game stack and nothing pops it when the player exits to the
+        -- main menu; without the probe it would outlive WorldView's env as
+        -- a capturesAllInput barrier under every front-end screen.
+        _envProbe = function()
+            return SpeechPipeline ~= nil
+        end,
         passthroughKeys = passthroughKeys,
         bindings = bindings,
     }
