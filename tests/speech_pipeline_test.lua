@@ -503,4 +503,117 @@ function M.test_rule_answering_restores_scope_after_error()
     T.eq(spoken[1].interrupt, false, "scope did not leak past the failed callback")
 end
 
+-- One key, several lines ----------------------------------------------------
+
+-- Push a handler under the rule handler whose re-exposure re-reads itself.
+local function pushParent(label)
+    HandlerStack.push({
+        name = "parent",
+        onActivate = function()
+            SpeechPipeline.speak(label)
+        end,
+    })
+end
+
+function M.test_rule_slow_binding_still_answers_its_key()
+    -- A binding doing slow synchronous work (deleting a save file) outlasts
+    -- the window's time cap; its confirmation is still the key's answer.
+    setupRule()
+    bind(function()
+        now = 1.1
+        SpeechPipeline.speak("Save deleted")
+    end)
+    press(KEY_A)
+    T.eq(spoken[1].interrupt, true)
+end
+
+function M.test_rule_reexposed_screen_follows_the_confirmation()
+    setupRule()
+    pushParent("Production queue")
+    bind(function()
+        SpeechPipeline.speak("moved up")
+        HandlerStack.removeByName("rule", true)
+    end)
+    spoken = T.captureSpeech()
+    press(KEY_A)
+    T.eq(#spoken, 2)
+    T.eq(spoken[1].text, "moved up")
+    T.eq(spoken[1].interrupt, true)
+    T.eq(spoken[2].text, "Production queue")
+    T.eq(spoken[2].interrupt, false, "the re-read queues behind the answer")
+end
+
+function M.test_rule_reexposed_screen_alone_answers_the_key()
+    -- Esc closing a screen: the parent's re-read is the whole answer.
+    setupRule()
+    pushParent("map mode")
+    bind(function()
+        HandlerStack.removeByName("rule", true)
+    end)
+    spoken = T.captureSpeech()
+    press(KEY_A)
+    T.eq(spoken[1].text, "map mode")
+    T.eq(spoken[1].interrupt, true)
+end
+
+function M.test_rule_answer_after_reexposure_still_replaces_it()
+    -- A sub-menu closes (parent re-reads), then the real answer speaks: the
+    -- answer replaces the re-read rather than waiting behind it.
+    setupRule()
+    pushParent("text field, old")
+    bind(function()
+        HandlerStack.removeByName("rule", true)
+        SpeechPipeline.speak("new value")
+    end)
+    spoken = T.captureSpeech()
+    press(KEY_A)
+    T.eq(spoken[2].text, "new value")
+    T.eq(spoken[2].interrupt, true)
+end
+
+function M.test_rule_screen_opened_by_the_answer_follows_it()
+    setupRule()
+    bind(function()
+        SpeechPipeline.speak("building Warrior")
+        SpeechPipeline.speak("Choose production", SpeechPipeline.SCREEN)
+    end)
+    press(KEY_A)
+    T.eq(spoken[2].interrupt, false)
+end
+
+function M.test_rule_screen_as_first_line_interrupts_in_a_key()
+    setupRule()
+    bind(function()
+        SpeechPipeline.speak("Options", SpeechPipeline.SCREEN)
+    end)
+    press(KEY_A)
+    T.eq(spoken[1].interrupt, true)
+end
+
+function M.test_rule_repeat_within_one_answer_is_spoken_once()
+    -- Ctrl+Space names the blocker, then the screen it opens has the same
+    -- title.
+    setupRule()
+    bind(function()
+        SpeechPipeline.speak("CHOOSE RESEARCH")
+        SpeechPipeline.speak("Choose Research", SpeechPipeline.SCREEN)
+        SpeechPipeline.speak("Pottery", SpeechPipeline.MORE)
+    end)
+    press(KEY_A)
+    T.eq(#spoken, 2)
+    T.eq(spoken[2].text, "Pottery")
+end
+
+function M.test_rule_same_words_for_a_new_key_are_spoken_again()
+    setupRule()
+    bind(function()
+        SpeechPipeline.speak("grassland")
+    end)
+    press(KEY_A)
+    TickPump.tick()
+    now = 1
+    press(KEY_A)
+    T.eq(#spoken, 2)
+end
+
 return M
