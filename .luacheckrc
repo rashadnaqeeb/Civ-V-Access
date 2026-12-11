@@ -84,6 +84,12 @@ read_globals = {
     -- offline suite stubs it (see the tests-section entry).
     "rpc",
 
+    -- Debug dev-server binding: proxy-injected only when the dev server is
+    -- enabled (marker file / env var), absent otherwise. Only
+    -- CivVAccess_DevServer.lua and the Log wrapper touch it; the offline
+    -- suite stubs it (see the tests-section entry).
+    "devserver",
+
     -- Proxy-injected modifier-key probe (GetAsyncKeyState-backed). Read-only
     -- from mod code; tests monkey-patch it (see the tests-section entry).
     "civvaccess_keys",
@@ -212,7 +218,7 @@ globals = {
     "RevealAnnounce", "ForeignUnitSnapshot", "ForeignUnitWatch", "ForeignClearWatch",
     "HotseatCursor", "HotseatMessageBuffer", "MultiplayerTurnEnd",
     "MultiplayerRewards", "MPEndTurnReminder",
-    "Rpc",
+    "Rpc", "DevServer",
 
     -- Base-game helpers pulled in by TechTree's include chain
     -- (TechHelpInclude.lua defines GetHelpTextForTech). Our TechTreeLogic
@@ -382,6 +388,9 @@ files["tests/"] = {
         -- Proxy-injected MCP-bridge mailbox. rpc_test installs a capture
         -- stub to feed requests in and inspect the JSON replies.
         "rpc",
+        -- Proxy-injected dev-server binding. dev_server_test installs a
+        -- capture stub to feed requests in and inspect the replies.
+        "devserver",
         -- Mod modules the test suites exercise directly.
         "UnitSpeech", "Pathfinder", "RoutePathfinder",
         "ScannerBackendTerrain", "EmpireStatus",

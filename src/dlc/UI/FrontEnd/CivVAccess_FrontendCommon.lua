@@ -60,3 +60,6 @@ include("CivVAccess_VolumeControl")
 include("CivVAccess_BeaconRange")
 include("CivVAccess_BeaconVolume")
 include("CivVAccess_Settings")
+-- Debug-only dev server; returns at its first line unless the proxy enabled
+-- it. Last, so it sees every module above.
+include("CivVAccess_DevServer")

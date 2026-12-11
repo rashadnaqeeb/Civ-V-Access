@@ -15,7 +15,12 @@
 #pragma comment(lib, "Ole32.lib")
 #pragma comment(lib, "Winhttp.lib")
 #pragma comment(lib, "Shell32.lib")
+#pragma comment(lib, "Ws2_32.lib")
 
+/* winsock2.h must precede windows.h, which otherwise drags in the
+   incompatible winsock 1 header. */
+#include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
 #include <winhttp.h>
 #include <shellapi.h>
@@ -63,6 +68,67 @@ static void proxy_log(const char *fmt, ...) {
     vfprintf(g_logfile, fmt, ap);
     va_end(ap);
     fflush(g_logfile);
+}
+
+/* === Dev server: state shared with the Tolk, key and window hooks ===
+   The server itself lives in its own section further down. These globals
+   sit up here because the Tolk wrappers, the modifier probes, the audio
+   focus gate and the window subclass all read them. Every one of them is
+   inert unless g_devEnabled, which only an explicit marker file or env var
+   sets (dev_init_config, called from DllMain). */
+static int g_devEnabled = 0;
+/* 1 = mod speech and mod audio cues are silenced while an agent drives.
+   Set by any driving request, cleared by /mute or the player's next
+   physical key press or click (keepfocus_wndproc). */
+static volatile LONG g_devMuted = 0;
+/* The audio gate is applied on the game thread (devserver.poll), never
+   from the HTTP thread, so a mute flip only marks it dirty there. */
+static volatile LONG g_devMuteDirty = 0;
+/* Modifier bits (1 Shift, 2 Ctrl, 4 Alt) the dev server is holding down
+   for an injected chord. civvaccess_keys ORs them into the hardware state,
+   because GetAsyncKeyState never sees a posted WM_KEYDOWN. */
+static volatile LONG g_devInjectedMods = 0;
+/* lParam bit 28 (reserved by Win32 for keyboard messages) marks a key the
+   dev server posted, so the window subclass can tell it from a physical
+   press. */
+#define DEV_INJECT_MARK 0x10000000
+
+/* Ring of numbered lines (speech, mod log). Indices are global and
+   monotonic; slot = index % DEV_RING_SIZE. */
+#define DEV_RING_SIZE 2000
+#define DEV_LINE_INTERRUPT 1
+typedef struct {
+    char *text;
+    unsigned flags;
+    DWORD ms;
+} dev_line_t;
+typedef struct {
+    CRITICAL_SECTION lock;
+    dev_line_t lines[DEV_RING_SIZE];
+    unsigned next;
+    DWORD lastMs;
+} dev_ring_t;
+static dev_ring_t g_devSpeech;
+static dev_ring_t g_devLog;
+static DWORD g_devStartMs = 0;
+
+static void dev_ring_push(dev_ring_t *r, const char *text, size_t len, unsigned flags) {
+    char *copy;
+    dev_line_t *slot;
+    if (!g_devEnabled || text == NULL) return;
+    copy = (char *)malloc(len + 1);
+    if (!copy) return;
+    memcpy(copy, text, len);
+    copy[len] = 0;
+    EnterCriticalSection(&r->lock);
+    slot = &r->lines[r->next % DEV_RING_SIZE];
+    free(slot->text);
+    slot->text = copy;
+    slot->flags = flags;
+    slot->ms = GetTickCount() - g_devStartMs;
+    r->lastMs = GetTickCount();
+    r->next++;
+    LeaveCriticalSection(&r->lock);
 }
 
 /* === Original DLL === */
@@ -318,20 +384,35 @@ static int lt_detectScreenReader(lua_State *L) {
 static int lt_hasSpeech(lua_State *L) { ensure_tolk(); ORIG_lua_pushboolean(L, pTolk_HasSpeech?pTolk_HasSpeech():0); return 1; }
 static int lt_hasBraille(lua_State *L) { ensure_tolk(); ORIG_lua_pushboolean(L, pTolk_HasBraille?pTolk_HasBraille():0); return 1; }
 
+/* The dev server's speech log is taken here, at the Tolk boundary: it
+   records exactly what reached the screen reader (after TextFilter, the
+   speech rule and dedupe), whichever module spoke it. While the dev mute
+   is on the line is logged but not spoken, and the call reports success so
+   the Lua side behaves as it would unmuted. */
 static int lt_output(lua_State *L) {
+    size_t len = 0;
     ensure_tolk();
-    const char *s = ORIG_luaL_checklstring(L,1,NULL);
+    const char *s = ORIG_luaL_checklstring(L,1,&len);
     int intr = ORIG_lua_toboolean(L,2);
     int r = 0;
+    if (g_devEnabled) {
+        dev_ring_push(&g_devSpeech, s, len, intr ? DEV_LINE_INTERRUPT : 0);
+        if (g_devMuted) { ORIG_lua_pushboolean(L,1); return 1; }
+    }
     if (pTolk_Output && s) { wchar_t *w=utf8_to_wide(s); if(w){r=pTolk_Output(w,intr);free(w);} }
     ORIG_lua_pushboolean(L,r); return 1;
 }
 
 static int lt_speak(lua_State *L) {
+    size_t len = 0;
     ensure_tolk();
-    const char *s = ORIG_luaL_checklstring(L,1,NULL);
+    const char *s = ORIG_luaL_checklstring(L,1,&len);
     int intr = ORIG_lua_toboolean(L,2);
     int r = 0;
+    if (g_devEnabled) {
+        dev_ring_push(&g_devSpeech, s, len, intr ? DEV_LINE_INTERRUPT : 0);
+        if (g_devMuted) { ORIG_lua_pushboolean(L,1); return 1; }
+    }
     if (pTolk_Speak && s) { wchar_t *w=utf8_to_wide(s); if(w){r=pTolk_Speak(w,intr);free(w);} }
     ORIG_lua_pushboolean(L,r); return 1;
 }
@@ -340,11 +421,16 @@ static int lt_braille(lua_State *L) {
     ensure_tolk();
     const char *s = ORIG_luaL_checklstring(L,1,NULL);
     int r = 0;
+    if (g_devEnabled && g_devMuted) { ORIG_lua_pushboolean(L,1); return 1; }
     if (pTolk_Braille && s) { wchar_t *w=utf8_to_wide(s); if(w){r=pTolk_Braille(w);free(w);} }
     ORIG_lua_pushboolean(L,r); return 1;
 }
 
-static int lt_silence(lua_State *L) { ensure_tolk(); ORIG_lua_pushboolean(L, pTolk_Silence?pTolk_Silence():0); return 1; }
+static int lt_silence(lua_State *L) {
+    ensure_tolk();
+    if (g_devEnabled && g_devMuted) { ORIG_lua_pushboolean(L,1); return 1; }
+    ORIG_lua_pushboolean(L, pTolk_Silence?pTolk_Silence():0); return 1;
+}
 static int lt_isLoaded(lua_State *L) { ORIG_lua_pushboolean(L, pTolk_IsLoaded?pTolk_IsLoaded():0); return 1; }
 static int lt_isSpeaking(lua_State *L) { ensure_tolk(); ORIG_lua_pushboolean(L, pTolk_IsSpeaking?pTolk_IsSpeaking():0); return 1; }
 
@@ -630,18 +716,19 @@ static void register_civvaccess_shared(lua_State *L) {
    fallback to UI.*KeyDown so an old proxy paired with newer Lua still
    limps along. */
 
+/* g_devInjectedMods is always 0 unless the dev server is posting a chord. */
 static int lk_isShiftDown(lua_State *L) {
-    ORIG_lua_pushboolean(L, (GetAsyncKeyState(VK_SHIFT) & 0x8000) ? 1 : 0);
+    ORIG_lua_pushboolean(L, ((GetAsyncKeyState(VK_SHIFT) & 0x8000) || (g_devInjectedMods & 1)) ? 1 : 0);
     return 1;
 }
 
 static int lk_isCtrlDown(lua_State *L) {
-    ORIG_lua_pushboolean(L, (GetAsyncKeyState(VK_CONTROL) & 0x8000) ? 1 : 0);
+    ORIG_lua_pushboolean(L, ((GetAsyncKeyState(VK_CONTROL) & 0x8000) || (g_devInjectedMods & 2)) ? 1 : 0);
     return 1;
 }
 
 static int lk_isAltDown(lua_State *L) {
-    ORIG_lua_pushboolean(L, (GetAsyncKeyState(VK_MENU) & 0x8000) ? 1 : 0);
+    ORIG_lua_pushboolean(L, ((GetAsyncKeyState(VK_MENU) & 0x8000) || (g_devInjectedMods & 4)) ? 1 : 0);
     return 1;
 }
 
@@ -812,9 +899,11 @@ static void apply_focus_volume(void) {
        lives on g_beaconGroup. Both groups keep their volumes across the
        gate so a focus regain restores instantly without recomputing.
        Keep-focus mode bypasses the mute entirely: the whole point of that
-       mode is a game that stays alive and audible in the background. */
+       mode is a game that stays alive and audible in the background. The
+       dev server's mute silences mod cues along with speech. */
     ma_engine_set_volume(&g_audioEngine,
-                         (g_isFocused || (g_keepFocusSpoof && keepfocus_window_usable()))
+                         ((g_isFocused || (g_keepFocusSpoof && keepfocus_window_usable()))
+                          && !g_devMuted)
                              ? 1.0f : 0.0f);
 }
 
@@ -1708,6 +1797,825 @@ static void register_rpc(lua_State *L) {
     proxy_log("register_rpc: L=%p done\n", (void*)L);
 }
 
+/* === Dev server ===
+   A debug-only HTTP endpoint on 127.0.0.1 that lets an agent drive and
+   inspect the running game: evaluate Lua in a Context's live env, send keys,
+   read back what was spoken and what the mod logged, wait for a condition,
+   quit. Full reference: docs/llm-docs/dev-server.md.
+
+   Off unless explicitly enabled: an env var CIVVACCESS_DEVSERVER, or a
+   marker file CivVAccess_DevServer.enable next to this DLL in the game
+   install (a Steam launch does not inherit environment variables, so the
+   marker is the usual switch). Neither ships in any package, so a player's
+   install never opens a socket, never starts the thread and never sees the
+   `devserver` Lua table. Nothing here touches game state on its own; the
+   proxy and the DLC's UI Lua are not part of the multiplayer hash, and a
+   sighted partner has neither.
+
+   Why HTTP rather than the MCP bridge's file mailbox: the mailbox is the
+   player-facing channel, always on, whitelisted and read-only by design,
+   with a 250 ms pickup and a single slot on a Documents path that may be
+   cloud-synced. A dev loop needs arbitrary Lua, key injection and
+   sub-frame round trips from curl or a script, which must never be
+   reachable in a player's game. So the two share nothing but the pattern:
+   a worker thread owns all blocking I/O and the game thread only pops a
+   slot under a lock.
+
+   Threading. One server thread accepts and serves one connection at a
+   time. Routes that need nothing from Lua (health, speech, log, lualog,
+   mute, forced quit) are answered on that thread. Every other route becomes
+   the single pending job; CivVAccess_DevServer.lua pops it from a TickPump
+   subscriber with devserver.poll(), runs it on the game thread (possibly
+   across several frames), and hands the plain-text reply to
+   devserver.respond(). The server thread waits on an event with a timeout;
+   a job nobody picked up is withdrawn (503) and a job that overran is
+   abandoned (504), after which its late reply is dropped by id. */
+
+#define DEV_DEFAULT_PORT 8774
+#define DEV_MAX_HEADER (16 * 1024)
+#define DEV_MAX_BODY (1024 * 1024)
+/* How long a job may sit unclaimed before the server gives up on Lua: a
+   Context with a TickPump runs every frame, so seconds of silence mean no
+   pump is installed right now (map generation, a screen without one). */
+#define DEV_PICKUP_MS 5000
+#define DEV_JOB_MS 30000
+
+static int g_devPort = DEV_DEFAULT_PORT;
+static volatile LONG g_devLastPoll = 0;
+static volatile LONG g_devPolls = 0;
+
+typedef struct {
+    LONG id;       /* 0 = no job */
+    int state;     /* 0 pending, 1 taken by Lua, 2 answered */
+    char *route, *query, *body;
+    size_t bodyLen;
+    char *result;
+    size_t resultLen;
+    int status;
+} dev_job_t;
+static CRITICAL_SECTION g_devJobLock;
+static dev_job_t g_devJob;
+static HANDLE g_devJobDone = NULL;
+static LONG g_devNextJobId = 0;
+
+/* --- small growable buffer --- */
+typedef struct { char *data; size_t len, cap; } dev_buf_t;
+
+static void dev_buf_append(dev_buf_t *b, const char *s, size_t n) {
+    if (b->len + n + 1 > b->cap) {
+        size_t cap = b->cap ? b->cap : 1024;
+        char *p;
+        while (b->len + n + 1 > cap) cap *= 2;
+        p = (char *)realloc(b->data, cap);
+        if (!p) return;
+        b->data = p;
+        b->cap = cap;
+    }
+    memcpy(b->data + b->len, s, n);
+    b->len += n;
+    b->data[b->len] = 0;
+}
+
+static void dev_buf_str(dev_buf_t *b, const char *s) { dev_buf_append(b, s, strlen(s)); }
+
+static void dev_buf_printf(dev_buf_t *b, const char *fmt, ...) {
+    char tmp[1024];
+    int n;
+    va_list ap;
+    va_start(ap, fmt);
+    n = _vsnprintf(tmp, sizeof(tmp) - 1, fmt, ap);
+    va_end(ap);
+    if (n < 0 || n >= (int)sizeof(tmp) - 1) n = (int)sizeof(tmp) - 1;
+    tmp[n] = 0;
+    dev_buf_append(b, tmp, (size_t)n);
+}
+
+static char *dev_strndup(const char *s, size_t n) {
+    char *p = (char *)malloc(n + 1);
+    if (p) { memcpy(p, s, n); p[n] = 0; }
+    return p;
+}
+
+/* --- configuration (DllMain) --- */
+
+/* Marker file contents are optional "key=value" lines: port=NNNN, mute=1.
+   The env vars CIVVACCESS_DEVSERVER (1 or a port number) and
+   CIVVACCESS_DEV_MUTE=1 do the same for a process launched with them. */
+static void dev_init_config(HINSTANCE hinst) {
+    char path[MAX_PATH], env[32], *s;
+    int startMuted = 0;
+    FILE *f;
+    DWORD n;
+
+    GetModuleFileNameA(hinst, path, MAX_PATH);
+    s = strrchr(path, '\\');
+    if (s) strcpy(s + 1, "CivVAccess_DevServer.enable");
+    f = fopen(path, "r");
+    if (f) {
+        char line[128];
+        g_devEnabled = 1;
+        while (fgets(line, sizeof(line), f)) {
+            int v;
+            if (sscanf(line, " port = %d", &v) == 1 && v > 0 && v < 65536) g_devPort = v;
+            if (sscanf(line, " mute = %d", &v) == 1) startMuted = v ? 1 : 0;
+        }
+        fclose(f);
+        proxy_log("devserver: marker found at %s\n", path);
+    }
+    n = GetEnvironmentVariableA("CIVVACCESS_DEVSERVER", env, sizeof(env));
+    if (n > 0 && n < sizeof(env) && strcmp(env, "0") != 0) {
+        int v = atoi(env);
+        g_devEnabled = 1;
+        if (v > 1 && v < 65536) g_devPort = v;
+        proxy_log("devserver: enabled by CIVVACCESS_DEVSERVER=%s\n", env);
+    }
+    n = GetEnvironmentVariableA("CIVVACCESS_DEV_MUTE", env, sizeof(env));
+    if (n > 0 && n < sizeof(env) && strcmp(env, "0") != 0) startMuted = 1;
+
+    if (!g_devEnabled) return;
+    g_devStartMs = GetTickCount();
+    InitializeCriticalSection(&g_devSpeech.lock);
+    InitializeCriticalSection(&g_devLog.lock);
+    InitializeCriticalSection(&g_devJobLock);
+    g_devJobDone = CreateEventA(NULL, FALSE, FALSE, NULL);
+    if (startMuted) InterlockedExchange(&g_devMuted, 1);
+    proxy_log("devserver: enabled, port %d, start muted %d\n", g_devPort, startMuted);
+}
+
+/* --- query strings --- */
+
+static int dev_hexval(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+/* Percent-decodes in place. '+' stays '+' (key chords use it); spaces
+   travel as %20. */
+static void dev_url_decode(char *s) {
+    char *o = s;
+    while (*s) {
+        if (*s == '%' && dev_hexval(s[1]) >= 0 && dev_hexval(s[2]) >= 0) {
+            *o++ = (char)(dev_hexval(s[1]) * 16 + dev_hexval(s[2]));
+            s += 3;
+        } else {
+            *o++ = *s++;
+        }
+    }
+    *o = 0;
+}
+
+static int dev_param(const char *query, const char *name, char *out, size_t outlen) {
+    size_t nlen = strlen(name);
+    const char *p = query;
+    if (!query) return 0;
+    while (*p) {
+        const char *end = strchr(p, '&');
+        size_t seg = end ? (size_t)(end - p) : strlen(p);
+        if (seg >= nlen && strncmp(p, name, nlen) == 0 && (seg == nlen || p[nlen] == '=')) {
+            size_t vlen = seg > nlen ? seg - nlen - 1 : 0;
+            if (vlen >= outlen) vlen = outlen - 1;
+            memcpy(out, p + nlen + (seg > nlen ? 1 : 0), vlen);
+            out[vlen] = 0;
+            dev_url_decode(out);
+            return 1;
+        }
+        if (!end) break;
+        p = end + 1;
+    }
+    return 0;
+}
+
+static long dev_param_long(const char *query, const char *name, long dflt) {
+    char v[32];
+    if (!dev_param(query, name, v, sizeof(v)) || v[0] == 0) return dflt;
+    return strtol(v, NULL, 10);
+}
+
+/* --- rings --- */
+
+/* Appends "cursor: N" then "i: text" for every line newer than `since`,
+   optionally filtered by substring and with per-line detail. Newlines in a
+   line are flattened so each entry stays one line. */
+static void dev_ring_render(dev_ring_t *r, unsigned since, const char *grep,
+                            int detail, dev_buf_t *out, int withCursor) {
+    unsigned i, first;
+    EnterCriticalSection(&r->lock);
+    first = r->next > DEV_RING_SIZE ? r->next - DEV_RING_SIZE : 0;
+    if (since > first) first = since;
+    if (withCursor) dev_buf_printf(out, "cursor: %u\n", r->next);
+    for (i = first; i < r->next; i++) {
+        dev_line_t *ln = &r->lines[i % DEV_RING_SIZE];
+        char *c;
+        size_t start;
+        if (!ln->text) continue;
+        if (grep && grep[0] && !strstr(ln->text, grep)) continue;
+        if (detail) {
+            dev_buf_printf(out, "%u +%lums %s: ", i, (unsigned long)ln->ms,
+                           (ln->flags & DEV_LINE_INTERRUPT) ? "interrupt" : "queue");
+        } else {
+            dev_buf_printf(out, "%u: ", i);
+        }
+        start = out->len;
+        dev_buf_str(out, ln->text);
+        for (c = out->data + start; c && *c; c++) {
+            if (*c == '\n' || *c == '\r') *c = ' ';
+        }
+        dev_buf_str(out, "\n");
+    }
+    LeaveCriticalSection(&r->lock);
+}
+
+static unsigned dev_ring_next(dev_ring_t *r) {
+    unsigned n;
+    EnterCriticalSection(&r->lock);
+    n = r->next;
+    LeaveCriticalSection(&r->lock);
+    return n;
+}
+
+/* Blocks the server thread (never the game) until the ring has a line
+   newer than `since` or waitMs elapses. */
+static void dev_ring_wait(dev_ring_t *r, unsigned since, long waitMs) {
+    DWORD deadline;
+    if (waitMs <= 0) return;
+    if (waitMs > 120000) waitMs = 120000;
+    deadline = GetTickCount() + (DWORD)waitMs;
+    while (dev_ring_next(r) <= since && (LONG)(deadline - GetTickCount()) > 0) Sleep(20);
+}
+
+/* --- C-side routes --- */
+
+static void dev_set_muted(int on, const char *why) {
+    LONG prev = InterlockedExchange(&g_devMuted, on ? 1 : 0);
+    if (prev != (on ? 1 : 0)) {
+        InterlockedExchange(&g_devMuteDirty, 1);
+        proxy_log("devserver: mute %s (%s)\n", on ? "on" : "off", why);
+    }
+}
+
+static void dev_route_health(dev_buf_t *out) {
+    char path[MAX_PATH];
+    LONG lastPoll = g_devLastPoll;
+    GetModuleFileNameA(g_hProxyDll, path, MAX_PATH);
+    dev_buf_str(out, "ok\n");
+    dev_buf_printf(out, "pid: %lu\n", GetCurrentProcessId());
+    dev_buf_printf(out, "port: %d\n", g_devPort);
+    dev_buf_printf(out, "proxy: %s\n", path);
+    dev_buf_printf(out, "uptime ms: %lu\n", (unsigned long)(GetTickCount() - g_devStartMs));
+    dev_buf_printf(out, "lua polls: %ld\n", (long)g_devPolls);
+    if (g_devPolls > 0) {
+        dev_buf_printf(out, "last lua poll ms ago: %lu\n",
+                       (unsigned long)(GetTickCount() - (DWORD)lastPoll));
+    } else {
+        dev_buf_str(out, "last lua poll ms ago: never\n");
+    }
+    dev_buf_printf(out, "game window: %s\n", g_gameWnd ? "found" : "not found");
+    dev_buf_printf(out, "window focused: %s\n", g_isFocused ? "yes" : "no");
+    dev_buf_printf(out, "keep focus: %s\n", g_keepFocusSpoof ? "on" : "off");
+    dev_buf_printf(out, "speech muted: %s\n", g_devMuted ? "yes" : "no");
+    dev_buf_printf(out, "speech cursor: %u\n", dev_ring_next(&g_devSpeech));
+    dev_buf_printf(out, "log cursor: %u\n", dev_ring_next(&g_devLog));
+}
+
+/* Tail of the engine's Lua.log, which also carries the runtime errors the
+   engine catches around Context callbacks (those never pass through the
+   mod's Log wrapper). Exists only with LoggingEnabled=1 in config.ini. */
+static void dev_route_lualog(const char *query, dev_buf_t *out) {
+    wchar_t docs[MAX_PATH], path[MAX_PATH];
+    char grep[256];
+    long lines = dev_param_long(query, "lines", 100);
+    HANDLE h;
+    DWORD size, got = 0, readFrom;
+    char *buf, *p, *start;
+    long count = 0;
+    int hasGrep = dev_param(query, "grep", grep, sizeof(grep)) && grep[0];
+
+    if (FAILED(SHGetFolderPathW(NULL, CSIDL_PERSONAL, NULL, SHGFP_TYPE_CURRENT, docs))) {
+        dev_buf_str(out, "[error] could not resolve the Documents folder\n");
+        return;
+    }
+    _snwprintf(path, MAX_PATH - 1,
+               L"%s\\My Games\\Sid Meier's Civilization 5\\Logs\\Lua.log", docs);
+    path[MAX_PATH - 1] = 0;
+    h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) {
+        dev_buf_str(out, "[error] Lua.log not found (set LoggingEnabled = 1 in config.ini)\n");
+        return;
+    }
+    size = GetFileSize(h, NULL);
+    readFrom = size > 4 * 1024 * 1024 ? size - 4 * 1024 * 1024 : 0;
+    SetFilePointer(h, (LONG)readFrom, NULL, FILE_BEGIN);
+    buf = (char *)malloc(size - readFrom + 1);
+    if (!buf) { CloseHandle(h); return; }
+    ReadFile(h, buf, size - readFrom, &got, NULL);
+    CloseHandle(h);
+    buf[got] = 0;
+    if (lines <= 0) lines = 100;
+    /* Walk back from the end counting matching lines. */
+    start = buf;
+    for (p = buf + got; p > buf; ) {
+        char *ls = p - 1;
+        char saved;
+        while (ls > buf && ls[-1] != '\n') ls--;
+        saved = *p;
+        *p = 0;
+        if (!hasGrep || strstr(ls, grep)) {
+            if (++count > lines) { *p = saved; start = p; break; }
+        }
+        *p = saved;
+        p = ls;
+    }
+    for (p = start; *p; ) {
+        char *e = strchr(p, '\n');
+        size_t n = e ? (size_t)(e - p + 1) : strlen(p);
+        char saved = p[n];
+        p[n] = 0;
+        if (!hasGrep || strstr(p, grep)) dev_buf_append(out, p, n);
+        p[n] = saved;
+        p += n;
+    }
+    free(buf);
+}
+
+/* --- game-thread job handoff --- */
+
+/* Routes served by CivVAccess_DevServer.lua. Anything else is a 404. */
+static const char *g_devLuaRoutes[] = {
+    "eval", "wait", "state", "keys", "input", "type", "quit", NULL
+};
+
+static int dev_is_lua_route(const char *route) {
+    int i;
+    for (i = 0; g_devLuaRoutes[i]; i++) {
+        if (strcmp(route, g_devLuaRoutes[i]) == 0) return 1;
+    }
+    return 0;
+}
+
+static void dev_job_clear_locked(void) {
+    free(g_devJob.route); free(g_devJob.query); free(g_devJob.body); free(g_devJob.result);
+    memset(&g_devJob, 0, sizeof(g_devJob));
+}
+
+/* Hands a job to Lua and blocks until it answers. Returns the HTTP status;
+   *out receives the reply text. */
+static int dev_run_job(const char *route, const char *query, const char *body,
+                       size_t bodyLen, long timeoutMs, dev_buf_t *out) {
+    DWORD start = GetTickCount();
+    int status = 0;
+    LONG id;
+
+    EnterCriticalSection(&g_devJobLock);
+    dev_job_clear_locked();
+    id = ++g_devNextJobId;
+    g_devJob.id = id;
+    g_devJob.route = _strdup(route);
+    g_devJob.query = _strdup(query ? query : "");
+    g_devJob.body = dev_strndup(body ? body : "", bodyLen);
+    g_devJob.bodyLen = bodyLen;
+    ResetEvent(g_devJobDone);
+    LeaveCriticalSection(&g_devJobLock);
+
+    for (;;) {
+        DWORD elapsed = GetTickCount() - start;
+        int state;
+        WaitForSingleObject(g_devJobDone, 50);
+        EnterCriticalSection(&g_devJobLock);
+        state = g_devJob.id == id ? g_devJob.state : -1;
+        if (state == 2) {
+            status = g_devJob.status;
+            dev_buf_append(out, g_devJob.result ? g_devJob.result : "", g_devJob.resultLen);
+            dev_job_clear_locked();
+            LeaveCriticalSection(&g_devJobLock);
+            return status;
+        }
+        if (state == 0 && elapsed > DEV_PICKUP_MS) {
+            dev_job_clear_locked();
+            LeaveCriticalSection(&g_devJobLock);
+            dev_buf_printf(out, "[no lua] no Context picked the request up within %d ms. "
+                                "The mod's Lua only polls while a TickPump is running "
+                                "(a mod menu, the map, the load screen); see /health "
+                                "for when it last polled.\n", DEV_PICKUP_MS);
+            return 503;
+        }
+        if (elapsed > (DWORD)timeoutMs) {
+            dev_job_clear_locked();
+            LeaveCriticalSection(&g_devJobLock);
+            dev_buf_printf(out, "[timeout] no reply within %ld ms; the request was "
+                                "abandoned and a late reply will be dropped.\n", timeoutMs);
+            return 504;
+        }
+        LeaveCriticalSection(&g_devJobLock);
+    }
+}
+
+/* --- HTTP --- */
+
+static const char *dev_reason(int status) {
+    switch (status) {
+        case 200: return "OK";
+        case 400: return "Bad Request";
+        case 404: return "Not Found";
+        case 405: return "Method Not Allowed";
+        case 413: return "Payload Too Large";
+        case 500: return "Internal Server Error";
+        case 503: return "Service Unavailable";
+        case 504: return "Gateway Timeout";
+        default: return "Status";
+    }
+}
+
+static void dev_send_all(SOCKET s, const char *data, size_t len) {
+    while (len > 0) {
+        int n = send(s, data, len > 65536 ? 65536 : (int)len, 0);
+        if (n <= 0) return;
+        data += n;
+        len -= (size_t)n;
+    }
+}
+
+static void dev_reply(SOCKET s, int status, const char *body, size_t len) {
+    char head[256];
+    int n = _snprintf(head, sizeof(head) - 1,
+                      "HTTP/1.1 %d %s\r\nContent-Type: text/plain; charset=utf-8\r\n"
+                      "Content-Length: %lu\r\nConnection: close\r\n\r\n",
+                      status, dev_reason(status), (unsigned long)len);
+    if (n < 0) n = 0;
+    dev_send_all(s, head, (size_t)n);
+    dev_send_all(s, body, len);
+}
+
+static size_t dev_content_length(const char *headers) {
+    const char *p = headers;
+    while ((p = strchr(p, '\n')) != NULL) {
+        p++;
+        if (_strnicmp(p, "Content-Length:", 15) == 0) return (size_t)strtoul(p + 15, NULL, 10);
+    }
+    return 0;
+}
+
+static void dev_serve(SOCKET s) {
+    char *req = NULL, *hdrEnd, *method, *target, *sp, *query, *body, *route;
+    size_t got = 0, cap = DEV_MAX_HEADER + 1, need, bodyLen;
+    int n, status = 200;
+    dev_buf_t out = {0};
+    DWORD timeout = 10000;
+    long waitMs;
+
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&timeout, sizeof(timeout));
+    req = (char *)malloc(cap);
+    if (!req) return;
+    /* Headers. */
+    for (;;) {
+        n = recv(s, req + got, (int)(cap - 1 - got), 0);
+        if (n <= 0) { free(req); return; }
+        got += (size_t)n;
+        req[got] = 0;
+        if ((hdrEnd = strstr(req, "\r\n\r\n")) != NULL) break;
+        if (got >= cap - 1) { dev_reply(s, 413, "[413] headers too large\n", 24); free(req); return; }
+    }
+    bodyLen = dev_content_length(req);
+    if (bodyLen > DEV_MAX_BODY) { dev_reply(s, 413, "[413] body too large\n", 21); free(req); return; }
+    need = (size_t)(hdrEnd + 4 - req) + bodyLen;
+    if (need + 1 > cap) {
+        size_t off = (size_t)(hdrEnd - req);
+        char *p = (char *)realloc(req, need + 1);
+        if (!p) { free(req); return; }
+        req = p;
+        hdrEnd = req + off;
+        cap = need + 1;
+    }
+    while (got < need) {
+        n = recv(s, req + got, (int)(need - got), 0);
+        if (n <= 0) break;
+        got += (size_t)n;
+    }
+    req[got] = 0;
+    body = hdrEnd + 4;
+    bodyLen = got > (size_t)(body - req) ? got - (size_t)(body - req) : 0;
+    *hdrEnd = 0;
+
+    /* Request line: METHOD SP TARGET SP VERSION. */
+    method = req;
+    sp = strchr(method, ' ');
+    if (!sp) { dev_reply(s, 400, "[400] bad request line\n", 23); free(req); return; }
+    *sp = 0;
+    target = sp + 1;
+    sp = strchr(target, ' ');
+    if (sp) *sp = 0;
+    query = strchr(target, '?');
+    if (query) *query++ = 0; else query = "";
+    route = target;
+    while (*route == '/') route++;
+    if (route[0] && route[strlen(route) - 1] == '/') route[strlen(route) - 1] = 0;
+
+    /* Any request that drives or inspects the game takes it from the
+       player's ears; reading logs and checking health do not. */
+    if (strcmp(route, "") != 0 && strcmp(route, "health") != 0 &&
+        strcmp(route, "speech") != 0 && strcmp(route, "log") != 0 &&
+        strcmp(route, "lualog") != 0 && strcmp(route, "mute") != 0) {
+        dev_set_muted(1, route);
+    }
+
+    if (route[0] == 0 || strcmp(route, "health") == 0) {
+        dev_route_health(&out);
+    } else if (strcmp(route, "speech") == 0 || strcmp(route, "log") == 0) {
+        dev_ring_t *r = route[0] == 's' ? &g_devSpeech : &g_devLog;
+        char grep[256] = "";
+        unsigned since = (unsigned)dev_param_long(query, "since", 0);
+        dev_param(query, "grep", grep, sizeof(grep));
+        dev_ring_wait(r, since, dev_param_long(query, "wait", 0));
+        dev_ring_render(r, since, grep, (int)dev_param_long(query, "detail", 0), &out, 1);
+    } else if (strcmp(route, "lualog") == 0) {
+        dev_route_lualog(query, &out);
+    } else if (strcmp(route, "mute") == 0) {
+        char on[16] = "";
+        if (!dev_param(query, "on", on, sizeof(on)) && bodyLen > 0) {
+            size_t k = bodyLen < sizeof(on) - 1 ? bodyLen : sizeof(on) - 1;
+            memcpy(on, body, k);
+            on[k] = 0;
+        }
+        if (_strnicmp(on, "1", 1) == 0 || _strnicmp(on, "on", 2) == 0 ||
+            _strnicmp(on, "yes", 3) == 0 || _strnicmp(on, "true", 4) == 0) {
+            dev_set_muted(1, "/mute");
+        } else if (_strnicmp(on, "0", 1) == 0 || _strnicmp(on, "off", 3) == 0 ||
+                   _strnicmp(on, "no", 2) == 0 || _strnicmp(on, "false", 5) == 0) {
+            dev_set_muted(0, "/mute");
+        }
+        dev_buf_printf(&out, "speech muted: %s\n", g_devMuted ? "yes" : "no");
+    } else if (strcmp(route, "quit") == 0 && dev_param_long(query, "force", 0)) {
+        dev_buf_str(&out, "terminating\n");
+        dev_reply(s, 200, out.data, out.len);
+        closesocket(s);
+        proxy_log("devserver: /quit?force=1, terminating the process\n");
+        TerminateProcess(GetCurrentProcess(), 0);
+    } else if (dev_is_lua_route(route)) {
+        waitMs = DEV_JOB_MS;
+        if (strcmp(route, "wait") == 0) waitMs = dev_param_long(query, "timeout", 10000) + 10000;
+        if (strcmp(route, "input") == 0 || strcmp(route, "type") == 0) waitMs = 120000;
+        status = dev_run_job(route, query, body, bodyLen, waitMs, &out);
+    } else {
+        status = 404;
+        dev_buf_printf(&out, "[404] %s /%s\nroutes: health speech log lualog mute "
+                             "eval wait state keys input type quit\n", method, route);
+    }
+    dev_reply(s, status, out.data ? out.data : "", out.len);
+    free(out.data);
+    free(req);
+}
+
+static DWORD WINAPI dev_server_thread(LPVOID arg) {
+    WSADATA wsa;
+    SOCKET ls;
+    struct sockaddr_in addr;
+    (void)arg;
+    if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
+        proxy_log("devserver: WSAStartup failed\n");
+        return 1;
+    }
+    ls = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (ls == INVALID_SOCKET) {
+        proxy_log("devserver: socket failed err=%d\n", WSAGetLastError());
+        return 1;
+    }
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons((u_short)g_devPort);
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (bind(ls, (struct sockaddr *)&addr, sizeof(addr)) != 0 || listen(ls, 8) != 0) {
+        proxy_log("devserver: bind/listen on 127.0.0.1:%d failed err=%d "
+                  "(another game instance?)\n", g_devPort, WSAGetLastError());
+        closesocket(ls);
+        return 1;
+    }
+    proxy_log("devserver: listening on 127.0.0.1:%d\n", g_devPort);
+    for (;;) {
+        SOCKET c = accept(ls, NULL, NULL);
+        if (c == INVALID_SOCKET) { Sleep(100); continue; }
+        dev_serve(c);
+        closesocket(c);
+    }
+}
+
+static void dev_start_server(void) {
+    static volatile LONG claimed = 0;
+    HANDLE h;
+    if (!g_devEnabled) return;
+    if (InterlockedCompareExchange(&claimed, 1, 0) != 0) return;
+    h = CreateThread(NULL, 0, dev_server_thread, NULL, 0, NULL);
+    if (h) CloseHandle(h);
+    else proxy_log("devserver: CreateThread FAILED err=%lu\n", GetLastError());
+}
+
+/* --- Lua binding: the `devserver` table (registered only when enabled) --- */
+
+typedef void (__cdecl *pfn_lua_getfenv)(lua_State *, int);
+typedef int (__cdecl *pfn_lua_setfenv_t)(lua_State *, int);
+typedef int (__cdecl *pfn_luaL_loadbuffer)(lua_State *, const char *, size_t, const char *);
+typedef void (__cdecl *pfn_lua_pushvalue)(lua_State *, int);
+typedef void (__cdecl *pfn_lua_insert)(lua_State *, int);
+typedef const char * (__cdecl *pfn_lua_tolstring)(lua_State *, int, size_t *);
+typedef void (__cdecl *pfn_lua_pushnumber)(lua_State *, double);
+#define ORIG_lua_getfenv     ((pfn_lua_getfenv)orig[I_lua_getfenv])
+#define ORIG_lua_setfenv     ((pfn_lua_setfenv_t)orig[I_lua_setfenv])
+#define ORIG_luaL_loadbuffer ((pfn_luaL_loadbuffer)orig[I_luaL_loadbuffer])
+#define ORIG_lua_pushvalue   ((pfn_lua_pushvalue)orig[I_lua_pushvalue])
+#define ORIG_lua_insert      ((pfn_lua_insert)orig[I_lua_insert])
+#define ORIG_lua_tolstring   ((pfn_lua_tolstring)orig[I_lua_tolstring])
+#define ORIG_lua_pushnumber  ((pfn_lua_pushnumber)orig[I_lua_pushnumber])
+#define LUA_TTABLE 5
+
+/* devserver.poll() -> id, route, query, body | nothing. Also the game
+   thread's heartbeat: it applies a pending mute flip to the audio gate. */
+static int ds_poll(lua_State *L) {
+    int n = 0;
+    InterlockedExchange(&g_devLastPoll, (LONG)GetTickCount());
+    InterlockedIncrement(&g_devPolls);
+    if (InterlockedExchange(&g_devMuteDirty, 0)) apply_focus_volume();
+    EnterCriticalSection(&g_devJobLock);
+    if (g_devJob.id != 0 && g_devJob.state == 0) {
+        g_devJob.state = 1;
+        ORIG_lua_pushinteger(L, g_devJob.id);
+        ORIG_lua_pushstring(L, g_devJob.route);
+        ORIG_lua_pushstring(L, g_devJob.query);
+        ORIG_lua_pushlstring(L, g_devJob.body, g_devJob.bodyLen);
+        n = 4;
+    }
+    LeaveCriticalSection(&g_devJobLock);
+    return n;
+}
+
+/* devserver.respond(id, status, text) -> bool (false: the server already
+   gave up on that request). */
+static int ds_respond(lua_State *L) {
+    LONG id = (LONG)ORIG_lua_tointeger(L, 1);
+    int status = (int)ORIG_lua_tointeger(L, 2);
+    size_t len = 0;
+    const char *text = ORIG_luaL_checklstring(L, 3, &len);
+    int ok = 0;
+    EnterCriticalSection(&g_devJobLock);
+    if (g_devJob.id == id && g_devJob.state == 1) {
+        g_devJob.result = dev_strndup(text, len);
+        g_devJob.resultLen = len;
+        g_devJob.status = status ? status : 200;
+        g_devJob.state = 2;
+        ok = 1;
+        SetEvent(g_devJobDone);
+    }
+    LeaveCriticalSection(&g_devJobLock);
+    ORIG_lua_pushboolean(L, ok);
+    return 1;
+}
+
+/* Keys whose physical twin sits on the extended (nav / right-hand) cluster. */
+static int dev_vk_extended(UINT vk) {
+    return (vk >= VK_PRIOR && vk <= VK_DOWN) || vk == VK_INSERT || vk == VK_DELETE ||
+           vk == VK_DIVIDE || vk == VK_RCONTROL || vk == VK_RMENU || vk == VK_NUMLOCK;
+}
+
+/* devserver.postKey(vk, down, mods) -> bool. Posts one key edge to the game
+   window, marked as injected. The engine reads it from its message queue as
+   it would a physical press; Alt chords (and Alt / F10 themselves) travel
+   as WM_SYSKEY*, as Windows sends them. */
+static int ds_post_key(lua_State *L) {
+    UINT vk = (UINT)ORIG_lua_tointeger(L, 1);
+    int down = ORIG_lua_toboolean(L, 2);
+    int mods = (int)ORIG_lua_tointeger(L, 3);
+    int alt = (mods & 4) || vk == VK_MENU;
+    UINT scan = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
+    DWORD lp = 1 | ((scan & 0xFF) << 16) | DEV_INJECT_MARK;
+    UINT msg;
+    if (dev_vk_extended(vk)) lp |= 1u << 24;
+    if (alt) lp |= 1u << 29;
+    if (!down) lp |= (1u << 30) | (1u << 31);
+    if (alt || vk == VK_F10) msg = down ? WM_SYSKEYDOWN : WM_SYSKEYUP;
+    else msg = down ? WM_KEYDOWN : WM_KEYUP;
+    ORIG_lua_pushboolean(L, g_gameWnd != NULL && PostMessageW(g_gameWnd, msg, (WPARAM)vk, (LPARAM)lp));
+    return 1;
+}
+
+/* devserver.postText(utf8) -> bool. Posts WM_CHAR per UTF-16 unit, for the
+   engine's own edit boxes. No key-downs, so the mod's key bindings and
+   type-ahead never see these. */
+static int ds_post_text(lua_State *L) {
+    const char *s = ORIG_luaL_checklstring(L, 1, NULL);
+    wchar_t *w = utf8_to_wide(s);
+    int ok = g_gameWnd != NULL && w != NULL;
+    wchar_t *p;
+    if (ok) {
+        for (p = w; *p; p++) {
+            if (!PostMessageW(g_gameWnd, WM_CHAR, (WPARAM)*p, (LPARAM)(1 | DEV_INJECT_MARK))) ok = 0;
+        }
+    }
+    free(w);
+    ORIG_lua_pushboolean(L, ok);
+    return 1;
+}
+
+static int ds_set_mods(lua_State *L) {
+    InterlockedExchange(&g_devInjectedMods, (LONG)ORIG_lua_tointeger(L, 1));
+    return 0;
+}
+
+/* devserver.envOf(fn) -> the env table of a Lua function. Lets the Lua side
+   reach a Context's live env from any closure created in it, with no
+   reliance on the sandbox exposing getfenv. */
+static int ds_env_of(lua_State *L) {
+    ORIG_lua_getfenv(L, 1);
+    return 1;
+}
+
+/* devserver.load(src, chunkname, env) -> fn | nil, err. Compiles through
+   the original loader (skipping the scenario-bootstrap hook) and binds the
+   chunk to env, with no reliance on the sandbox exposing loadstring. */
+static int ds_load(lua_State *L) {
+    size_t len = 0;
+    const char *src = ORIG_luaL_checklstring(L, 1, &len);
+    const char *name = ORIG_lua_tolstring(L, 2, NULL);
+    if (ORIG_luaL_loadbuffer(L, src, len, name ? name : "=devserver") != 0) {
+        ORIG_lua_pushnil(L);
+        ORIG_lua_insert(L, -2);
+        return 2;
+    }
+    if (ORIG_lua_type(L, 3) == LUA_TTABLE) {
+        ORIG_lua_pushvalue(L, 3);
+        ORIG_lua_setfenv(L, -2);
+    }
+    return 1;
+}
+
+static int ds_log(lua_State *L) {
+    size_t len = 0;
+    const char *s = ORIG_luaL_checklstring(L, 1, &len);
+    dev_ring_push(&g_devLog, s, len, 0);
+    return 0;
+}
+
+/* devserver.now() -> wall-clock ms (GetTickCount). */
+static int ds_now(lua_State *L) {
+    ORIG_lua_pushnumber(L, (double)GetTickCount());
+    return 1;
+}
+
+/* devserver.speechState() -> cursor, ms since the last spoken line (nil if
+   nothing has been spoken yet). */
+static int ds_speech_state(lua_State *L) {
+    unsigned next;
+    DWORD last;
+    EnterCriticalSection(&g_devSpeech.lock);
+    next = g_devSpeech.next;
+    last = g_devSpeech.lastMs;
+    LeaveCriticalSection(&g_devSpeech.lock);
+    ORIG_lua_pushinteger(L, (lua_Integer)next);
+    if (next == 0) ORIG_lua_pushnil(L);
+    else ORIG_lua_pushnumber(L, (double)(GetTickCount() - last));
+    return 2;
+}
+
+/* devserver.speechSince(cursor) -> "i: text\n..." for lines at or after
+   cursor (empty string when there are none). */
+static int ds_speech_since(lua_State *L) {
+    dev_buf_t out = {0};
+    dev_ring_render(&g_devSpeech, (unsigned)ORIG_lua_tointeger(L, 1), NULL, 0, &out, 0);
+    ORIG_lua_pushlstring(L, out.data ? out.data : "", out.len);
+    free(out.data);
+    return 1;
+}
+
+static int ds_is_muted(lua_State *L) {
+    ORIG_lua_pushboolean(L, g_devMuted ? 1 : 0);
+    return 1;
+}
+
+static const luaL_Reg devserver_funcs[] = {
+    {"poll",        ds_poll},
+    {"respond",     ds_respond},
+    {"postKey",     ds_post_key},
+    {"postText",    ds_post_text},
+    {"setMods",     ds_set_mods},
+    {"envOf",       ds_env_of},
+    {"load",        ds_load},
+    {"log",         ds_log},
+    {"now",         ds_now},
+    {"speechState", ds_speech_state},
+    {"speechSince", ds_speech_since},
+    {"isMuted",     ds_is_muted},
+    {NULL, NULL}
+};
+
+static void register_devserver(lua_State *L) {
+    int top;
+    if (!g_devEnabled) return;
+    top = ORIG_lua_gettop(L);
+    ORIG_luaL_register(L, "devserver", devserver_funcs);
+    ORIG_lua_settop(L, top);
+    dev_start_server();
+    proxy_log("register_devserver: L=%p done\n", (void*)L);
+}
+
 /* === Keep-focus mode ===
    Civ V mutes its audio (and, in exclusive fullscreen, pauses outright)
    when its window deactivates. For a blind player total silence is
@@ -1747,7 +2655,27 @@ static int keepfocus_msg_gated(UINT msg) {
 }
 
 static LRESULT CALLBACK keepfocus_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    if (g_keepFocusSpoof && keepfocus_msg_gated(msg) && keepfocus_window_usable()) {
+    int devInjected = 0;
+    if (g_devEnabled) {
+        int isKey = (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN ||
+                     msg == WM_KEYUP || msg == WM_SYSKEYUP || msg == WM_CHAR);
+        devInjected = isKey && ((DWORD)lp & DEV_INJECT_MARK) != 0;
+        /* The player taking the keyboard or mouse back lifts the dev mute.
+           Runs before the engine sees the press, so the press's own speech
+           is heard. Injected keys carry the mark and never count; the dev
+           server injects no mouse input, so any click is physical. */
+        if (g_devMuted && !devInjected &&
+            (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN ||
+             msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN || msg == WM_MBUTTONDOWN)) {
+            InterlockedExchange(&g_devMuted, 0);
+            apply_focus_volume();
+            proxy_log("devserver: physical input (msg=0x%X wp=0x%X) lifted the mute\n",
+                      msg, (unsigned)wp);
+        }
+    }
+    /* A dev-injected key skips the background input guard below: an agent
+       drives a game that is deliberately not the foreground window. */
+    if (g_keepFocusSpoof && !devInjected && keepfocus_msg_gated(msg) && keepfocus_window_usable()) {
         if (msg == WM_ACTIVATEAPP) {
             proxy_log("keepfocus: WM_ACTIVATEAPP(%d)%s\n", (int)wp,
                       wp == 0 ? " swallowed" : "");
@@ -1871,6 +2799,7 @@ __declspec(dllexport) void __cdecl luaL_openlibs(lua_State *L) {
     register_audio(L);
     register_browser(L);
     register_rpc(L);
+    register_devserver(L);
     proxy_log("luaL_openlibs: tolk + civvaccess_shared + civvaccess_keys + audio + browser + rpc registered in globals\n");
 }
 
@@ -1969,6 +2898,21 @@ __declspec(dllexport) int __cdecl lua_setfenv(lua_State *L, int index) {
         ORIG_lua_setfield(L, -2, "rpc");
     } else {
         ORIG_lua_settop(L, -2);
+    }
+
+    /* === devserver injection (mirrors tolk; only when enabled) === */
+    if (g_devEnabled) {
+        ORIG_lua_getfield(L, LUA_GLOBALSINDEX, "devserver");
+        if (ORIG_lua_type(L, -1) == LUA_TNIL) {
+            ORIG_lua_settop(L, -2);
+            register_devserver(L);
+            ORIG_lua_getfield(L, LUA_GLOBALSINDEX, "devserver");
+        }
+        if (ORIG_lua_type(L, -1) != LUA_TNIL) {
+            ORIG_lua_setfield(L, -2, "devserver");
+        } else {
+            ORIG_lua_settop(L, -2);
+        }
     }
 
     /* Front-end and in-game bootstrap both happen inside Lua now, via the
@@ -2226,6 +3170,11 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD reason, LPVOID reserved) {
            created, so civvaccess_shared.keyboard_profile is populated the
            first time register_civvaccess_shared runs. */
         detect_keyboard_profile();
+
+        /* Dev server switch (marker file / env var). Only reads config and
+           initializes locks; the listener thread starts with the first Lua
+           state, outside the loader lock. */
+        dev_init_config(hinstDLL);
 
         /* Kick off the GitHub release check on a background thread. CreateThread
            queues the thread; the actual WinHTTP work runs after DllMain returns

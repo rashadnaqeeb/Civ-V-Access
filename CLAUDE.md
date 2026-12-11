@@ -173,6 +173,15 @@ WorldView sits earlier than InGame in the dispatch chain and its DefaultMessageH
 - `APP.log` — engine-level, same directory.
 - `proxy_debug.log` — our proxy's own log, written next to the DLL in the game install directory. Records export resolution and Tolk load.
 
+## Dev server
+
+A debug-only HTTP server in the proxy lets an agent drive and inspect the running game on `127.0.0.1:8774`: `/health`, `/state` (front end or game, the HandlerStack, the current menu item), `/keys`, `/eval` (Lua in a chosen Context's live env), `/wait`, `/input` (key chords posted through the real input path), `/type`, `/speech` and `/log` (cursor-read rings of what was spoken and logged), `/lualog`, `/mute`, `/quit`. Full reference: `docs/llm-docs/dev-server.md`.
+
+- It is off unless `CivVAccess_DevServer.enable` sits next to `lua51_Win32.dll` in the game install (`tools/devserver/enable.ps1`) or `CIVVACCESS_DEVSERVER` is set. Without that there is no thread, no socket and no `devserver` Lua table. Never ship the marker.
+- Driving the game never reaches the player's ears: any request other than `/health`, `/speech`, `/log`, `/lualog` and `/mute` mutes the mod's speech and cues, and the player's next physical key press or click unmutes it. `/speech` logs every line either way.
+- Client: `py tools/devserver/civdev.py <command>`. Launch with `tools/devserver/run-game.ps1 [-Wait menu|ingame]`, quit with `civdev.py quit`. Launching starts Steam, which signs the owner out elsewhere: only launch when the owner asks.
+- In a networked game, `/eval` that changes game state desyncs it, and long engine-reading `/wait`s widen the deadlock in `docs/llm-docs/mp-deadlock.md`.
+
 ## Common LLM Antipatterns
 
 ### Comments referring to what changed
