@@ -282,9 +282,55 @@ end
 -- confirmation }. "Turn ended" answers that key (see onActivePlayerTurnEnd).
 local _endTurnAnswer = nil
 
+-- How long a single-player end-turn request may go unconfirmed before the
+-- key reports that the turn did not end. ActivePlayerTurnEnd normally lands
+-- within a few frames of the DoControl.
+local END_TURN_CONFIRM_SECONDS = 1.5
+Turn._now = os.clock
+
+-- The engine can refuse an end-turn request without a word. DoControl is a
+-- no-op while the UI has focus (CvGame::canDoControl), and a force-end only
+-- excuses an awake unit with moves left for one update pass: the next pass
+-- (CvGame::updateMoves, single player without a turn timer) finds the same
+-- unit still awake and sends the turn back to unready. Outside networked
+-- multiplayer, where ending is immediate, watch for the confirmation and,
+-- if it does not come, say why the way Ctrl+Space does (blocker label, then
+-- take the player to it). Runs as the key's answer through the token
+-- TickPump.runOnce carries.
+local function watchEndTurn(request)
+    local player = Players[Game.GetActivePlayer()]
+    if _endTurnAnswer ~= request or not player:IsTurnActive() then
+        return
+    end
+    if Turn._now() < request.deadline then
+        TickPump.runOnce(function()
+            watchEndTurn(request)
+        end)
+        return
+    end
+    _endTurnAnswer = nil
+    local blockerType = player:GetEndTurnBlockingType()
+    Log.info("Turn: end-turn request not confirmed; blocker " .. tostring(blockerType))
+    if blockerType == EndTurnBlockingTypes.NO_ENDTURN_BLOCKING_TYPE then
+        say(Text.key("TXT_KEY_CIVVACCESS_END_TURN_REFUSED"), request.more)
+        return
+    end
+    announceAndOpenBlocker(player, blockerType, request.more)
+end
+
 local function requestEndTurn(control, keySpoke)
-    _endTurnAnswer = { token = SpeechPipeline.currentKey(), more = keySpoke == true }
+    local request = {
+        token = SpeechPipeline.currentKey(),
+        more = keySpoke == true,
+        deadline = Turn._now() + END_TURN_CONFIRM_SECONDS,
+    }
+    _endTurnAnswer = request
     Game.DoControl(control)
+    if not Game:IsNetworkMultiPlayer() then
+        TickPump.runOnce(function()
+            watchEndTurn(request)
+        end)
+    end
 end
 
 local function endTurnDispatch()

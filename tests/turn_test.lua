@@ -864,4 +864,73 @@ function M.test_turn_end_follows_the_banked_policy_line()
     T.eq(spoken[2].interrupt, false, "queues behind the key's own confirmation")
 end
 
+-- End-turn confirmation ------------------------------------------------------
+-- The engine can drop an end-turn request without a word (a force-end with an
+-- awake unit that still has moves, a focused UI). Outside networked MP the key
+-- waits for ActivePlayerTurnEnd and, if it does not come, says why.
+
+-- Drive the turn module's clock and TickPump frames together.
+local function useTurnClock()
+    local now = 0
+    Turn._now = function()
+        return now
+    end
+    return function(seconds)
+        now = now + seconds
+        TickPump.tick()
+    end
+end
+
+local function seatUnitBlocker()
+    activePlayer.GetEndTurnBlockingType = function()
+        return EndTurnBlockingTypes.ENDTURN_BLOCKING_UNITS
+    end
+    local unit = {
+        GetPlot = function()
+            return {}
+        end,
+    }
+    activePlayer.GetFirstReadyUnit = function()
+        return unit
+    end
+    return unit
+end
+
+function M.test_refused_force_end_turn_names_the_blocker()
+    setup()
+    local unit = seatUnitBlocker()
+    local advance = useTurnClock()
+    T.pressKey()
+    Turn._forceEndTurn()
+    advance(0.5)
+    T.eq(#spoken, 0, "still waiting for the engine")
+    advance(1.5)
+    T.eq(spoken[1].text, "Unit Needs Orders")
+    T.eq(spoken[1].interrupt, true, "it answers the key")
+    T.eq(selectedUnits[1], unit, "taken to the unit, as Ctrl+Space does")
+end
+
+function M.test_confirmed_force_end_turn_says_only_turn_ended()
+    setup()
+    Turn.installListeners()
+    seatUnitBlocker()
+    local advance = useTurnClock()
+    T.pressKey()
+    Turn._forceEndTurn()
+    advance(0.1)
+    endListeners[1]()
+    advance(2)
+    T.eq(#spoken, 1)
+    T.eq(spoken[1].text, "Turn ended")
+end
+
+function M.test_refused_end_turn_without_a_blocker_says_so()
+    setup()
+    local advance = useTurnClock()
+    T.pressKey()
+    Turn._endTurnDispatch()
+    advance(2)
+    T.eq(spoken[1].text, "Turn not ended")
+end
+
 return M
