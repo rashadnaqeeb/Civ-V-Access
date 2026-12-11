@@ -76,10 +76,10 @@ function BaseMenuEditMode.push(menu, textfieldItem)
         _editMode = true,
     }
 
-    -- A hideWhileIdle box (Textfield spec) is a box the reshow hands focus
-    -- back to: the Save menu's NameBox, which has no EditMode, so nothing
-    -- else ends its editing on Esc. It stays hidden between edits and is
-    -- shown only while edit mode owns it (see the TakeFocus below).
+    -- Hiding releases focus only for a box that is EditMode="1" in its
+    -- XML; a box without it keeps keyboard focus through the hide once an
+    -- edit ends with Esc (Enter ends the edit natively). Boxes used here
+    -- need EditMode="1" (the Save menu's NameBox gets it in its override).
     --
     -- Release engine keyboard focus on every removal path (commit, Esc,
     -- drain, dead-env purge). Civ V drops focus only when the focused
@@ -102,7 +102,7 @@ function BaseMenuEditMode.push(menu, textfieldItem)
         end)
         TickPump.runOnce(function()
             textfieldItem._focusReleases = textfieldItem._focusReleases - 1
-            if textfieldItem._focusReleases > 0 or textfieldItem._hideWhileIdle then
+            if textfieldItem._focusReleases > 0 then
                 return
             end
             safe("focus release reshow", function()
@@ -249,11 +249,6 @@ function BaseMenuEditMode.push(menu, textfieldItem)
             -- User exited edit mode before the tick fired (Esc before the
             -- first frame). Don't steal focus.
             return
-        end
-        if textfieldItem._hideWhileIdle then
-            safe("show for edit", function()
-                editBox:SetHide(false)
-            end)
         end
         safe("TakeFocus", function()
             editBox:TakeFocus()

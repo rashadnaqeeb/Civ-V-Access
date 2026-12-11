@@ -1627,17 +1627,15 @@ function BaseMenuItems.Textfield(spec)
         end
     end
     -- Edit mode hides the box for a tick or two after an edit ends, to drop
-    -- the engine's keyboard focus (BaseMenuEditMode releaseFocus), and keeps
-    -- a hideWhileIdle box hidden until the next edit. Neither hide is the
-    -- field going away, so the box counts as shown then: the menu re-exposed
-    -- by the edit's end lands back on the field instead of stepping past it.
-    -- The visibility gate (visibilityControl) still decides real presence.
-    item._hideWhileIdle = spec.hideWhileIdle == true
+    -- the engine's keyboard focus (BaseMenuEditMode releaseFocus). That hide
+    -- is not the field going away: while _focusReleases is pending the box
+    -- counts as shown, so the menu re-exposed by the edit's end lands back
+    -- on the field instead of stepping past it.
     function item:isNavigable()
         if self._control == nil then
             return false
         end
-        if self._control:IsHidden() and (self._focusReleases or 0) == 0 and not self._hideWhileIdle then
+        if self._control:IsHidden() and (self._focusReleases or 0) == 0 then
             return false
         end
         if self._visibilityControl ~= nil and self._visibilityControl:IsHidden() then

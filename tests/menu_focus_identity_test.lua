@@ -362,14 +362,13 @@ end
 -- Edit mode hides the box for a tick when an edit ends, to drop the engine's
 -- keyboard focus. The menu re-exposed at that moment must land back on the
 -- field, not step past the hidden box onto the next row.
-local function editMenu(eb, prior, hideWhileIdle)
+local function editMenu(eb, prior)
     Setup.populateControls({ NameBox = eb })
     return openMenu({
         BaseMenuItems.Textfield({
             controlName = "NameBox",
             labelText = "Save name",
             priorCallback = prior,
-            hideWhileIdle = hideWhileIdle,
         }),
         row("Save", "save"),
     })
@@ -448,26 +447,6 @@ function M.test_edit_escape_reads_the_restored_value_last()
     for _, sp in ipairs(speaks) do
         T.falsy(sp.text:find("zz"), "the pre-restore text is never spoken: " .. sp.text)
     end
-end
-
--- A hideWhileIdle box is shown only while edit mode owns it, and the field
--- stays reachable while its box is hidden.
-function M.test_hide_while_idle_box_shown_only_while_editing()
-    setup()
-    local eb = Polyfill.makeEditBox({ text = "x" })
-    local h = editMenu(eb, function() end, true)
-    InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
-    TickPump.tick()
-    T.falsy(eb:IsHidden(), "shown for the edit")
-    InputRouter.dispatch(Keys.VK_ESCAPE, 0, 256)
-    for _ = 1, 4 do
-        TickPump.tick()
-    end
-    T.truthy(eb:IsHidden(), "stays hidden after the edit")
-    T.eq(h.currentItem().controlName, "NameBox")
-    InputRouter.dispatch(Keys.VK_DOWN, 0, 256)
-    InputRouter.dispatch(Keys.VK_UP, 0, 256)
-    T.eq(h.currentItem().controlName, "NameBox", "field still reachable while hidden")
 end
 
 return M

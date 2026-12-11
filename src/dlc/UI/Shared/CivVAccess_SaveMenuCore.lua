@@ -303,10 +303,6 @@ function SaveMenu.buildPickerItems(entryFactory, mainHandlerRef)
             textKey = "TXT_KEY_CIVVACCESS_SAVE_NAME_LABEL",
             visibilityControlName = "NameBoxFrame",
             priorCallback = SaveMenu.nameBoxCallback,
-            -- NameBox has no EditMode, so ending an edit with Esc leaves it
-            -- holding keyboard focus once reshown; keep it hidden between
-            -- edits.
-            hideWhileIdle = true,
         })
         items[#items + 1] = BaseMenuItems.Button({
             controlName = "SaveButton",
