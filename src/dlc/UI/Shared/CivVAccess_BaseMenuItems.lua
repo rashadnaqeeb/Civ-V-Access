@@ -1606,6 +1606,10 @@ function BaseMenuItems.Textfield(spec)
         kind = "textfield",
         _control = resolveControl(spec, "Textfield"),
         priorCallback = spec.priorCallback,
+        -- true when priorCallback only validates, so an Esc restore may run
+        -- it with the restored text (see BaseMenuEditMode). Never set for a
+        -- callback that can commit.
+        restoreValidates = spec.restoreValidates == true,
         valueFn = spec.valueFn,
         -- Optional units/suffix read live and appended to the value, so a bare
         -- number reads with its unit ("2 hours" / "90 seconds"). Used by the

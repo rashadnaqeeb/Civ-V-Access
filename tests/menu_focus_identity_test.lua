@@ -362,13 +362,14 @@ end
 -- Edit mode hides the box for a tick when an edit ends, to drop the engine's
 -- keyboard focus. The menu re-exposed at that moment must land back on the
 -- field, not step past the hidden box onto the next row.
-local function editMenu(eb, prior)
+local function editMenu(eb, prior, restoreValidates)
     Setup.populateControls({ NameBox = eb })
     return openMenu({
         BaseMenuItems.Textfield({
             controlName = "NameBox",
             labelText = "Save name",
             priorCallback = prior,
+            restoreValidates = restoreValidates,
         }),
         row("Save", "save"),
     })
@@ -406,7 +407,7 @@ function M.test_edit_escape_releases_focus_after_restore()
     local heard = {}
     local h = editMenu(eb, function(text, _, isEnter)
         heard[#heard + 1] = { text = text, isEnter = isEnter }
-    end)
+    end, true)
     InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
     eb:SetText("zz")
     for k in pairs(log) do
@@ -447,6 +448,25 @@ function M.test_edit_escape_reads_the_restored_value_last()
     for _, sp in ipairs(speaks) do
         T.falsy(sp.text:find("zz"), "the pre-restore text is never spoken: " .. sp.text)
     end
+end
+
+-- Without restoreValidates an Esc never runs the field's callback: some
+-- screens' callback commits whatever the box holds (the lobby's Connect to
+-- IP joins the address), and a cancel must not commit.
+function M.test_edit_escape_does_not_run_callback_without_opt_in()
+    setup()
+    local eb = Polyfill.makeEditBox({ text = "" })
+    local calls = 0
+    editMenu(eb, function()
+        calls = calls + 1
+    end)
+    InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
+    eb:SetText("1234")
+    InputRouter.dispatch(Keys.VK_ESCAPE, 0, 256)
+    for _ = 1, 3 do
+        TickPump.tick()
+    end
+    T.eq(calls, 0, "cancel ran the commit-capable callback")
 end
 
 return M

@@ -158,6 +158,7 @@ local handler = BaseMenu.install(ContextPtr, {
             visibilityControlName = "Stack",
             textKey = "TXT_KEY_MP_ENTER_PASSWORD",
             priorCallback = Validate,
+            restoreValidates = true,
         }),
         BaseMenuItems.Button({
             controlName = "ContinueButton",

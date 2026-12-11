@@ -129,11 +129,14 @@ function BaseMenuEditMode.push(menu, textfieldItem)
             --
             -- Rewriting the text can hand the box keyboard focus back (the
             -- menu then hears no arrows while typed keys land in the box),
-            -- so the focus release runs again after it. The restored value
-            -- also goes through the screen's validator the way a keystroke
-            -- would (enter flag false), so state it derives from the text
-            -- (Save's enabled state) matches what was put back rather than
-            -- the cleared string.
+            -- so the focus release runs again after it. A Textfield whose
+            -- priorCallback only validates (restoreValidates) also hears the
+            -- restored value the way a keystroke would (enter flag false), so
+            -- state derived from the text (Save's enabled state) matches what
+            -- was put back. Opt-in, never the default: some screens' callback
+            -- commits whatever is in the box regardless of its arguments (the
+            -- lobby's OnConnectIPEdit joins the address), and a cancel must
+            -- never commit.
             TickPump.runOnce(function()
                 safe("ClearString before restore", function()
                     editBox:ClearString()
@@ -141,7 +144,7 @@ function BaseMenuEditMode.push(menu, textfieldItem)
                 safe("restore SetText", function()
                     editBox:SetText(originalText)
                 end)
-                if priorCallback ~= nil then
+                if priorCallback ~= nil and textfieldItem.restoreValidates then
                     safe("restore callback", function()
                         priorCallback(originalText, editBox, false)
                     end)

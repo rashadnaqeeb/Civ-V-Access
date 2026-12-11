@@ -61,16 +61,19 @@ BaseMenu.install(ContextPtr, {
             visibilityControlName = "OldPasswordStack",
             textKey = "TXT_KEY_MP_OLD_PASSWORD",
             priorCallback = Validate,
+            restoreValidates = true,
         }),
         BaseMenuItems.Textfield({
             controlName = "NewPasswordEditBox",
             textKey = "TXT_KEY_MP_NEW_PASSWORD",
             priorCallback = Validate,
+            restoreValidates = true,
         }),
         BaseMenuItems.Textfield({
             controlName = "RetypeNewPasswordEditBox",
             textKey = "TXT_KEY_MP_RETYPE_PASSWORD",
             priorCallback = Validate,
+            restoreValidates = true,
         }),
         BaseMenuItems.Button({
             controlName = "OKButton",

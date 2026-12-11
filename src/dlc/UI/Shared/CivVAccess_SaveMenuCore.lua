@@ -303,6 +303,7 @@ function SaveMenu.buildPickerItems(entryFactory, mainHandlerRef)
             textKey = "TXT_KEY_CIVVACCESS_SAVE_NAME_LABEL",
             visibilityControlName = "NameBoxFrame",
             priorCallback = SaveMenu.nameBoxCallback,
+            restoreValidates = true,
         })
         items[#items + 1] = BaseMenuItems.Button({
             controlName = "SaveButton",
