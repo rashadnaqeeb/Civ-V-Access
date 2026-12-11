@@ -20,7 +20,7 @@
 -- The gate is engine-aware -- see puppetMayOpen.
 --
 -- Append mode (popupInfo.Option1, shift-click entry): each commit announces
--- "added, slot N in queue" with post-commit queue length; queue-full (6)
+-- "added, slot N in queue" with the new item's slot; queue-full (6)
 -- closes the popup with a "queue full" announcement. Purchase tab ignores
 -- append -- purchases always commit and close.
 --
@@ -152,6 +152,11 @@ local function fireBannerDirty(city)
 end
 
 local function commitProduce(city, entry)
+    -- The push is not visible through GetOrderQueueLength until the engine
+    -- ticks, so the new item's slot is the length before the push plus one,
+    -- numbered as the city screen numbers it (the item in production is
+    -- slot 1).
+    local slot = city:GetOrderQueueLength() + 1
     Game.CityPushOrder(city, entry.orderType, entry.id, false, not _appendMode, true)
     fireBannerDirty(city)
     if not _appendMode then
@@ -161,13 +166,12 @@ local function commitProduce(city, entry)
         closePopup()
         return
     end
-    local qLen = city:GetOrderQueueLength()
-    if qLen >= 6 then
+    if slot >= 6 then
         SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_QUEUE_FULL"))
         closePopup()
         return
     end
-    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_ADDED_SLOT", qLen))
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_ADDED_SLOT", slot))
 end
 
 -- Speak why a blocked entry cannot be acted on, instead of silently
