@@ -12,7 +12,12 @@ start with `## [X.Y.Z] - YYYY-MM-DD` on its own line for the parser to find it.
 
 ## [Unreleased]
 
+New Features and improvements:
+- Results of your own moves and attacks cut off earlier speech instead of waiting behind it.
+- Speech the game starts by itself, such as the lobby countdown and the multiplayer end-turn reminder, no longer cuts off what you are hearing.
+
 Bug fixes:
+- Adopting a policy or switching ideology no longer cuts off the confirmation with the refreshed list.
 - Lists and tables that refresh while open keep focus on the same item; if it is gone from a list, the item you land on is read.
 
 ## [2.5.0] - 2026-11-29

@@ -187,6 +187,14 @@ function SpeechPipeline.answering(token, fn, ...)
     return unpack(results, 2)
 end
 
+-- Run fn(...) as the game's own doing: its plain lines queue even while a
+-- key is being handled. For a listener that can fire synchronously inside
+-- a key's command but reports a side effect of it (a rebuilt list, a
+-- changed preamble) rather than the key's answer.
+function SpeechPipeline.asGameEvent(fn, ...)
+    return SpeechPipeline.answering(nil, fn, ...)
+end
+
 -- Wrap fn so that, whenever it is later called, it runs as the answer to
 -- the key being answered now (if any). TickPump.runOnce uses this.
 function SpeechPipeline.carryKey(fn)

@@ -459,6 +459,21 @@ function M.test_rule_stale_event_result_queues_inside_a_newer_key()
     T.eq(spoken[2].interrupt, true, "the newer key's own answer still interrupts")
 end
 
+function M.test_rule_game_event_inside_a_key_queues()
+    -- A listener that fires synchronously inside a key's command but
+    -- reports a side effect (a rebuilt list) must not cut off the answer.
+    setupRule()
+    bind(function()
+        SpeechPipeline.speak("adopted")
+        SpeechPipeline.asGameEvent(SpeechPipeline.speak, "list rebuilt")
+        SpeechPipeline.speak("still the key's", SpeechPipeline.MORE)
+    end)
+    press(KEY_A)
+    T.eq(spoken[1].interrupt, true)
+    T.eq(spoken[2].interrupt, false)
+    T.eq(spoken[3].interrupt, false)
+end
+
 function M.test_rule_same_keydown_dispatched_twice_is_one_key()
     -- WorldView declines a key and InGame dispatches the same key-down
     -- again; a token taken in the first pass must survive the second.
