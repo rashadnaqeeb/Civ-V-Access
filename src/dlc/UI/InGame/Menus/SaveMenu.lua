@@ -661,7 +661,11 @@ function ShowHideHandler( isHide )
     	end
 			
 			Controls.NameBox:SetText(GetDefaultSaveName());
-      Controls.NameBox:TakeFocus();
+      -- CIVVACCESS: stock focuses NameBox here, and its registered
+      -- OnEditBoxChange saves on Enter. The rest of the Enter that opened
+      -- this menu from the Pause Menu can reach the freshly focused box and
+      -- save at once. The player reaches the name through the Save name
+      -- field (Enter to edit); BaseMenuEditMode calls TakeFocus then.
 			SetupFileButtonList();
 			OnEditBoxChange();
 	end

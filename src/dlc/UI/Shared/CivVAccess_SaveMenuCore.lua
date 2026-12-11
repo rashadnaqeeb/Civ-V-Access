@@ -268,6 +268,18 @@ function SaveMenu.buildReader(mainHandler, id)
     return { items = leaves }
 end
 
+-- NameBox's callback with the Enter-commit dropped. The game's
+-- OnEditBoxChange validates the typed name and enables / disables
+-- SaveButton, but on Enter (bIsEnter) it also calls OnSave. A save must
+-- only come from our Save action, never from an Enter that happens to reach
+-- the focused box (the tail of the Enter that opened this menu, or an
+-- Enter after an edit). Used as the Textfield's priorCallback, which
+-- edit mode re-arms on exit, and registered on NameBox at load so it is in
+-- place before any edit.
+function SaveMenu.nameBoxCallback(text, control, _)
+    OnEditBoxChange(text, control, false)
+end
+
 -- --------------------------------------------------------------------------
 -- Picker builder
 
@@ -281,21 +293,14 @@ function SaveMenu.buildPickerItems(entryFactory, mainHandlerRef)
     local inCloudMode = Controls.CloudCheck:IsChecked()
 
     if not inCloudMode then
-        -- Textfield wraps NameBox. priorCallback routes every keystroke
-        -- through the game's OnEditBoxChange, which validates filename
-        -- chars and enables / disables the engine SaveButton. Enter-commit
-        -- from edit mode calls priorCallback(text, control, bIsEnter=true),
-        -- which the game routes to OnSave. We don't want that (it triggers
-        -- the game's OnSave which would pop the visual overlay on a
-        -- collision). So wrap priorCallback to drop bIsEnter so commit is
-        -- just a value update, and let our Save leaf handle the save action.
+        -- Textfield wraps NameBox. Edit-mode commit calls priorCallback
+        -- with bIsEnter=true; nameBoxCallback drops it so a commit is just
+        -- a value update and our Save leaf is the save action.
         items[#items + 1] = BaseMenuItems.Textfield({
             controlName = "NameBox",
             textKey = "TXT_KEY_CIVVACCESS_SAVE_NAME_LABEL",
             visibilityControlName = "NameBoxFrame",
-            priorCallback = function(text, control, _)
-                OnEditBoxChange(text, control, false)
-            end,
+            priorCallback = SaveMenu.nameBoxCallback,
         })
         items[#items + 1] = BaseMenuItems.Button({
             controlName = "SaveButton",

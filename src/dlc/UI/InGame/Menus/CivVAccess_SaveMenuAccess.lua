@@ -57,6 +57,10 @@ include("CivVAccess_SaveMenuCore")
 
 Log.info("SaveMenuAccess: wiring PickerReader over base SaveMenu")
 
+-- Replace the base Controls.NameBox:RegisterCallback(OnEditBoxChange) so an
+-- Enter reaching the box can never save; see SaveMenu.nameBoxCallback.
+Controls.NameBox:RegisterCallback(SaveMenu.nameBoxCallback)
+
 local priorShowHide = ShowHideHandler
 local priorInput = InputHandler
 
