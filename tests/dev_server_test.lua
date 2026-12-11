@@ -503,6 +503,53 @@ function M.test_a_context_with_an_empty_id_registers_as_unnamed()
     teardown()
 end
 
+-- Exit to the main menu unloads the in-game env under a running job: the
+-- job answers [dead env] and is dropped, posting nothing further.
+function M.test_a_job_whose_env_was_unloaded_answers_dead_env()
+    setup()
+    local gameAlive = true
+    DevServer.register("WorldView", function()
+        return gameAlive
+    end, true)
+    nextId = nextId + 1
+    pending = { id = nextId, route = "input", body = "Shift+A B" }
+    TickPump.tick()
+    T.eq(#posted, 2)
+    gameAlive = false
+    clock = clock + 1000
+    TickPump.tick()
+    T.eq(replies[1].status, 503)
+    T.truthy(replies[1].text:find("[dead env] the WorldView Context running /input", 1, true), replies[1].text)
+    T.eq(#posted, 2)
+    T.eq(heldMods, 0)
+    T.eq(civvaccess_shared.devJob, nil)
+    teardown()
+end
+
+-- The wipe can land mid-step, so the step's own error (a stdlib global gone)
+-- is reported as the dead env it is, not as a Lua error.
+function M.test_a_step_that_fails_because_its_env_died_answers_dead_env()
+    setup()
+    local envAlive = true
+    waiting[42] = true
+    civvaccess_shared.devJob = {
+        id = 42,
+        route = "input",
+        envName = "WorldView",
+        envAlive = function()
+            return envAlive
+        end,
+        step = function()
+            envAlive = false
+            error("attempt to index global 'table' (a nil value)")
+        end,
+    }
+    TickPump.tick()
+    T.eq(replies[1].status, 503)
+    T.truthy(replies[1].text:find("[dead env]", 1, true), replies[1].text)
+    teardown()
+end
+
 function M.test_a_failing_job_step_answers_500()
     setup()
     waiting[41] = true
