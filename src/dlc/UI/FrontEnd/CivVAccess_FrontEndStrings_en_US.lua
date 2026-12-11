@@ -688,7 +688,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_PANEL_LABEL"] = "panel"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_REPLAY_TURN_GROUP"] = "Turn {1_Turn}"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] = "No content for this entry."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "No save selected. Switch to the saves tab to pick one."
+    "No entry selected. Switch to the {1_TabName} tab to pick one."
 -- InstalledPanel (PickerReader over the installed mods list, child of
 -- ModsBrowser). Picker-row label templates carry the mod name then state;
 -- confirmation formats take the display name and embed it in a question.

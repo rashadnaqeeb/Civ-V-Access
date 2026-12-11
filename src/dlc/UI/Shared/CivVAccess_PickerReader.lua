@@ -332,7 +332,8 @@ function PickerReader.create()
             "config.pickerItems required (non-empty array)"
         )
 
-        local emptyReaderText = config.emptyReaderText or Text.key("TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION")
+        local emptyReaderText = config.emptyReaderText
+            or Text.format("TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION", Text.key(config.pickerTabName))
 
         -- Reader tab opens with a single informational Text item so first
         -- Tab-over before any selection reads something sensible rather
