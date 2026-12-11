@@ -38,7 +38,10 @@ Lua stopped polling for 5 s (a load began, a screen without a TickPump took
 over) is abandoned (503 `[stalled]`); one that overruns its route's timeout is
 abandoned (504). Lua checks `devserver.isPending` before stepping a job and
 drops an abandoned one when it resumes, so a stale `/input` never posts keys
-into whatever screen came next.
+into whatever screen came next. AI turn processing after an end-turn key also
+stops Lua polling for more than 5 s, so an `/input` carrying Ctrl+Space or
+Ctrl+Shift+Space usually returns `[stalled]` even though the key worked: read
+the result with a separate `/speech` call.
 
 **Speech capture at the Tolk boundary.** `tolk.output` / `tolk.speak` in the
 proxy record every line into the speech ring before speaking it. The log is
