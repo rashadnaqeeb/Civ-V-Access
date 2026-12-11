@@ -14,9 +14,6 @@ start with `## [X.Y.Z] - YYYY-MM-DD` on its own line for the parser to find it.
 
 Bug fixes:
 - Fixed a series of speech interrupt related bugs.
-- Reordering a city's production queue reads the new order and keeps focus on the moved item.
-- Deleting a save returns to the next save in the list, and the Save menu's name box is cleared.
-- An empty details tab names the tab to pick from (for example "Saves" in the Save menu).
 
 ## [2.5.0] - 2026-11-29
 

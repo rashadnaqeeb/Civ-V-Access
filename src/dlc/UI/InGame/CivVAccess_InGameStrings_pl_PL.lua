@@ -1486,7 +1486,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_CONTENT_TAB"] = "Zawartość"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_NO_ARTICLE"] = "Brak tekstu artykułu."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"] = "Brak zawartości dla tego wpisu."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PICKER_READER_NO_SELECTION"] =
-    "Nie wybrano wpisu. Przejdź do karty kategorii, aby wybrać jeden."
+    "Nie wybrano wpisu. Przejdź do karty {1_TabName}, aby wybrać jeden."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_INTRO"] = "Wstęp"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_PEDIA_NO_PREV_HISTORY"] = "Początek historii."
 
