@@ -360,7 +360,14 @@
         }
       ]
     },
-    "InGame/Menus/SaveMenu.xml": {},
+    "InGame/Menus/SaveMenu.xml": {
+      "edits": [
+        {
+          "old": "<EditBox CallOnChar=\"1\" Size=\"324,22\" Anchor=\"C,C\" Font=\"TwCenMT20\"  ID=\"NameBox\" MaxLength=\"32\" />",
+          "new": "<!-- CIVVACCESS: EditMode=\"1\" added. Without it, Esc does not end editing, and the box keeps keyboard focus after an Esc-cancelled edit (hiding it does not release it), trapping the menu. Every box whose Esc releases focus (Set Civ Names, city and unit rename, our capture boxes) is EditMode. -->\n                        <EditBox CallOnChar=\"1\" EditMode=\"1\" Size=\"324,22\" Anchor=\"C,C\" Font=\"TwCenMT20\"  ID=\"NameBox\" MaxLength=\"32\" />"
+        }
+      ]
+    },
     "InGame/PlayerChange.lua": {
       "suffix": "\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_PlayerChangeAccess\")\r\n",
       "edits": [

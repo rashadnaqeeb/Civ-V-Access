@@ -69,6 +69,17 @@ function M.test_empty_field_between_commas_dropped()
     T.eq(TextFilter.filter("Settler, 10 turns, , Moves: 2"), "Settler, 10 turns, Moves: 2")
 end
 
+-- A sentence-ender followed by an empty field and then a separator keeps
+-- no stray comma ("Citizens. , Moves"), on the markup and plain paths.
+function M.test_comma_after_sentence_ender_with_empty_field_dropped()
+    T.eq(
+        TextFilter.filter("at least 2 Citizens.[NEWLINE][ICON_UNREGISTERED_X][NEWLINE]Moves: 2"),
+        "at least 2 Citizens. Moves: 2"
+    )
+    T.eq(TextFilter.filter("at least 2 Citizens., , Moves: 2"), "at least 2 Citizens. Moves: 2")
+    T.eq(TextFilter.filter("at least 2 Citizens. , Moves: 2"), "at least 2 Citizens. Moves: 2")
+end
+
 function M.test_newline_after_sentence_ender_drops_comma()
     setup()
     -- Common pattern: text ending in a period followed by [NEWLINE] before
