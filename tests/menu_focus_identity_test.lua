@@ -349,6 +349,9 @@ function M.test_edit_commit_speaks_value_before_landing()
     now = now + 1
     clearArr(speaks)
     InputRouter.dispatch(Keys.VK_RETURN, 0, 256)
+    -- The re-exposed menu's landing is held a couple of frames.
+    TickPump.tick()
+    TickPump.tick()
     T.eq(focusedLabel(h), "Embassy")
     T.eq(speaks[1].text, "0", "committed value first")
     T.truthy(speaks[1].interrupt)

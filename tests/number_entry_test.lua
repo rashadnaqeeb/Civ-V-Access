@@ -225,6 +225,9 @@ function M.test_commit_over_max_clamps_and_speaks_value_before_parent()
     tick()
     speaks = {}
     press(Keys.VK_RETURN)
+    -- The parent's re-read is held a couple of frames.
+    TickPump.tick()
+    TickPump.tick()
     T.eq(committed[1], 340, "clamped to max")
     T.eq(speaks[1].text, "340", "committed value first")
     T.truthy(speaks[1].interrupt, "it answers the Enter")
