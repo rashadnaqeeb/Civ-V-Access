@@ -92,8 +92,10 @@ is another matter: Lua that changes game state in a networked game will
 desync it.
 
 Default port 8774 (the sibling mods use 8770 to 8773 and 8791). Loopback only,
-no authentication, so do not leave the marker in place on a machine others
-use.
+no authentication. `run-game.ps1` writes the marker for one launch and removes
+it once the game is up, as the sibling mods' launchers do, so the owner's own
+next launch never starts a dev server. Do not leave a marker written by hand
+with `enable.ps1` in place.
 
 ## Mute
 
@@ -224,10 +226,12 @@ engine binding.
 - `tools/devserver/enable.ps1 [-Disable] [-Mute] [-Port N]`: writes or removes
   the marker in the game install (found through Steam; `-GameDir` or
   `CIV5_DIR` override). Applies at the next launch.
-- `tools/devserver/run-game.ps1 [-Wait health|menu|ingame] [-Speak]
-  [-TimeoutSeconds 240]`: enables the server (muted unless `-Speak`),
+- `tools/devserver/run-game.ps1 [-Wait menu|ingame] [-Speak]
+  [-TimeoutSeconds 240]`: writes the marker (muted unless `-Speak`),
   launches the game through Steam (`steam://rungameid/8930`) unless one is
-  already running, then waits for the state. Steam's DRM relaunches a
+  already running, waits until a mod menu answers in the front end, then
+  removes the marker (also on failure or interruption; the running game keeps
+  its server), and with `-Wait ingame` waits on until a game has loaded. Steam's DRM relaunches a
   directly started exe as whichever executable the Steam launch choice names,
   so DX9 / DX11 / Tablet is chosen in Steam, not here. It does not build or
   deploy. Starting the game
