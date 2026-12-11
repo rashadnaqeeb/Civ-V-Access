@@ -12,6 +12,12 @@ start with `## [X.Y.Z] - YYYY-MM-DD` on its own line for the parser to find it.
 
 ## [Unreleased]
 
+Bug fixes:
+- The ? help list in the city screen's tile map now includes the scanner keys.
+- The ? help list now includes F6 in Choose Research, Comma and Period in Choose Production, F9 in Demographics and F8 in Victory Progress.
+- The ? help list now includes Escape in confirmation dialogs, and Escape and F6 in tech tree search results.
+- Under Community Patch only, the ? help list no longer offers Ctrl+V and Ctrl+Shift+C, which do nothing there.
+
 ## [2.5.0] - 2026-11-29
 
 New Features and improvements:
