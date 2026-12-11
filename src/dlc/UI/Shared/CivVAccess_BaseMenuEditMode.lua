@@ -164,16 +164,19 @@ function BaseMenuEditMode.push(menu, textfieldItem)
                 end)
             end
         end
-        HandlerStack.removeByName(subName, true)
+        -- Speak the outcome before the pop: the menu underneath re-reads
+        -- its focused item on re-exposure, and a re-read that follows a
+        -- line the key already spoke queues behind it. The player hears the
+        -- committed value (blank sentinel if empty) or the restore, then
+        -- where focus is, including a row the commit's rebuild moved to.
         if restore then
             SpeechPipeline.speak(
                 Text.format("TXT_KEY_CIVVACCESS_TEXTFIELD_RESTORED", BaseMenuItems.labelOf(textfieldItem))
             )
         else
-            -- Speak committed value (blank sentinel if empty) so the user
-            -- hears explicit confirmation of what was saved.
             SpeechPipeline.speak(BaseMenuItems._textfieldCurrentValue(textfieldItem))
         end
+        HandlerStack.removeByName(subName, true)
     end
 
     -- Edit-mode overrides the menu's Esc binding with "Cancel edit" semantics.

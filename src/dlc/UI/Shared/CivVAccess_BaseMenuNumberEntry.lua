@@ -56,7 +56,10 @@ function BaseMenuNumberEntry.push(opts)
         capturesAllInput = true,
     }
 
+    -- The outcome line goes first: the parent's re-read on re-exposure then
+    -- queues behind it instead of being cut off by it.
     local function cancel()
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
         HandlerStack.removeByName(SUB_NAME, true)
         if type(onCancel) == "function" then
             local ok, err = pcall(onCancel)
@@ -64,7 +67,6 @@ function BaseMenuNumberEntry.push(opts)
                 Log.error("BaseMenuNumberEntry onCancel failed: " .. tostring(err))
             end
         end
-        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
     end
 
     local function commit()
@@ -82,12 +84,10 @@ function BaseMenuNumberEntry.push(opts)
         if not ok then
             Log.error("BaseMenuNumberEntry onCommit failed: " .. tostring(err))
         end
+        -- The committed number (clamped or not) first, then the parent's
+        -- re-read of where focus landed queues behind it.
+        SpeechPipeline.speak(tostring(clamped))
         HandlerStack.removeByName(SUB_NAME, true)
-        -- MORE appends after the parent's reactivation announce so
-        -- the user hears "<current item>, <committed number>" -- both the
-        -- position they land on and confirmation of what committed. Works
-        -- for clamped and unclamped alike; always informative.
-        SpeechPipeline.speak(tostring(clamped), SpeechPipeline.MORE)
     end
 
     local function appendDigit(ch)
