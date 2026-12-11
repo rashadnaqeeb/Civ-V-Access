@@ -52,6 +52,9 @@ Hand-authored. The game-core-thread vs UI-thread lock-order inversion behind the
 ### MCP bridge agent guide — `mcp-agent-guide.md`
 Hand-authored guide for the AI agent consuming the MCP bridge (`tools/mcp/`): tool catalog and call order, the anchor convention, the fog-honesty rules the narration must preserve, and phrasing rules for the blind listener. The condensed copy is served through the MCP `initialize` handshake (`INSTRUCTIONS` in `tools/mcp/civ5_access_mcp.py`); keep the two in sync.
 
+### Dev server — `dev-server.md`
+Hand-authored reference for the debug-only HTTP dev server in the proxy (`127.0.0.1:8774`, off unless a marker file or env var enables it): why it is a separate listener beside the MCP mailbox, the threading and job handoff, speech capture at the Tolk boundary, key injection through the game window, the automatic mute, every route and its reply format, eval contexts across load-from-game, the multiplayer caution, the `tools/devserver/` scripts, what it cannot do, and what is still unverified in the live game. Read it before driving the game from an agent or changing the dev server.
+
 ### External resources — `external-resources.md`
 URLs for community references that supplement the local files: Civfanatics modiki, Whoward's BNW Lua reference (parsed from DLL C++, more authoritative than the SDK HTML stub), Vox Populi / EUI / IGE source repos.
 

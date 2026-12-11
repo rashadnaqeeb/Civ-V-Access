@@ -450,6 +450,11 @@ function routes.wait(job)
         return
     end
     job.timeout = tonumber(job.params.timeout) or 10000
+    -- Checked every `interval` ms, not every frame: an expression that reads
+    -- engine state each frame is the UI-side half of the multiplayer
+    -- lock-order deadlock (docs/llm-docs/mp-deadlock.md).
+    job.interval = tonumber(job.params.interval) or 100
+    job.nextCheck = 0
     job.checks = 0
     local function report(j, satisfied, extra)
         return "satisfied: "
@@ -464,6 +469,11 @@ function routes.wait(job)
             .. (extra or "")
     end
     job.step = function(j)
+        local now = ds.now()
+        if now < j.nextCheck then
+            return
+        end
+        j.nextCheck = now + j.interval
         j.checks = j.checks + 1
         local value = true
         if fn ~= nil then

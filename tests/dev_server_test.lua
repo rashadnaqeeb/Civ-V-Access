@@ -299,6 +299,11 @@ function M.test_wait_succeeds_when_the_expression_turns_true()
     TickPump.tick()
     T.eq(#replies, 0)
     _G.flagForWait = 7
+    -- Checks are throttled to the interval (default 100 ms), not run per
+    -- frame (see mp-deadlock.md), so a tick inside it does not re-check.
+    TickPump.tick()
+    T.eq(#replies, 0)
+    clock = clock + 100
     TickPump.tick()
     T.truthy(replies[1].text:find("satisfied: yes", 1, true), replies[1].text)
     T.truthy(replies[1].text:find("value: 7", 1, true), replies[1].text)
@@ -322,6 +327,7 @@ function M.test_wait_on_speech_matches_only_lines_after_the_request()
     TickPump.tick()
     T.eq(#replies, 0)
     say("Your turn")
+    clock = clock + 100
     TickPump.tick()
     T.truthy(replies[1].text:find("satisfied: yes", 1, true), replies[1].text)
     T.truthy(replies[1].text:find("1: Your turn", 1, true), replies[1].text)
