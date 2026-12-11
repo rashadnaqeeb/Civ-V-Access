@@ -29,10 +29,11 @@ local function setup()
     -- pipeline's 50ms interrupt-dedupe would silently swallow the second
     -- call when both happen within the same os.clock() tick. Drive the
     -- pipeline's clock from a counter so every speakInterrupt sees a
-    -- fresh timestamp well past the dedupe window.
+    -- fresh timestamp past the dedupe window (and still inside the key
+    -- window T.pressKey opens, which a few calls must not outrun).
     local tick = 0
     SpeechPipeline._timeSource = function()
-        tick = tick + 1
+        tick = tick + 0.06
         return tick
     end
 end
@@ -80,6 +81,7 @@ function M.test_prev_from_uninitialized_jumps_to_newest()
     MessageBuffer.append("a", "notification")
     MessageBuffer.append("b", "notification")
     MessageBuffer.append("c", "notification")
+    T.pressKey()
     MessageBuffer.prev()
     T.eq(lastSpoken().text, "c", "first prev lands on the newest entry")
     T.eq(lastSpoken().interrupt, true, "navigation interrupts in-flight speech")

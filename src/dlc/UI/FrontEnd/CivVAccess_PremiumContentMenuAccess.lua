@@ -41,7 +41,7 @@ local function toggleItem(spec)
     function item:activate(menu)
         spec.toggleFn()
         Events.AudioPlay2DSound("AS2D_IF_SELECT")
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     function item:adjust(menu, dir, big) end
     return item

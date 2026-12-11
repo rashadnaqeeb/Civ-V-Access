@@ -212,6 +212,12 @@ function InputRouter.dispatch(keyCode, modMask, msg, lp)
         return false
     end
 
+    -- Every key-down opens an answer window: speech from here until the next
+    -- frame answers this key and may interrupt. Marked on the raw keycode
+    -- before any rewrite so the second dispatch of the same key-down
+    -- (WorldView declines, InGame retries) is recognised as the same key.
+    SpeechPipeline.keyPressed(keyCode, lp)
+
     -- Rewrite Windows-substituted nav VKs back to their numpad twin so
     -- NUMPAD_MIRROR carries the press. See NAV_TO_NUMPAD / isNumpadOrigin
     -- for the discriminator that keeps dedicated nav-cluster presses
@@ -265,9 +271,9 @@ function InputRouter.dispatch(keyCode, modMask, msg, lp)
         _lastMuteToggleTime = now
         if civvaccess_shared.muted then
             civvaccess_shared.muted = false
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_MUTE_RESUMED"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_MUTE_RESUMED"))
         else
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_MUTE_PAUSED"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_MUTE_PAUSED"))
             civvaccess_shared.muted = true
         end
         return true

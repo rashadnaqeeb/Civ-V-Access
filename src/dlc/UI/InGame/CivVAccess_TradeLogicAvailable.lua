@@ -154,7 +154,7 @@ local function availableGoldLeaf(side, placed)
         onActivate = function()
             local maxGold = g_Deal:GetGoldAvailable(iPlayer, -1) or 0
             if maxGold <= 0 then
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_TRADE_NONE_AVAILABLE"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_TRADE_NONE_AVAILABLE"))
                 return
             end
             BaseMenuNumberEntry.push({
@@ -197,7 +197,7 @@ local function availableGoldPerTurnLeaf(side, placed)
         onActivate = function()
             local maxGPT = pPlayer and pPlayer:CalculateGoldRate() or 0
             if maxGPT <= 0 then
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_TRADE_NONE_AVAILABLE"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_TRADE_NONE_AVAILABLE"))
                 return
             end
             BaseMenuNumberEntry.push({
@@ -249,7 +249,7 @@ local function availableResourceLeaf(side, resType, resInfo)
         onActivate = function()
             local maxQty = EngineData.dealResourceCount(g_Deal, iPlayer, resType) or 0
             if maxQty <= 0 then
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_TRADE_NONE_AVAILABLE"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_TRADE_NONE_AVAILABLE"))
                 return
             end
             BaseMenuNumberEntry.push({

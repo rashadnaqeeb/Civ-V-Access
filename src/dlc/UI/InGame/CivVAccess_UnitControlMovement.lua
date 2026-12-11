@@ -81,6 +81,10 @@ function UnitControlMovement.registerPending(unit, targetX, targetY, opts)
         startY = unit:GetY(),
         targetX = targetX,
         targetY = targetY,
+        -- The result arrives as an engine event, after the key's own
+        -- handling in MP and sometimes in SP; this token lets it still
+        -- speak as the key's answer (see SpeechPipeline's header).
+        answer = SpeechPipeline.currentKey(),
     }
     if opts ~= nil then
         snapshot.kind = opts.kind
@@ -90,8 +94,13 @@ function UnitControlMovement.registerPending(unit, targetX, targetY, opts)
 end
 
 -- ===== Helpers =====
-local speakInterrupt = SpeechPipeline.speakInterrupt
-local speakQueued = SpeechPipeline.speakQueued
+local speak = SpeechPipeline.speak
+
+-- Speak a line of the pending move's result as the answer to the key that
+-- committed the move.
+local function speakResult(text)
+    SpeechPipeline.answering(_pending.answer, speak, text)
+end
 
 local function selectedUnit()
     return UI.GetHeadSelectedUnit()
@@ -181,7 +190,7 @@ local function directMove(dir)
     local target = Map.PlotDirection(unit:GetX(), unit:GetY(), dir)
     if target == nil then
         UnitControlCombat.clearCombatConfirm()
-        speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_EDGE_OF_MAP"))
+        speak(Text.key("TXT_KEY_CIVVACCESS_EDGE_OF_MAP"))
         return
     end
     local tx, ty = target:GetX(), target:GetY()
@@ -196,7 +205,7 @@ local function directMove(dir)
         -- would just say "blocked," which reads as a per-tile failure
         -- and obscures that no direction will ever work.
         if unit:GetDomainType() == DomainTypes.DOMAIN_AIR then
-            speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_PRECHECK_AIR_NO_DIRECT_MOVE"))
+            speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_PRECHECK_AIR_NO_DIRECT_MOVE"))
             return
         end
         -- 0-MP gate. Without this, the engine accepts the PUSH_MISSION
@@ -207,7 +216,7 @@ local function directMove(dir)
         -- collides with target mode, which is the explicit-queue surface
         -- (Shift+Enter, plus implicit 0-MP queueing on plain Enter).
         if unit:MovesLeft() <= 0 then
-            speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_PRECHECK_OUT_OF_MOVES"))
+            speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_PRECHECK_OUT_OF_MOVES"))
             return
         end
         -- discriminativePath: if strict succeeds, we move. declareWar
@@ -222,7 +231,7 @@ local function directMove(dir)
         local diag = PathDiagnostic.discriminativePath(unit, target)
         if diag.ok ~= "strict" and diag.ok ~= "declareWar" then
             diag.closest = nil
-            speakInterrupt(PathDiagnostic.formatFailure(diag, tx, ty))
+            speak(PathDiagnostic.formatFailure(diag, tx, ty))
             return
         end
         commitDirectMove(unit, target, tx, ty, nil)
@@ -236,7 +245,7 @@ local function directMove(dir)
     local attackReason = UnitControlCombat.preflightAttack(unit)
     if attackReason ~= nil then
         UnitControlCombat.clearCombatConfirm()
-        speakInterrupt(attackReason)
+        speak(attackReason)
         return
     end
     -- Target-specific gate covers refusals preflightAttack can't see
@@ -245,7 +254,7 @@ local function directMove(dir)
     local targetReason = UnitControlCombat.preflightAttackTarget(unit, target)
     if targetReason ~= nil then
         UnitControlCombat.clearCombatConfirm()
-        speakInterrupt(targetReason)
+        speak(targetReason)
         return
     end
     -- Melee-attack confirm gate. Screen-reader users can't see the
@@ -257,9 +266,9 @@ local function directMove(dir)
     end
     UnitControlCombat.armCombatConfirm(unit, target)
     if enemy ~= nil then
-        speakInterrupt(UnitSpeech.meleePreview(unit, enemy, target))
+        speak(UnitSpeech.meleePreview(unit, enemy, target))
     else
-        speakInterrupt(UnitSpeech.cityMeleePreview(unit, enemyCity, target))
+        speak(UnitSpeech.cityMeleePreview(unit, enemyCity, target))
     end
 end
 
@@ -377,9 +386,9 @@ local function quickAction(types)
         local _, row = UnitActionMenu.findActionRow(types)
         local label = row and UnitActionMenu.actionLabel(row) or ""
         if label == "" then
-            speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_ACTION_FAILED"))
+            speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_ACTION_FAILED"))
         else
-            speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_UNIT_ACTION_NOT_AVAILABLE", label))
+            speak(Text.format("TXT_KEY_CIVVACCESS_UNIT_ACTION_NOT_AVAILABLE", label))
         end
     end
 end
@@ -492,7 +501,7 @@ end
 local function speakMoveResult(unit, cx, cy)
     local tx, ty = _pending.targetX, _pending.targetY
     if _pending.kind == "rebase" then
-        speakQueued(UnitSpeech.rebaseConfirm(_pending.destLabel))
+        speakResult(UnitSpeech.rebaseConfirm(_pending.destLabel))
     else
         local reachedTarget = (cx == tx and cy == ty)
         local turnsToArrival
@@ -509,7 +518,7 @@ local function speakMoveResult(unit, cx, cy)
                 end
             end
         end
-        speakQueued(UnitSpeech.moveResult(unit, tx, ty, turnsToArrival))
+        speakResult(UnitSpeech.moveResult(unit, tx, ty, turnsToArrival))
     end
     -- Same toggle that gates the selection auto-jump: when off, the
     -- cursor stays where the player parked it and they can recenter
@@ -599,9 +608,9 @@ local function onMissionDispatched(playerID, unitID, _missionType, _iData1, _iDa
         -- (engine dropped the PUSH_MISSION, unit ineligible at dispatch
         -- time, etc.).
         if #EngineData.missionQueue(unit) > 0 then
-            speakQueued(Text.key("TXT_KEY_CIVVACCESS_UNIT_QUEUED_NEXT_TURN"))
+            speakResult(Text.key("TXT_KEY_CIVVACCESS_UNIT_QUEUED_NEXT_TURN"))
         else
-            speakQueued(Text.key("TXT_KEY_CIVVACCESS_UNIT_ACTION_FAILED"))
+            speakResult(Text.key("TXT_KEY_CIVVACCESS_UNIT_ACTION_FAILED"))
         end
         clearPending()
         return

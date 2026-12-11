@@ -66,7 +66,7 @@ function BuildingInvest.perform(city, buildingID)
     Events.SpecificCityInfoDirty(ownerID, cityID, CityUpdateTypes.CITY_UPDATE_TYPE_BANNER)
     Events.SpecificCityInfoDirty(ownerID, cityID, CityUpdateTypes.CITY_UPDATE_TYPE_PRODUCTION)
     Events.AudioPlay2DSound("AS2D_INTERFACE_CITY_SCREEN_PURCHASE")
-    SpeechPipeline.speakInterrupt(
+    SpeechPipeline.speak(
         Text.format(
             "TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_INVESTED",
             Text.key(GameInfo.Buildings[buildingID].Description)
@@ -85,9 +85,15 @@ function BuildingInvest.perform(city, buildingID)
         if EngineData.buildingInvested(c, buildingID) then
             local reduction = preNeeded - c:GetBuildingProductionNeeded(buildingID)
             if reduction > 0 then
-                SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_INVEST_REDUCED", reduction))
+                SpeechPipeline.speak(
+                    Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_INVEST_REDUCED", reduction),
+                    SpeechPipeline.MORE
+                )
             else
-                SpeechPipeline.speakQueued(Text.key("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_INVEST_NO_REDUCTION"))
+                SpeechPipeline.speak(
+                    Text.key("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_INVEST_NO_REDUCTION"),
+                    SpeechPipeline.MORE
+                )
             end
             return
         end

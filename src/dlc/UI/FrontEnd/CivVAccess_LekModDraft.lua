@@ -392,7 +392,7 @@ local function openBanChooser(playerID, slotIndex, title)
         local refused = commitBan(playerID, slotIndex, civID)
         HandlerStack.removeByName(BAN_CHOOSER_HANDLER, true)
         if refused ~= nil then
-            SpeechPipeline.speakQueued(banTakenText(refused))
+            SpeechPipeline.speak(banTakenText(refused), SpeechPipeline.MORE)
         end
     end
     if current ~= nil then
@@ -569,9 +569,9 @@ local function swapItem(playerID)
             drive("Draft_OnBanSwapClick", Draft_OnBanSwapClick, playerID)
             local after = pending()
             if after == "outgoing" and before ~= "outgoing" then
-                SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_DRAFT_SWAP_REQUESTED", playerName(playerID)))
+                SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_DRAFT_SWAP_REQUESTED", playerName(playerID)))
             elseif before == "outgoing" and after == nil then
-                SpeechPipeline.speakQueued(Text.key("TXT_KEY_CIVVACCESS_DRAFT_SWAP_WITHDRAWN"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_DRAFT_SWAP_WITHDRAWN"))
             end
         end,
     })
@@ -979,7 +979,10 @@ local function announceReadyDeltas(before, now)
     local me = localID()
     for pid, ready in pairs(now) do
         if ready == true and before[pid] ~= true and pid ~= me then
-            SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_DRAFT_READY_ANNOUNCE", playerName(pid)))
+            SpeechPipeline.speak(
+                Text.format("TXT_KEY_CIVVACCESS_DRAFT_READY_ANNOUNCE", playerName(pid)),
+                SpeechPipeline.EVENT
+            )
         end
     end
 end
@@ -991,7 +994,10 @@ local function announceSwapDeltas(before, now)
     local me = localID()
     for pid, target in pairs(now) do
         if target == me and before[pid] ~= me then
-            SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_DRAFT_SWAP_WANTED", playerName(pid)))
+            SpeechPipeline.speak(
+                Text.format("TXT_KEY_CIVVACCESS_DRAFT_SWAP_WANTED", playerName(pid)),
+                SpeechPipeline.EVENT
+            )
         end
     end
 end
@@ -1005,12 +1011,18 @@ local function announceHostControlDeltas(before, now)
     local me = localID()
     for pid, ceded in pairs(now) do
         if pid ~= me and ceded == true and before[pid] ~= true then
-            SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_DRAFT_HOST_GIVEN", playerName(pid)))
+            SpeechPipeline.speak(
+                Text.format("TXT_KEY_CIVVACCESS_DRAFT_HOST_GIVEN", playerName(pid)),
+                SpeechPipeline.EVENT
+            )
         end
     end
     for pid, ceded in pairs(before) do
         if pid ~= me and ceded == true and now[pid] ~= true then
-            SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_DRAFT_HOST_TAKEN_BACK", playerName(pid)))
+            SpeechPipeline.speak(
+                Text.format("TXT_KEY_CIVVACCESS_DRAFT_HOST_TAKEN_BACK", playerName(pid)),
+                SpeechPipeline.EVENT
+            )
         end
     end
 end
@@ -1024,11 +1036,11 @@ local function announceRulesDeltas(before, now)
     end
     local line = rulesText()
     if line ~= nil then
-        SpeechPipeline.speakQueued(line)
+        SpeechPipeline.speak(line, SpeechPipeline.EVENT)
     end
     local me = localID()
     if before.ready[me] == true and now.ready[me] ~= true then
-        SpeechPipeline.speakQueued(Text.key("TXT_KEY_CIVVACCESS_DRAFT_READY_CLEARED"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_DRAFT_READY_CLEARED"), SpeechPipeline.EVENT)
     end
 end
 
@@ -1041,7 +1053,7 @@ local function announceHandDeltas(before, now)
     if before.locked and before.hand == now.hand then
         return
     end
-    SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_DRAFT_HAND_DEALT", now.hand))
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_DRAFT_HAND_DEALT", now.hand), SpeechPipeline.EVENT)
 end
 
 -- Speak whatever changed since the last call, then remember the new state.
@@ -1088,7 +1100,7 @@ local function announceSwapCompleted(text)
     else
         return
     end
-    SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_DRAFT_SWAP_DONE", playerName(other)))
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_DRAFT_SWAP_DONE", playerName(other)), SpeechPipeline.EVENT)
 end
 
 -- Re-wrapping is keyed on the live function, not a flag: a Context re-init

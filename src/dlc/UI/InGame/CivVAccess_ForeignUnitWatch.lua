@@ -178,7 +178,7 @@ function ForeignUnitWatch._onTurnStart()
         -- happens to be speaking when the diff lands.
         if #nonEmpty > 0 and civvaccess_shared.foreignUnitWatchAnnounce then
             for _, line in ipairs(nonEmpty) do
-                SpeechPipeline.speakQueued(line)
+                SpeechPipeline.speak(line, SpeechPipeline.EVENT)
                 MessageBuffer.append(line, "reveal")
             end
         end

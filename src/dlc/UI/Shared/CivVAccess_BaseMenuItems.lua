@@ -262,7 +262,7 @@ local function speakSectionAt(holder, idx)
         idx = #sections
     end
     holder._sectionPos = idx
-    SpeechPipeline.speakInterrupt(sections[idx])
+    SpeechPipeline.speak(sections[idx])
 end
 
 function BaseMenuItems.SectionReview.next(holder)
@@ -517,7 +517,7 @@ function BaseMenuItems.Text(spec)
         if self._onActivate == nil then
             -- No action to perform; re-speak the label so the user hears
             -- that the keypress registered on a read-only item.
-            SpeechPipeline.speakInterrupt(self:announce(menu))
+            SpeechPipeline.speak(self:announce(menu))
             return
         end
         local ok, err = pcall(self._onActivate, self, menu)
@@ -598,7 +598,7 @@ function BaseMenuItems.Checkbox(spec)
         if committed then
             BaseMenuItems.clickAck()
         end
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     function item:adjust(menu, dir, big) end
     return item
@@ -718,10 +718,10 @@ function BaseMenuItems.Choice(spec)
         -- user's activate popped this handler off the stack: select-and-
         -- close screens (Select* pickers, Pulldown sub-menus) close
         -- synchronously inside activate, and the parent's own
-        -- onActivate speakInterrupt is already in flight -- adding our
+        -- onActivate interrupting line is already in flight -- adding our
         -- own would race against it and produce a stutter.
         if self._selectedFn ~= nil and HandlerStack.active() == menu then
-            SpeechPipeline.speakInterrupt(self:announce(menu))
+            SpeechPipeline.speak(self:announce(menu))
         end
     end
     function item:adjust(menu, dir, big) end
@@ -824,7 +824,7 @@ function BaseMenuItems.Slider(spec)
         return composeSpeech(self, parts)
     end
     function item:activate(menu)
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     function item:adjust(menu, dir, big)
         if not isActivatable(self) then
@@ -855,7 +855,7 @@ function BaseMenuItems.Slider(spec)
                 break
             end
         end
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     return item
 end
@@ -1221,7 +1221,7 @@ function BaseMenuItems.Pulldown(spec)
     function item:activate(menu)
         local childItems, initialIndex = self:_buildChoices(menu.name)
         if childItems == nil then
-            SpeechPipeline.speakInterrupt(self:announce(menu))
+            SpeechPipeline.speak(self:announce(menu))
             return
         end
         BaseMenuItems.clickAck()
@@ -1339,11 +1339,11 @@ function BaseMenuItems.PulldownSlider(spec)
         return composeSpeech(self, pulldownValueParts(self))
     end
     function item:activate(menu)
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     function item:adjust(menu, dir, big)
         if not self:isActivatable() then
-            SpeechPipeline.speakInterrupt(self:announce(menu))
+            SpeechPipeline.speak(self:announce(menu))
             return
         end
         local entries = PullDownProbe.entriesFor(self._control)
@@ -1355,7 +1355,7 @@ function BaseMenuItems.PulldownSlider(spec)
                     .. tostring(self.controlName)
                     .. "': no entries captured"
             )
-            SpeechPipeline.speakInterrupt(self:announce(menu))
+            SpeechPipeline.speak(self:announce(menu))
             return
         end
         local current = pulldownCurrentValue(self)
@@ -1383,7 +1383,7 @@ function BaseMenuItems.PulldownSlider(spec)
         if target ~= index then
             firePulldownEntry(self, entries[target])
         end
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     return item
 end
@@ -1692,7 +1692,7 @@ function BaseMenuItems.VirtualSlider(spec)
         return composeSpeech(self, { label })
     end
     function item:activate(menu)
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     function item:adjust(menu, dir, big)
         local ok, cur = pcall(self._getValue)
@@ -1709,7 +1709,7 @@ function BaseMenuItems.VirtualSlider(spec)
             next = 1
         end
         if next == cur then
-            SpeechPipeline.speakInterrupt(self:announce(menu))
+            SpeechPipeline.speak(self:announce(menu))
             return
         end
         local okSet, err = pcall(self._setValue, next)
@@ -1717,7 +1717,7 @@ function BaseMenuItems.VirtualSlider(spec)
             Log.error("BaseMenuItems VirtualSlider setValue failed: " .. tostring(err))
             return
         end
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     return item
 end
@@ -1764,7 +1764,7 @@ function BaseMenuItems.VirtualToggle(spec)
             return
         end
         BaseMenuItems.clickAck()
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     function item:adjust(menu, dir, big) end
     return item

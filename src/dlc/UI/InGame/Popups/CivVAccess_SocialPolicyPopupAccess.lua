@@ -76,7 +76,7 @@ end
 
 -- Spoken when the user activates an item the read-only spy view cannot change.
 local function announceReadOnly()
-    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_FOREIGN_VIEW_READONLY"))
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_FOREIGN_VIEW_READONLY"))
 end
 
 local function currentIdeology()
@@ -170,7 +170,7 @@ local function pushPolicyConfirm(name, isBranch, successKey)
                     if not ok then
                         Log.error("SocialPolicyPopupAccess OnYes failed: " .. tostring(err))
                     end
-                    SpeechPipeline.speakInterrupt(Text.format(successKey, name))
+                    SpeechPipeline.speak(Text.format(successKey, name))
                 end,
             }),
             BaseMenuItems.Button({
@@ -216,7 +216,7 @@ local function pushTenetConfirm(name)
                         Log.error("SocialPolicyPopupAccess OnTenetConfirmYes failed: " .. tostring(err))
                     end
                     HandlerStack.removeByName(SUB_TENET_PICKER, true)
-                    SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_SOCIALPOLICY_ADOPTED_TENET", name))
+                    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_SOCIALPOLICY_ADOPTED_TENET", name))
                 end,
             }),
             BaseMenuItems.Button({
@@ -336,7 +336,7 @@ local function pushChangeIdeologyConfirm()
                     if not ok then
                         Log.error("SocialPolicyPopupAccess OnChangeIdeologyConfirmYes failed: " .. tostring(err))
                     end
-                    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SOCIALPOLICY_SWITCHED"))
+                    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SOCIALPOLICY_SWITCHED"))
                 end,
             }),
             BaseMenuItems.Button({

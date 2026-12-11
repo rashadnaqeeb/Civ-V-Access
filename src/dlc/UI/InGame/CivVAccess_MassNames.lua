@@ -113,7 +113,7 @@ end
 
 local function announceMerge(retiredName, keptName)
     local line = Text.format("TXT_KEY_CIVVACCESS_MASS_MERGED", retiredName, keptName)
-    SpeechPipeline.speakQueued(line)
+    SpeechPipeline.speak(line, SpeechPipeline.EVENT)
     MessageBuffer.append(line, "reveal")
 end
 

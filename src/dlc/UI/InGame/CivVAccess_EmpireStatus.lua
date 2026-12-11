@@ -67,7 +67,7 @@ local LABEL_INFLUENCE = "TXT_KEY_CIVVACCESS_SECTION_INFLUENCE"
 -- showing its own tier explainer.
 local TENET_EXPLAINER_POLICIES = 17
 
-local speak = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 -- Concatenate non-empty trailing clauses with ", ". Used by every readout
 -- that may suffix the headline with conditional context.

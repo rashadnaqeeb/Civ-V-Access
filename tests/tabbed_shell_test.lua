@@ -30,6 +30,7 @@ local function setup()
     end
 
     speaks = {}
+    T.pressKey()
     dofile("src/dlc/UI/Shared/CivVAccess_TextFilter.lua")
     dofile("src/dlc/UI/Shared/CivVAccess_SpeechPipeline.lua")
     SpeechPipeline._reset()
@@ -78,10 +79,10 @@ local function stubTab(opts)
     tab.onTabActivated = function(self, announce)
         calls.activated[#calls.activated + 1] = announce
         if announce then
-            SpeechPipeline.speakInterrupt(Text.key(self.tabName))
+            SpeechPipeline.speak(Text.key(self.tabName))
         end
         if opts.contentText ~= nil then
-            SpeechPipeline.speakQueued(opts.contentText)
+            SpeechPipeline.speak(opts.contentText, SpeechPipeline.MORE)
         end
     end
     tab.onTabDeactivated = function()
@@ -198,6 +199,7 @@ function M.test_tab_cycle_speaks_tabName_interrupt_then_content_queued()
     HandlerStack.push(h)
     -- Reset speech log so we only see what cycling produces.
     speaks = {}
+    T.pressKey()
     -- Find Tab binding and fire it.
     local tabFn
     for _, b in ipairs(h.bindings) do
@@ -265,6 +267,7 @@ function M.test_cycle_with_one_tab_is_no_op()
     })
     HandlerStack.push(h)
     speaks = {}
+    T.pressKey()
     for _, b in ipairs(h.bindings) do
         if b.key == Keys.VK_TAB and (b.mods or 0) == 0 then
             b.fn()
@@ -282,6 +285,7 @@ function M.test_reactivation_speaks_tab_name()
     })
     HandlerStack.push(h)
     speaks = {}
+    T.pressKey()
     -- Re-fire onActivate (simulates a sub pop above the shell).
     h.onActivate()
     -- announce=true on re-activation: tab speaks tabName interrupt + content queued.
@@ -491,8 +495,9 @@ function M.test_f1_reads_displayName_then_active_tab_name()
     speaks = {}
     -- Reset SpeechPipeline dedup window so the F1 re-speak of displayName
     -- isn't filtered as a same-text-within-50ms duplicate of the open-time
-    -- speakInterrupt.
+    -- title.
     SpeechPipeline._reset()
+    T.pressKey()
     local f1Fn
     for _, b in ipairs(h.bindings) do
         if b.key == Keys.VK_F1 and (b.mods or 0) == 0 then
@@ -581,6 +586,7 @@ function M.test_switchToTab_jumps_to_arbitrary_index()
     })
     HandlerStack.push(h)
     speaks = {}
+    T.pressKey()
     h.switchToTab(3)
     T.eq(h.activeTabIndex(), 3)
     -- Tab C was activated with announce=true.
@@ -598,6 +604,7 @@ function M.test_switchToTab_same_index_is_noop()
     })
     HandlerStack.push(h)
     speaks = {}
+    T.pressKey()
     h.switchToTab(1)
     T.eq(#speaks, 0)
 end
@@ -611,6 +618,7 @@ function M.test_switchToTab_out_of_range_is_silent_noop()
     })
     HandlerStack.push(h)
     speaks = {}
+    T.pressKey()
     h.switchToTab(99)
     T.eq(h.activeTabIndex(), 1)
     T.eq(#speaks, 0)
@@ -684,6 +692,7 @@ function M.test_menuTab_cycle_speaks_tabName_then_content_queued()
     })
     HandlerStack.push(h)
     speaks = {}
+    T.pressKey()
     -- Cycle forward.
     for _, b in ipairs(h.bindings) do
         if b.key == Keys.VK_TAB and (b.mods or 0) == 0 then
@@ -707,6 +716,7 @@ function M.test_menuTab_cycle_speaks_tabName_then_content_queued()
     -- _chainSpeech wiring it should speakQueued for ItemA after the shell's
     -- speakInterrupt of TabA -- not clobber it.
     speaks = {}
+    T.pressKey()
     for _, b in ipairs(h.bindings) do
         if b.key == Keys.VK_TAB and (b.mods or 0) == 0 then
             b.fn()
@@ -744,6 +754,7 @@ function M.test_menuTab_handleSearchInput_routes_through_basemenu()
     })
     HandlerStack.push(h)
     speaks = {}
+    T.pressKey()
     -- Press 'B' (0x42). BaseMenu's type-ahead should jump to "Banana" and
     -- speak it.
     local consumed = h.handleSearchInput(h, 0x42, 0)
@@ -778,6 +789,7 @@ function M.test_menuTab_clearSearchIfActive_clears_live_buffer()
     -- Type 'B' to fill the buffer, then ask the tab to clear.
     h.handleSearchInput(h, 0x42, 0)
     speaks = {}
+    T.pressKey()
     local consumed = tab.clearSearchIfActive()
     T.eq(consumed, true, "returns true when buffer was live")
     local sawCleared = false
@@ -789,6 +801,7 @@ function M.test_menuTab_clearSearchIfActive_clears_live_buffer()
     T.truthy(sawCleared, "spoke 'search cleared' on interrupt")
     -- Idempotent: a second call has nothing to clear.
     speaks = {}
+    T.pressKey()
     local consumed2 = tab.clearSearchIfActive()
     T.eq(consumed2, false, "returns false when buffer was already empty")
     T.eq(#speaks, 0, "no speech on empty-buffer clear")

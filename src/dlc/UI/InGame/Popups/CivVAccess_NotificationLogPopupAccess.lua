@@ -93,7 +93,7 @@ local function jumpToPlot(x, y)
     closePopup()
     local text = Cursor.jumpTo(x, y)
     if text ~= nil and text ~= "" then
-        SpeechPipeline.speakInterrupt(text)
+        SpeechPipeline.speak(text)
     end
 end
 
@@ -171,7 +171,7 @@ local function buildEnteredChildren(metas)
             end
         else
             activate = function()
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_FOREIGN_UNIT_GONE"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_FOREIGN_UNIT_GONE"))
             end
         end
         children[#children + 1] = BaseMenuItems.Choice({ labelText = label, activate = activate })

@@ -111,16 +111,16 @@ local UNIT_BLOCKERS = {
     [EndTurnBlockingTypes.ENDTURN_BLOCKING_UNIT_NEEDS_ORDERS] = true,
 }
 
-local speak = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 -- Interrupt by default. Queued when a line has already been spoken for this
 -- keypress (the policy-dismiss confirmation) and the follow-up must land
 -- behind it instead of clipping it.
 local function say(text, queued)
     if queued then
-        SpeechPipeline.speakQueued(text)
+        SpeechPipeline.speak(text, SpeechPipeline.MORE)
     else
-        SpeechPipeline.speakInterrupt(text)
+        SpeechPipeline.speak(text)
     end
 end
 
@@ -341,7 +341,7 @@ local function onActivePlayerTurnStart()
     -- turn-start (production blocker, tech choice, etc). NotificationAnnounce
     -- holds its own queue for ~0.5s past ActivePlayerTurnStart, so any
     -- inter-turn notifications come in after the turn line.
-    SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_TURN_START", turn, date))
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_TURN_START", turn, date), SpeechPipeline.EVENT)
 end
 
 local function onActivePlayerTurnEnd()
@@ -349,7 +349,7 @@ local function onActivePlayerTurnEnd()
     -- fires mid-wave alongside inter-turn announcements (combat resolution,
     -- notifications, foreign-unit deltas) and interrupting would clip
     -- whichever of them happens to be speaking.
-    SpeechPipeline.speakQueued(Text.key("TXT_KEY_CIVVACCESS_TURN_ENDED"))
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_TURN_ENDED"), SpeechPipeline.EVENT)
 end
 
 -- Optional single-player turn-start cue. Mirrors the "It's your turn"

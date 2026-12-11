@@ -792,9 +792,21 @@ function T.captureSpeech()
     return spoken
 end
 
+-- Mark a key-down the way InputRouter.dispatch does, for suites that call a
+-- binding or onActivate directly rather than routing a key through
+-- dispatch. Until the next TickPump frame, speech then answers that key and
+-- may interrupt; see SpeechPipeline's header.
+function T.pressKey()
+    SpeechPipeline.keyPressed()
+end
+
 function T.run()
     local passed, failed = 0, {}
     for _, c in ipairs(T.cases) do
+        -- Key state lives on civvaccess_shared and a key frame stays open
+        -- until the next tick, so a key pressed in one case would otherwise
+        -- make the next case's speech count as an answer.
+        civvaccess_shared.speechKey = nil
         -- Reset the shared locale resolver before each case so a suite that
         -- swapped Locale.ConvertTextKey can't leak into the next. Suites that
         -- need their own strings re-install in their own setup().

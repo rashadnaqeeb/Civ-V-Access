@@ -55,7 +55,7 @@ local function isForeign(city)
 end
 
 local function refuseForeign(textKey)
-    SpeechPipeline.speakInterrupt(Text.key(textKey))
+    SpeechPipeline.speak(Text.key(textKey))
 end
 
 local function refuseIfNotActiveOwn(city, foreignKey)
@@ -346,7 +346,7 @@ local function activateHexTile()
         end
         Network.SendDoTask(city:GetID(), TaskTypes.TASK_CHANGE_WORKING_PLOT, ringIdx, -1, false, false, false, false)
         TickPump.runOnce(function()
-            SpeechPipeline.speakInterrupt(hexTileAnnouncement(Map.GetPlot(cx, cy)))
+            SpeechPipeline.speak(hexTileAnnouncement(Map.GetPlot(cx, cy)))
         end)
         return
     end
@@ -362,13 +362,13 @@ local function activateHexTile()
             return
         end
         if not canSwapTile(city, holder, plot) then
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_SWAPPABLE"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HEX_TILE_NOT_SWAPPABLE"))
             return
         end
         local ringIdx = plotIndexInRing(city, plot)
         Network.SendDoTask(city:GetID(), TaskTypes.TASK_CHANGE_WORKING_PLOT, ringIdx, -1, false, false, false, false)
         TickPump.runOnce(function()
-            SpeechPipeline.speakInterrupt(hexTileAnnouncement(Map.GetPlot(cx, cy)))
+            SpeechPipeline.speak(hexTileAnnouncement(Map.GetPlot(cx, cy)))
         end)
         return
     end
@@ -397,13 +397,13 @@ local function activateHexTile()
             end
         end
         if not city:CanBuyPlotAt(cx, cy, false) then
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HEX_CANNOT_AFFORD"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HEX_CANNOT_AFFORD"))
             return
         end
         Network.SendCityBuyPlot(city:GetID(), cx, cy)
         Events.AudioPlay2DSound("AS2D_INTERFACE_BUY_TILE")
         TickPump.runOnce(function()
-            SpeechPipeline.speakInterrupt(hexTileAnnouncement(Map.GetPlot(cx, cy)))
+            SpeechPipeline.speak(hexTileAnnouncement(Map.GetPlot(cx, cy)))
         end)
     end
 end
@@ -426,7 +426,7 @@ local function pushHexMap()
     local MOD_NONE = 0
     local function moveDir(dir)
         return function()
-            SpeechPipeline.speakInterrupt(Cursor.move(dir))
+            SpeechPipeline.speak(Cursor.move(dir))
         end
     end
     local function popSelf()
@@ -474,7 +474,7 @@ local function pushHexMap()
             mods = MOD_NONE,
             description = "Economy details",
             fn = function()
-                SpeechPipeline.speakInterrupt(Cursor.economy())
+                SpeechPipeline.speak(Cursor.economy())
             end,
         },
         {
@@ -482,7 +482,7 @@ local function pushHexMap()
             mods = MOD_NONE,
             description = "Combat details",
             fn = function()
-                SpeechPipeline.speakInterrupt(Cursor.combat())
+                SpeechPipeline.speak(Cursor.combat())
             end,
         },
     }
@@ -564,12 +564,12 @@ local function pushHexMap()
             -- jumpTo routes the city-center tile read through our announcer
             -- hook. Queue rather than interrupt so the mode word isn't eaten
             -- by the tile read that follows it.
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HEX_MODE"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_HEX_MODE"))
             local c = UI.GetHeadSelectedCity()
             if c ~= nil then
                 local tileSpeech = Cursor.jumpTo(c:GetX(), c:GetY())
                 if tileSpeech ~= nil and tileSpeech ~= "" then
-                    SpeechPipeline.speakQueued(tileSpeech)
+                    SpeechPipeline.speak(tileSpeech, SpeechPipeline.MORE)
                 end
             end
         end,

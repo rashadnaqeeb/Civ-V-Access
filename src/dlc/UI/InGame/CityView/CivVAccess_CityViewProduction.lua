@@ -44,7 +44,7 @@ local function isForeign(city)
 end
 
 local function refuseForeign(textKey)
-    SpeechPipeline.speakInterrupt(Text.key(textKey))
+    SpeechPipeline.speak(Text.key(textKey))
 end
 
 local function refuseIfNotActiveOwn(city, foreignKey)
@@ -205,7 +205,7 @@ local function pushQueueSlotActions(zeroIdx, slotName)
                     return
                 end
                 Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, zeroIdx - 1)
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_UP"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_UP"))
                 rebuildQueueAfterMutation()
             end,
         })
@@ -224,7 +224,7 @@ local function pushQueueSlotActions(zeroIdx, slotName)
                     return
                 end
                 Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, zeroIdx)
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_DOWN"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_DOWN"))
                 rebuildQueueAfterMutation()
             end,
         })
@@ -250,7 +250,7 @@ local function pushQueueSlotActions(zeroIdx, slotName)
                 for i = zeroIdx - 1, 0, -1 do
                     Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, i)
                 end
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_TOP"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_TOP"))
                 rebuildQueueAfterMutation()
             end,
         })
@@ -271,7 +271,7 @@ local function pushQueueSlotActions(zeroIdx, slotName)
                 for i = zeroIdx, UI.GetHeadSelectedCity():GetOrderQueueLength() - 2 do
                     Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_SWAP_ORDER, i)
                 end
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_BOTTOM"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_MOVED_BOTTOM"))
                 rebuildQueueAfterMutation()
             end,
         })
@@ -304,7 +304,7 @@ local function pushQueueSlotActions(zeroIdx, slotName)
                 -- Gold on hand or a purchase cooldown can change between building
                 -- this item and pressing it; re-check before committing.
                 if not BuildingInvest.canInvest(c, orderType, data1) then
-                    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_BUTTON_DISABLED"))
+                    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_BUTTON_DISABLED"))
                     return
                 end
                 -- Drop the drill-in silently first: the invest confirmation and
@@ -327,7 +327,7 @@ local function pushQueueSlotActions(zeroIdx, slotName)
                 return
             end
             Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_POP_ORDER, zeroIdx)
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_REMOVED"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_PROD_REMOVED"))
             rebuildQueueAfterMutation()
         end,
     })
@@ -438,7 +438,7 @@ local function buildProductionQueueItems()
             if type(OnHideQueue) == "function" then
                 OnHideQueue(newVal)
             end
-            SpeechPipeline.speakInterrupt(self:announce(menu))
+            SpeechPipeline.speak(self:announce(menu))
         end,
     })
     toggle._stableTag = "queue_mode"
@@ -479,7 +479,7 @@ local function buildProductionQueueItems()
                 -- Speak the updated label next tick so labelFn reads the
                 -- post-commit state.
                 TickPump.runOnce(function()
-                    SpeechPipeline.speakInterrupt(self:announce(menu))
+                    SpeechPipeline.speak(self:announce(menu))
                 end)
             end,
         })

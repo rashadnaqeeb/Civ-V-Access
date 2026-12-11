@@ -532,15 +532,15 @@ function RevealAnnounce._flushBody()
 
     if speechEnabled() then
         if revealLine ~= nil then
-            SpeechPipeline.speakQueued(revealLine)
+            SpeechPipeline.speak(revealLine, SpeechPipeline.EVENT)
             MessageBuffer.append(revealLine, "reveal")
         end
         if hideLine ~= nil then
-            SpeechPipeline.speakQueued(hideLine)
+            SpeechPipeline.speak(hideLine, SpeechPipeline.EVENT)
             MessageBuffer.append(hideLine, "reveal")
         end
         if goneLine ~= nil then
-            SpeechPipeline.speakQueued(goneLine)
+            SpeechPipeline.speak(goneLine, SpeechPipeline.EVENT)
             MessageBuffer.append(goneLine, "reveal")
         end
     end

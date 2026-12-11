@@ -343,7 +343,7 @@ function Beacons.installListeners()
 end
 
 local bind = HandlerStack.bind
-local speak = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 function Beacons.getBindings()
     local bindings = {}

@@ -372,7 +372,7 @@ local function releaseHold()
     Log.debug("ShadowedTextPopupAnnounce: no box on screen at turn start; reading the held message")
     local texts = takeUnread()
     _shownTexts = texts
-    SpeechPipeline.speakInterrupt(Text.joinNonEmpty(texts, " "))
+    SpeechPipeline.speak(Text.joinNonEmpty(texts, " "), SpeechPipeline.SCREEN)
 end
 
 -- Runs inside the game's turn processing, on the game-core thread rather than

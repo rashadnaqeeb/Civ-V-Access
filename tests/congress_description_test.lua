@@ -24,6 +24,8 @@ local function setup()
     dofile("src/dlc/UI/Shared/CivVAccess_CongressDescription.lua")
     SpeechPipeline._reset()
     spoken = T.captureSpeech()
+    -- speakForType is the F2 binding's body: it answers that key.
+    T.pressKey()
 end
 
 function M.test_founding_session_speaks_its_description()

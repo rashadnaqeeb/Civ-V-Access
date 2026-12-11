@@ -94,6 +94,7 @@ end
 
 function M.test_push_speaks_prompt_with_max()
     setup()
+    T.pressKey()
     BaseMenuNumberEntry.push({
         promptLabel = "Gold",
         maxValue = 340,

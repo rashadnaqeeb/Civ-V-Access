@@ -44,7 +44,7 @@ local textfieldItem = BaseMenuItems.Textfield({
         local reason = nameFailureReason(text)
         TickPump.runOnce(function()
             OnCancel()
-            SpeechPipeline.speakInterrupt(reason)
+            SpeechPipeline.speak(reason)
         end)
     end,
 })

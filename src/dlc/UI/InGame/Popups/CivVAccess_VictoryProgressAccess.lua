@@ -183,10 +183,10 @@ local function kickActivate(pPlayer)
     if m_armedKickId == id then
         m_armedKickId = nil
         Matchmaking.KickPlayer(id)
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_VP_KICK_DONE", name))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_VP_KICK_DONE", name))
     else
         m_armedKickId = id
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_VP_KICK_CONFIRM", name))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_VP_KICK_CONFIRM", name))
     end
 end
 

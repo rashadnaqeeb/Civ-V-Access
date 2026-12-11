@@ -34,7 +34,7 @@
 -- can fire on one PlayerDoTurn), so queueing keeps each one audible rather
 -- than the burst cutting itself down to the last line -- matching
 -- NotificationAnnounce and MultiplayerRewards. Filtering is the pipeline's
--- job: speakQueued runs the text through TextFilter, so the raw markup LekMod
+-- job: SpeechPipeline.speak runs the text through TextFilter, so the raw markup LekMod
 -- sends is stripped before it is spoken, and the same raw text stored in the
 -- message buffer is filtered again on read-back. The notification category
 -- puts the entry on the same Shift+] / Shift+[ filter as engine notifications,
@@ -46,7 +46,7 @@ function LekModAlertAnnounce._onAlert(text)
     if text == nil or text == "" then
         return
     end
-    SpeechPipeline.speakQueued(text)
+    SpeechPipeline.speak(text, SpeechPipeline.EVENT)
     MessageBuffer.append(text, "notification")
 end
 

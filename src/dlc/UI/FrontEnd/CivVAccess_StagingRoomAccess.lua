@@ -523,7 +523,7 @@ local function slotChildren(slotIndex, instance)
                 local mutual = PreGame.GetSlotStatus(pid) == SlotStatus.SS_TAKEN and desiredSlotOf(pid) ~= me
                 OnSwapPlayer(slotIndex)
                 if mutual then
-                    SpeechPipeline.speakQueued(
+                    SpeechPipeline.speak(
                         Text.format("TXT_KEY_CIVVACCESS_STAGING_SEAT_SWAP_REQUESTED", nickName(pid) or slotSummary(pid))
                     )
                 end
@@ -1011,7 +1011,10 @@ local function announceDeltas(newSnap, oldSnap)
     local swappedFrom
     if oldSnap._localID ~= nil and oldSnap._localID ~= localID then
         swappedFrom = oldSnap._localID
-        SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_STAGING_SEAT_SWAPPED", slotSummary(localID)))
+        SpeechPipeline.speak(
+            Text.format("TXT_KEY_CIVVACCESS_STAGING_SEAT_SWAPPED", slotSummary(localID)),
+            SpeechPipeline.EVENT
+        )
     end
     for pid = 0, MAX_SLOTS - 1 do
         local o = oldSnap[pid]
@@ -1022,45 +1025,58 @@ local function announceDeltas(newSnap, oldSnap)
             local left = pid ~= localID and o.connected and not n.connected
 
             if pid ~= localID and n.desired == localID and o.desired ~= localID then
-                SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_STAGING_SEAT_SWAP_WANTED", name))
+                SpeechPipeline.speak(
+                    Text.format("TXT_KEY_CIVVACCESS_STAGING_SEAT_SWAP_WANTED", name),
+                    SpeechPipeline.EVENT
+                )
             end
 
             if joined then
-                SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_STAGING_JOINED", name))
+                SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_STAGING_JOINED", name), SpeechPipeline.EVENT)
             elseif not left then -- a leave is spoken by the disconnect / kicked listener
                 if o.status ~= n.status then
                     local ns = slotStatusText(n.status) or ""
-                    SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_STAGING_DELTA_STATUS", name, ns))
+                    SpeechPipeline.speak(
+                        Text.format("TXT_KEY_CIVVACCESS_STAGING_DELTA_STATUS", name, ns),
+                        SpeechPipeline.EVENT
+                    )
                 end
 
                 if pid ~= localID then
                     if o.civ ~= n.civ then
                         local ct = civText(pid)
                         if ct ~= nil then
-                            SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_STAGING_DELTA_CIV", name, ct))
+                            SpeechPipeline.speak(
+                                Text.format("TXT_KEY_CIVVACCESS_STAGING_DELTA_CIV", name, ct),
+                                SpeechPipeline.EVENT
+                            )
                         end
                     end
                     if o.team ~= n.team then
                         local tt = teamText(pid)
                         if tt ~= nil then
-                            SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_STAGING_DELTA_TEAM", name, tt))
+                            SpeechPipeline.speak(
+                                Text.format("TXT_KEY_CIVVACCESS_STAGING_DELTA_TEAM", name, tt),
+                                SpeechPipeline.EVENT
+                            )
                         end
                     end
                     if o.ready ~= n.ready then
                         local key = n.ready and "TXT_KEY_CIVVACCESS_STAGING_DELTA_READY"
                             or "TXT_KEY_CIVVACCESS_STAGING_DELTA_UNREADY"
-                        SpeechPipeline.speakQueued(Text.format(key, name))
+                        SpeechPipeline.speak(Text.format(key, name), SpeechPipeline.EVENT)
                     end
                     if o.handicap ~= n.handicap and n.status == SlotStatus.SS_TAKEN then
                         local hc = handicapText(pid)
                         if hc ~= nil then
-                            SpeechPipeline.speakQueued(
-                                Text.format("TXT_KEY_CIVVACCESS_STAGING_DELTA_HANDICAP", name, hc)
+                            SpeechPipeline.speak(
+                                Text.format("TXT_KEY_CIVVACCESS_STAGING_DELTA_HANDICAP", name, hc),
+                                SpeechPipeline.EVENT
                             )
                         end
                     end
                 elseif o.ready and not n.ready and not selfToggledReady then
-                    SpeechPipeline.speakQueued(Text.key("TXT_KEY_CIVVACCESS_STAGING_UNREADY_SELF"))
+                    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_STAGING_UNREADY_SELF"), SpeechPipeline.EVENT)
                 end
             end
         end
@@ -1127,7 +1143,7 @@ local function wrapCountdown()
         _lastSpokenCountdownInt = nil
         _countdownExpired = false
         baseStartCountdown(...)
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_STAGING_COUNTDOWN_START"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_STAGING_COUNTDOWN_START"))
     end
 
     StopCountdown = function(...)
@@ -1139,7 +1155,7 @@ local function wrapCountdown()
             TickPump.install(ContextPtr)
         end
         if wasActive and not _countdownExpired then
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_STAGING_COUNTDOWN_CANCEL"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_STAGING_COUNTDOWN_CANCEL"))
         end
         _lastSpokenCountdownInt = nil
         _countdownExpired = false
@@ -1155,7 +1171,7 @@ local function wrapCountdown()
         if after > 0 then
             local cur = math.floor(after)
             if cur >= 1 and cur <= 5 and cur ~= _lastSpokenCountdownInt then
-                SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_STAGING_COUNTDOWN_TICK", cur))
+                SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_STAGING_COUNTDOWN_TICK", cur))
                 _lastSpokenCountdownInt = cur
             end
         end
@@ -1428,7 +1444,7 @@ local function onChat(fromPlayer, toPlayer, text, eTargetType)
         elseif classified.kind == "system" then
             appendChatEntry(nil, classified.text)
             if not chatPanelActive() then
-                SpeechPipeline.speakQueued(classified.text)
+                SpeechPipeline.speak(classified.text, SpeechPipeline.EVENT)
             end
         end
         return
@@ -1438,15 +1454,16 @@ local function onChat(fromPlayer, toPlayer, text, eTargetType)
     if chatPanelActive() then
         return
     end
-    SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_STAGING_CHAT_MSG", n, text))
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_STAGING_CHAT_MSG", n, text), SpeechPipeline.EVENT)
 end
 
 local function onHostMigration()
     if ContextPtr:IsHidden() then
         return
     end
-    SpeechPipeline.speakQueued(
-        Text.format("TXT_KEY_CIVVACCESS_STAGING_HOST_MIGRATION", resolveNick(Matchmaking.GetHostID()))
+    SpeechPipeline.speak(
+        Text.format("TXT_KEY_CIVVACCESS_STAGING_HOST_MIGRATION", resolveNick(Matchmaking.GetHostID())),
+        SpeechPipeline.EVENT
     )
 end
 
@@ -1463,7 +1480,7 @@ local function onDisconnect(playerID)
     if Network.IsPlayerKicked(playerID) then
         key = "TXT_KEY_CIVVACCESS_STAGING_KICKED"
     end
-    SpeechPipeline.speakQueued(Text.format(key, resolveNick(playerID)))
+    SpeechPipeline.speak(Text.format(key, resolveNick(playerID)), SpeechPipeline.EVENT)
     -- The engine does not reliably fire MultiplayerGamePlayerUpdated for a
     -- kick / disconnect, and base's own disconnect handler refreshes only
     -- its chat log and invite button -- so RefreshPlayerList may never run,

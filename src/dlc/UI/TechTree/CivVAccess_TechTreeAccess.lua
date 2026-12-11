@@ -231,7 +231,7 @@ local function speakLanding(techID)
     end
     local prefix
     prefix, _prevEraID = TechTreeLogic.eraPrefix(_prevEraID, techID)
-    SpeechPipeline.speakInterrupt(prefix .. TechTreeLogic.buildLandingSpeech(techID, p, _stealingTargetID))
+    SpeechPipeline.speak(prefix .. TechTreeLogic.buildLandingSpeech(techID, p, _stealingTargetID))
     -- Refresh the Alt+Up/Down review sections for the tech just landed on.
     BaseMenuItems.SectionReview.set(_review, TechTreeLogic.buildLandingSections(techID, p, _stealingTargetID))
 end
@@ -240,7 +240,7 @@ end
 
 local function commit(shift)
     if _espionageView then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_FOREIGN_VIEW_READONLY"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_FOREIGN_VIEW_READONLY"))
         return
     end
     local cur = _cursor and _cursor.current()
@@ -256,7 +256,7 @@ local function commit(shift)
     local mode = currentMode()
     local ok, rejectKey = TechTreeLogic.commitEligibility(p, techID, mode, _stealingTargetID)
     if not ok then
-        SpeechPipeline.speakInterrupt(Text.key(rejectKey))
+        SpeechPipeline.speak(Text.key(rejectKey))
         return
     end
     local techName = Text.key(GameInfo.Technologies[techID].Description)
@@ -265,12 +265,12 @@ local function commit(shift)
     -- is normal-mode-only.
     if mode == "stealing" then
         Network.SendResearch(techID, 0, _stealingTargetID, false)
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT_STOLEN", techName))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT_STOLEN", techName))
         return
     end
     if mode == "free" then
         Network.SendResearch(techID, p:GetNumFreeTechs(), -1, false)
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT_FREE", techName))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT_FREE", techName))
         return
     end
     -- Normal mode. The queued-commit announcement does not report slot
@@ -280,9 +280,9 @@ local function commit(shift)
     -- verify placement.
     Network.SendResearch(techID, p:GetNumFreeTechs(), -1, shift)
     if shift then
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_TECHTREE_QUEUED_COMMIT", techName))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_TECHTREE_QUEUED_COMMIT", techName))
     else
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT", techName))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT", techName))
     end
 end
 
@@ -426,7 +426,7 @@ local function onToggleMode()
     if _shellHandler ~= nil and type(_shellHandler.rebuildExposed) == "function" then
         _shellHandler.rebuildExposed()
     end
-    SpeechPipeline.speakInterrupt(
+    SpeechPipeline.speak(
         Text.key(
             newMode == "grid" and "TXT_KEY_CIVVACCESS_TECHTREE_MODE_GRID" or "TXT_KEY_CIVVACCESS_TECHTREE_MODE_TREE"
         )
@@ -553,7 +553,7 @@ local function dismissSearchMenu()
         end
     end
     HandlerStack.removeByName(SEARCH_MENU_NAME, false)
-    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
 end
 
 -- Keystroke handler installed on the overlay, replacing BaseMenu's built-in
@@ -766,11 +766,11 @@ local function buildTreeTab()
         handleSearchInput = treeHandleSearchInput,
         -- announce=false on first-open: shell already spoke displayName,
         -- queue preamble + landing under it. announce=true on Tab cycle:
-        -- speakInterrupt the tab name, then queue preamble + landing so
+        -- interrupt with the tab name, then queue preamble + landing so
         -- the user gets a fresh mode reminder on every cycle in.
         onTabActivated = function(self, announce)
             if announce then
-                SpeechPipeline.speakInterrupt(Text.key(self.tabName))
+                SpeechPipeline.speak(Text.key(self.tabName))
             end
             local p = currentPlayer()
             if p == nil then
@@ -778,13 +778,16 @@ local function buildTreeTab()
             end
             local preamble = ChooseTechLogic.buildPreamble(p, currentMode(), _stealingTargetID)
             if preamble ~= "" then
-                SpeechPipeline.speakQueued(preamble)
+                SpeechPipeline.speak(preamble, SpeechPipeline.MORE)
             end
             local cur = _cursor and _cursor.current()
             if cur ~= nil then
                 local prefix
                 prefix, _prevEraID = TechTreeLogic.eraPrefix(_prevEraID, cur.ID)
-                SpeechPipeline.speakQueued(prefix .. TechTreeLogic.buildLandingSpeech(cur.ID, p, _stealingTargetID))
+                SpeechPipeline.speak(
+                    prefix .. TechTreeLogic.buildLandingSpeech(cur.ID, p, _stealingTargetID),
+                    SpeechPipeline.MORE
+                )
                 -- Seat the Alt+Up/Down review sections on first open and tab
                 -- re-entry too, not only on arrow moves -- otherwise the chord
                 -- is silent until the cursor first moves.
@@ -803,7 +806,7 @@ local function buildTreeTab()
         onEscape = function()
             if _search ~= nil and (_search:isSearchActive() or _search:hasBuffer()) then
                 _search:clear()
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
                 return true
             end
             return false
@@ -874,7 +877,7 @@ local function buildQueueTab()
     -- Rebuild items on every activate so Tab cycling into Queue reflects a
     -- post-commit Network.SendResearch that fired from the Tree tab. Wraps
     -- TabbedShell.menuTab's existing onTabActivated which handles the
-    -- speakInterrupt + chained menu speech.
+    -- interrupting line + chained menu speech.
     local innerActivate = tab.onTabActivated
     function tab.onTabActivated(self, announce)
         tab.menu().setItems(buildQueueItems())

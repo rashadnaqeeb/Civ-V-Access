@@ -72,7 +72,7 @@ local function onListClear()
         return
     end
     if Matchmaking.IsRefreshingGameList() then
-        SpeechPipeline.speakQueued(Text.key("TXT_KEY_CIVVACCESS_LOBBY_REFRESHING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_LOBBY_REFRESHING"))
     end
 end
 
@@ -81,7 +81,7 @@ local function onRefreshComplete()
         return
     end
     local count = (type(g_Listings) == "table") and #g_Listings or 0
-    SpeechPipeline.speakQueued(Text.format("TXT_KEY_CIVVACCESS_LOBBY_REFRESH_DONE", count))
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_LOBBY_REFRESH_DONE", count), SpeechPipeline.EVENT)
 end
 
 local function installListeners()

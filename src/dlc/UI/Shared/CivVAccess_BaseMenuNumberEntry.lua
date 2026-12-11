@@ -30,9 +30,9 @@ local SUB_NAME = "NumberEntry"
 -- now empty rather than silence that could be confused with a missed keypress.
 local function speakBuffer(buffer)
     if buffer == "" then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_NUMENTRY_EMPTY"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_NUMENTRY_EMPTY"))
     else
-        SpeechPipeline.speakInterrupt(buffer)
+        SpeechPipeline.speak(buffer)
     end
 end
 
@@ -64,7 +64,7 @@ function BaseMenuNumberEntry.push(opts)
                 Log.error("BaseMenuNumberEntry onCancel failed: " .. tostring(err))
             end
         end
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
     end
 
     local function commit()
@@ -76,18 +76,18 @@ function BaseMenuNumberEntry.push(opts)
         local clamped = (maxValue ~= nil and n > maxValue) and maxValue or n
         -- Run onCommit BEFORE pop so any caller-driven rebuild (drawer
         -- setItems) finishes before the pop fires parent onActivate. The
-        -- parent's speakInterrupt during reactivation would otherwise
+        -- parent's interrupting line during reactivation would otherwise
         -- announce stale items.
         local ok, err = pcall(onCommit, clamped)
         if not ok then
             Log.error("BaseMenuNumberEntry onCommit failed: " .. tostring(err))
         end
         HandlerStack.removeByName(SUB_NAME, true)
-        -- speakQueued appends after the parent's reactivation announce so
+        -- MORE appends after the parent's reactivation announce so
         -- the user hears "<current item>, <committed number>" -- both the
         -- position they land on and confirmation of what committed. Works
         -- for clamped and unclamped alike; always informative.
-        SpeechPipeline.speakQueued(tostring(clamped))
+        SpeechPipeline.speak(tostring(clamped), SpeechPipeline.MORE)
     end
 
     local function appendDigit(ch)
@@ -159,7 +159,7 @@ function BaseMenuNumberEntry.push(opts)
     else
         prompt = promptLabel
     end
-    SpeechPipeline.speakInterrupt(prompt)
+    SpeechPipeline.speak(prompt)
 
     HandlerStack.push(sub)
 end

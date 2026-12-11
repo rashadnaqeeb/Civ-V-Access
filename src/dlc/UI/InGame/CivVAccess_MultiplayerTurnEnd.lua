@@ -28,7 +28,7 @@
 -- the user is not waiting on any specific AI. A disconnected human has
 -- been taken over by the AI; same reasoning, skip it.
 --
--- Speech path: speakQueued + MessageBuffer.append(..., "notification"),
+-- Speech path: queued speech (EVENT) + MessageBuffer.append(..., "notification"),
 -- matching MultiplayerRewards. Turn-end fires arrive alongside other
 -- inter-turn announcements; queueing avoids clipping prior lines.
 
@@ -81,7 +81,7 @@ function MultiplayerTurnEnd._onRemoteTurnEnd()
             s[i] = true
             local text = Text.format("TXT_KEY_PLAYER_TURN_ENDED", pPlayer:GetNickName())
             Events.AudioPlay2DSound("AS2D_IF_MP_CHAT_DING")
-            SpeechPipeline.speakQueued(text)
+            SpeechPipeline.speak(text, SpeechPipeline.EVENT)
             MessageBuffer.append(text, "notification")
         end
     end

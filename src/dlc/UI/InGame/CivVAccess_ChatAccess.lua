@@ -14,7 +14,7 @@
 -- chatPanelActive is published on civvaccess_shared so ChatBuffer (in
 -- WorldView's env) can suppress its inline speech announcement while the
 -- user is focused in the panel -- otherwise a received message double-
--- announces (once via speakQueued from ChatBuffer, again via the Messages-
+-- announces (once as a queued line from ChatBuffer, again via the Messages-
 -- tab rebuild on the next activate).
 --
 -- Esc / `\` close the panel via the BaseMenu's escapePops Esc binding plus
@@ -183,7 +183,7 @@ local function toggleChatPanel()
     -- and the key is a no-op in single player.
     local chatShowing = Controls.ChatPanel ~= nil and not Controls.ChatPanel:IsHidden()
     if not Game:IsNetworkMultiPlayer() and Controls.DummyStack == nil and not chatShowing then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CHAT_SP_NOOP"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CHAT_SP_NOOP"))
         return
     end
     if closeChatPanel() then

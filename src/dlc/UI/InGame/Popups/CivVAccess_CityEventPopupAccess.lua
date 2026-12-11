@@ -53,7 +53,7 @@ local function buildItems(popupInfo)
                 end
                 local text = Cursor.jumpTo(plot:GetX(), plot:GetY())
                 if text ~= nil and text ~= "" then
-                    SpeechPipeline.speakQueued(text)
+                    SpeechPipeline.speak(text)
                 end
             end,
         }),

@@ -229,7 +229,7 @@ end
 -- Post-delete focus transition. Speaks the deletion message, replaces the
 -- reader-tab items with a stub Text leaf (so a later Tab back has something
 -- readable), switches the active tab to the picker, and pops the delete-
--- confirm sub. The picker tab's first item is announced via speakQueued
+-- confirm sub. The picker tab's first item is announced as a queued line
 -- after the deletion message, so the user hears "Save deleted." then the
 -- next save's name in one chained utterance.
 --
@@ -256,7 +256,7 @@ function SavedGameShared.commitDeleteAndPopSub(mainHandler, subName, opts)
     mainHandler._tabIndex = pickerTabIdx
     mainHandler._level = 1
     mainHandler._indices = { 1 }
-    SpeechPipeline.speakInterrupt(Text.key(opts.deletedTextKey))
+    SpeechPipeline.speak(Text.key(opts.deletedTextKey))
     mainHandler._chainSpeech = true
     HandlerStack.removeByName(subName, true)
     mainHandler._chainSpeech = nil

@@ -597,7 +597,7 @@ function TradeLogicAccess.rebuild()
     if _descriptor.kind == "AI" then
         local current = dealValuationText()
         if current ~= nil and current ~= _lastValuation then
-            SpeechPipeline.speakQueued(current)
+            SpeechPipeline.speak(current, SpeechPipeline.MORE)
         end
         _lastValuation = current
     end

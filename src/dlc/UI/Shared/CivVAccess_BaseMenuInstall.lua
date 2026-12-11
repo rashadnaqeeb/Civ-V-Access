@@ -151,6 +151,11 @@ function BaseMenu.install(ContextPtr, spec)
 
     ContextPtr:SetInputHandler(function(msg, wp, lp)
         local top = HandlerStack.active()
+        -- Esc on the screen itself bypasses InputRouter.dispatch, so mark
+        -- the key-down here; whatever its handling speaks answers the key.
+        if msg == 256 or msg == 260 then
+            SpeechPipeline.keyPressed(wp, lp)
+        end
         -- During edit mode, claim the Enter KEYUP so the engine's default
         -- Enter-release doesn't revoke focus from the EditBox we just took
         -- focus on. Without this, typed characters end up nowhere.
@@ -167,7 +172,7 @@ function BaseMenu.install(ContextPtr, spec)
             if top == handler then
                 if handler._search:isSearchActive() or handler._search:hasBuffer() then
                     handler._search:clear()
-                    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
+                    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
                     return true
                 end
                 if onEscape ~= nil then

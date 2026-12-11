@@ -587,7 +587,7 @@ function OnCountdownNo()
     else
         -- Timer expiry: announce the revert, then pop silently so the
         -- form's re-activate announcement doesn't interrupt mid-phrase.
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_OPTIONS_COUNTDOWN_EXPIRED"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_OPTIONS_COUNTDOWN_EXPIRED"))
         HandlerStack.removeByName(countdownPopup.name, false)
     end
     maybePushGraphicsPopup()

@@ -25,7 +25,7 @@ local MOD_NONE = 0
 
 local bind = HandlerStack.bind
 
-local speakInterrupt = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 local function resolveCity(ownerID, cityID)
     local owner = Players[ownerID]
@@ -164,7 +164,7 @@ function CityRangeStrikeMode.enter(city)
         end
         local reason = strikeFailureReason(c, Map.GetPlot(cx, cy), cx, cy)
         if reason ~= nil then
-            speakInterrupt(reason)
+            speak(reason)
             return
         end
         -- Re-select the city right before sending. The engine's late-firing
@@ -178,7 +178,7 @@ function CityRangeStrikeMode.enter(city)
         -- Engine uses GAMEMESSAGE_DO_TASK / TASK_RANGED_ATTACK against the
         -- currently selected-cities list (see WorldView.lua:519).
         Game.SelectedCitiesGameNetMessage(GameMessageTypes.GAMEMESSAGE_DO_TASK, TaskTypes.TASK_RANGED_ATTACK, cx, cy)
-        speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITY_RANGED_FIRED"))
+        speak(Text.key("TXT_KEY_CIVVACCESS_CITY_RANGED_FIRED"))
         popHandler()
     end
 
@@ -192,12 +192,12 @@ function CityRangeStrikeMode.enter(city)
             if cx == nil then
                 return
             end
-            speakInterrupt(targetAnnouncement(c, Map.GetPlot(cx, cy), cx, cy))
+            speak(targetAnnouncement(c, Map.GetPlot(cx, cy), cx, cy))
         end, "Target preview"),
         bind(Keys.VK_RETURN, MOD_NONE, commitStrike, "Commit strike"),
         bind(Keys.VK_ESCAPE, MOD_NONE, function()
             popHandler()
-            speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
+            speak(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
         end, "Cancel"),
     }
     -- Block Baseline's Alt+QAZEDC direct-move while the engine holds
@@ -228,11 +228,11 @@ function CityRangeStrikeMode.enter(city)
     }
 
     self.onActivate = function()
-        speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITY_RANGED_MODE"))
+        speak(Text.key("TXT_KEY_CIVVACCESS_CITY_RANGED_MODE"))
         if initialTarget ~= nil then
             local tileSpeech = Cursor.jumpTo(initialTarget:GetX(), initialTarget:GetY())
             if tileSpeech ~= nil and tileSpeech ~= "" then
-                SpeechPipeline.speakQueued(tileSpeech)
+                SpeechPipeline.speak(tileSpeech, SpeechPipeline.MORE)
             end
         end
     end

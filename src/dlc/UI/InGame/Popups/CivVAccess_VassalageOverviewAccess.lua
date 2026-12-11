@@ -314,11 +314,11 @@ local function taxSliderItem(ePlayer)
         return text
     end
     function item:activate(menu)
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     function item:adjust(menu, dir, big)
         if not canAdjust() then
-            SpeechPipeline.speakInterrupt(self:announce(menu))
+            SpeechPipeline.speak(self:announce(menu))
             return
         end
         local step = big and 10 or 5
@@ -327,7 +327,7 @@ local function taxSliderItem(ePlayer)
         local fraction = TaxValueToPercent(target)
         Controls.TaxSlider:SetValue(fraction)
         TaxSliderUpdate(fraction)
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     return item
 end

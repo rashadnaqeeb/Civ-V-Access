@@ -35,7 +35,7 @@ local KIND_IMPROVEMENT = "improvement"
 
 local bind = HandlerStack.bind
 
-local speakInterrupt = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 local function cursorPlot()
     local cx, cy = Cursor.position()
@@ -80,12 +80,12 @@ end
 local function commitUnit(toPlayerID)
     local plot, _x, _y = cursorPlot()
     if plot == nil then
-        speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_PREVIEW_GIFT_UNIT_ILLEGAL"))
+        speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_PREVIEW_GIFT_UNIT_ILLEGAL"))
         return false
     end
     local unit = TargetPlots.giftUnitAt(plot)
     if unit == nil or not unit:CanDistanceGift(toPlayerID) then
-        speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_PREVIEW_GIFT_UNIT_ILLEGAL"))
+        speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_PREVIEW_GIFT_UNIT_ILLEGAL"))
         return false
     end
     -- Mirror InGame.lua:215-221. The engine's BUTTONPOPUP_GIFT_CONFIRM
@@ -104,17 +104,17 @@ end
 local function commitImprovement(toPlayerID)
     local _plot, cx, cy = cursorPlot()
     if cx == nil then
-        speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_PREVIEW_GIFT_IMPROVEMENT_ILLEGAL"))
+        speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_PREVIEW_GIFT_IMPROVEMENT_ILLEGAL"))
         return false
     end
     if not canGiftImprovementAtPlot(cx, cy, toPlayerID) then
-        speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_PREVIEW_GIFT_IMPROVEMENT_ILLEGAL"))
+        speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_PREVIEW_GIFT_IMPROVEMENT_ILLEGAL"))
         return false
     end
     -- Mirror InGame.lua:290-291. No engine confirm popup on this path,
     -- so speak a short confirmation locally.
     Game.DoMinorGiftTileImprovement(Game.GetActivePlayer(), toPlayerID, cx, cy)
-    speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_GIFT_IMPROVEMENT_GIVEN"))
+    speak(Text.key("TXT_KEY_CIVVACCESS_GIFT_IMPROVEMENT_GIVEN"))
     return true
 end
 
@@ -225,12 +225,12 @@ function GiftMode.enter(toPlayerID, kind)
 
     self.bindings = {
         bind(Keys.VK_SPACE, MOD_NONE, function()
-            speakInterrupt(previewFn())
+            speak(previewFn())
         end, "Target preview"),
         bind(Keys.VK_RETURN, MOD_NONE, commitFn, "Commit gift"),
         bind(Keys.VK_ESCAPE, MOD_NONE, function()
             popHandler()
-            speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
+            speak(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
         end, "Cancel"),
     }
     -- Block Baseline's Alt+QAZEDC direct-move and Alt+letter quick-actions
@@ -258,13 +258,13 @@ function GiftMode.enter(toPlayerID, kind)
         },
     }
     self.onActivate = function()
-        speakInterrupt(Text.key(modeWordKey))
+        speak(Text.key(modeWordKey))
         -- Convenience landing only; nil leaves the cursor where it was.
         local target = TargetPlots.nearest(targetScope)
         if target ~= nil then
             local tileSpeech = Cursor.jumpTo(target:GetX(), target:GetY())
             if tileSpeech ~= nil and tileSpeech ~= "" then
-                SpeechPipeline.speakQueued(tileSpeech)
+                SpeechPipeline.speak(tileSpeech, SpeechPipeline.MORE)
             end
         end
     end

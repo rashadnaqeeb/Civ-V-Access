@@ -369,7 +369,7 @@ local function activateSlotMove(city, buildingClassID, slotIndex, slotType)
         -- engine silently no-ops and the user would hear "moved" with
         -- nothing actually changing.
         if gw < 0 then
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CO_GW_MOVE_EMPTY_SOURCE"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CO_GW_MOVE_EMPTY_SOURCE"))
             return
         end
         m_gwMoveSource = {
@@ -378,7 +378,7 @@ local function activateSlotMove(city, buildingClassID, slotIndex, slotType)
             slotIndex = slotIndex,
             slotType = slotType,
         }
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CO_GW_MOVE_MARKED"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CO_GW_MOVE_MARKED"))
         return
     end
     -- Same slot pressed again: clear source.
@@ -388,13 +388,13 @@ local function activateSlotMove(city, buildingClassID, slotIndex, slotType)
         and m_gwMoveSource.slotIndex == slotIndex
     then
         m_gwMoveSource = nil
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CO_GW_MOVE_CANCELED"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CO_GW_MOVE_CANCELED"))
         return
     end
     -- Different slot, different type: engine doesn't allow the swap.
     -- Speak feedback so the user understands why nothing happened.
     if m_gwMoveSource.slotType ~= slotType then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CO_GW_MOVE_TYPE_MISMATCH"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CO_GW_MOVE_TYPE_MISMATCH"))
         return
     end
     -- Different slot, same type: send the move. SerialEventCityInfoDirty
@@ -409,7 +409,7 @@ local function activateSlotMove(city, buildingClassID, slotIndex, slotType)
         slotIndex
     )
     m_gwMoveSource = nil
-    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CO_GW_MOVE_PLACED"))
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CO_GW_MOVE_PLACED"))
 end
 
 -- Per-slot leaf inside a multi-slot building. Speaks the index plus the
@@ -821,7 +821,7 @@ local function buildForeignOfferingLeaf(gwIndex, ownerID)
             m_swapTheirItem = gwIndex
             m_swapTradingPartner = ownerID
             m_swapTab.menu().setItems(buildSwapItems())
-            SpeechPipeline.speakInterrupt(tradeStateLabel())
+            SpeechPipeline.speak(tradeStateLabel())
         end,
     })
 end
@@ -904,16 +904,16 @@ local function buildTradeItem()
         onActivate = function()
             local theirIdx = m_swapTheirItem
             if theirIdx < 0 then
-                SpeechPipeline.speakInterrupt(tradeStateLabel())
+                SpeechPipeline.speak(tradeStateLabel())
                 return
             end
             local yourIdx = swappableForTypeId(Game.GetGreatWorkClass(theirIdx))
             if yourIdx < 0 then
-                SpeechPipeline.speakInterrupt(tradeStateLabel())
+                SpeechPipeline.speak(tradeStateLabel())
                 return
             end
             Network.SendSwapGreatWorks(activePlayerID(), yourIdx, m_swapTradingPartner, theirIdx)
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CO_SWAP_SENT"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CO_SWAP_SENT"))
             m_swapTheirItem = -1
             m_swapTradingPartner = -1
         end,
@@ -1205,9 +1205,7 @@ end
 -- Home to re-orient if they want a fresh start in the new row order.
 local function switchPerspectiveTo(targetID)
     g_iSelectedPlayerID = targetID
-    SpeechPipeline.speakInterrupt(
-        Text.format("TXT_KEY_CIVVACCESS_CO_INFLUENCE_NOW_VIEWING", civDisplayName(Players[targetID]))
-    )
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CO_INFLUENCE_NOW_VIEWING", civDisplayName(Players[targetID])))
 end
 
 -- Resolve the (source player, other player ID, other player) triple for the
@@ -1388,7 +1386,7 @@ local function toggleInfluenceMode()
     else
         m_influenceMode = 0
     end
-    SpeechPipeline.speakInterrupt(influenceToggleLabel())
+    SpeechPipeline.speak(influenceToggleLabel())
 end
 
 local function buildInfluenceColumns()

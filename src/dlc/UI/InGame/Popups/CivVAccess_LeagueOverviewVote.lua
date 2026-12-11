@@ -355,7 +355,7 @@ function LeagueOverviewVote.row(controller, idx, pLeague, activePlayer)
             pushMajorCivPicker(controller, idx)
             return
         end
-        SpeechPipeline.speakInterrupt(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu))
     end
     function item:adjust(menu, dir, big)
         if isMajorCivProposal(entry.proposal) and entry.choice == nil then
@@ -372,7 +372,7 @@ function LeagueOverviewVote.row(controller, idx, pLeague, activePlayer)
         if entry.votes == priorVotes then
             return
         end
-        SpeechPipeline.speakInterrupt(currentVoteState())
+        SpeechPipeline.speak(currentVoteState())
     end
     return item
 end

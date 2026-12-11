@@ -15,7 +15,7 @@ SquadMoveMode = {}
 local MOD_NONE = 0
 local MOD_ALT = 4
 
-local speak = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 local bind = HandlerStack.bind
 local function noop() end
 

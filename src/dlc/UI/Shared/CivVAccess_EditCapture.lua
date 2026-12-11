@@ -64,7 +64,7 @@ function EditCapture.open(opts)
 
     local function speak(msg)
         if msg ~= nil and msg ~= "" then
-            SpeechPipeline.speakInterrupt(msg)
+            SpeechPipeline.speak(msg)
         end
     end
 

@@ -7,7 +7,7 @@
 --   2) MessageBuffer.append(formatted, "chat") -- the user's [ / ] review
 --      surface, where chat shares the cycle with notifications / reveal /
 --      combat.
---   3) SpeechPipeline.speakQueued -- in-the-moment announcement, queued
+--   3) SpeechPipeline.speak(EVENT) -- in-the-moment announcement, queued
 --      (not interrupting) so chat doesn't cut off other speech. Suppressed
 --      while ChatAccess's Compose panel is up so the user isn't double-
 --      announced what they're already focused on.
@@ -96,7 +96,7 @@ local function onChat(fromPlayer, toPlayer, text, eTargetType)
     })
     MessageBuffer.append(line, "chat")
     if not chatPanelActive() then
-        SpeechPipeline.speakQueued(line)
+        SpeechPipeline.speak(line, SpeechPipeline.EVENT)
     end
 end
 

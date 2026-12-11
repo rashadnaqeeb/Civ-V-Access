@@ -96,7 +96,7 @@ end
 local function announce()
     Events.AudioPlay2DSound(DING_SOUND)
     local text = Text.key("TXT_KEY_CIVVACCESS_MP_TURN_REMINDER")
-    SpeechPipeline.speakInterrupt(text)
+    SpeechPipeline.speak(text)
     MessageBuffer.append(text, "notification")
 end
 

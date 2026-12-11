@@ -320,7 +320,7 @@ function GameScreens.openFromHotkey(id)
         return
     end
     if entry.unavailableKey ~= nil and not entry.available() then
-        SpeechPipeline.speakInterrupt(Text.key(entry.unavailableKey))
+        SpeechPipeline.speak(Text.key(entry.unavailableKey))
         return
     end
     entry.open()

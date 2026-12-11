@@ -283,7 +283,7 @@ end
 -- drill in/out, cross-sibling jump, search hit) gets the cue without each
 -- caller remembering it.
 local function landingSpeak(menu, item, queued)
-    local fn = queued and SpeechPipeline.speakQueued or SpeechPipeline.speakInterrupt
+    local kind = queued and SpeechPipeline.MORE or nil
     local text, sections = item:announce(menu)
     -- Stash the item's content sections for Alt+Up/Down review and reset the
     -- section cursor. Item kinds that don't return sections (open-dropdown
@@ -306,7 +306,7 @@ local function landingSpeak(menu, item, queued)
             end
         end
     end
-    fn(text)
+    SpeechPipeline.speak(text, kind)
     playDrillableIfGroup(item)
 end
 
@@ -525,7 +525,7 @@ local function drillInto(self)
     local children = group:children()
     local first = nextValidIndex(children, 0, 1)
     if first == nil then
-        SpeechPipeline.speakInterrupt(group:announce(self))
+        SpeechPipeline.speak(group:announce(self))
         return
     end
     self._level = self._level + 1
@@ -584,7 +584,7 @@ local function jumpSiblingGroup(self, step, landOnLast)
     end
     local crossed = (newParent ~= startParent)
     if crossed then
-        SpeechPipeline.speakInterrupt(parents[newParent]:announce(self))
+        SpeechPipeline.speak(parents[newParent]:announce(self))
         landingSpeak(self, newItems[target], true)
     else
         landingSpeak(self, newItems[target])
@@ -669,7 +669,7 @@ local function onEnter(self)
         return
     end
     if not item:isActivatable() then
-        SpeechPipeline.speakInterrupt(item:announce(self))
+        SpeechPipeline.speak(item:announce(self))
         return
     end
     item:activate(self)
@@ -1026,10 +1026,10 @@ function BaseMenu.create(spec)
         _silentFirstOpen = (type(spec.silentFirstOpen) == "function" and spec.silentFirstOpen)
             or spec.silentFirstOpen == true,
         -- When true, the first-open announce skips the displayName line;
-        -- preamble / tab / first-item speak as usual via speakQueued, and
+        -- preamble / tab / first-item speak as usual as a queued line, and
         -- F1 refresh still re-reads displayName on demand. Any in-flight
         -- speech at open time tails into the first queued item; the next
-        -- user nav (arrow keys) fires speakInterrupt which flushes it.
+        -- user nav (arrow keys) fires an interrupting line which flushes it.
         -- For modal pickers whose first item is self-describing and a
         -- menu-name header would be redundant noise before it.
         _silentDisplayName = spec.silentDisplayName == true,
@@ -1284,7 +1284,7 @@ function BaseMenu.create(spec)
             description = "Cancel",
             fn = function()
                 if announce ~= nil and announce ~= "" then
-                    SpeechPipeline.speakInterrupt(announce)
+                    SpeechPipeline.speak(announce)
                 end
                 HandlerStack.removeByName(self.name, true)
             end,
@@ -1344,7 +1344,7 @@ function BaseMenu.create(spec)
                 self._typeAheadOpenedAt = BaseMenu._timeSource()
             end
             if not self._silentDisplayName then
-                SpeechPipeline.speakInterrupt(self.displayName)
+                SpeechPipeline.speak(self.displayName, SpeechPipeline.SCREEN)
             end
             -- silentFirstOpen: defer preamble / tab / first-item speech to
             -- F1 (readHeader). State setup above still ran so arrow-key
@@ -1370,11 +1370,11 @@ function BaseMenu.create(spec)
             end
             local preambleText = resolvePreamble(self)
             if preambleText ~= nil and preambleText ~= "" then
-                SpeechPipeline.speakQueued(preambleText)
+                SpeechPipeline.speak(preambleText, SpeechPipeline.MORE)
             end
             lastPreambleText = preambleText
             if tabNameText ~= nil and tabNameText ~= "" then
-                SpeechPipeline.speakQueued(tabNameText)
+                SpeechPipeline.speak(tabNameText, SpeechPipeline.MORE)
             end
             -- Re-read after openInitial: tab.onActivate or autoDrillToLevel
             -- may have moved _level / _indices off the level-1 first item.
@@ -1400,7 +1400,7 @@ function BaseMenu.create(spec)
             item = items[next]
         end
         -- TabbedShell sets _chainSpeech=true around its onActivate calls so
-        -- the shell can speakInterrupt the tab name and have BaseMenu's
+        -- the shell can interrupt with the tab name and have BaseMenu's
         -- re-activation content chain after it instead of clobbering. Stays
         -- nil for normal stack-pushed BaseMenus and for sub-pop re-exposure.
         landingSpeak(self, item, self._chainSpeech == true)
@@ -1416,7 +1416,7 @@ function BaseMenu.create(spec)
     -- Resets level to 1 and clamps the cursor to the first navigable item
     -- at or after the previous index. No announcement on swap; callers
     -- that want an announcement after a rebuild should call refresh()
-    -- (for dynamic preambles) or drive their own speakInterrupt.
+    -- (for dynamic preambles) or drive their own interrupting line.
     function self.setItems(items, tabIndex)
         Log.check(type(items) == "table", "setItems: items must be a table")
         if self.tabs then
@@ -1493,15 +1493,15 @@ function BaseMenu.create(spec)
     -- preamble fresh so F1 reads live state, and syncs lastPreambleText so
     -- a later refresh() against an unchanged value stays a no-op.
     function self.readHeader()
-        SpeechPipeline.speakInterrupt(self.displayName)
+        SpeechPipeline.speak(self.displayName)
         local preambleText = resolvePreamble(self)
         if preambleText ~= nil and preambleText ~= "" then
-            SpeechPipeline.speakQueued(preambleText)
+            SpeechPipeline.speak(preambleText, SpeechPipeline.MORE)
             lastPreambleText = preambleText
         end
     end
 
-    -- Re-evaluate a function preamble; speakInterrupt if the result changed
+    -- Re-evaluate a function preamble; speak it if the result changed
     -- from what was last spoken. No-op for string preambles. Also no-op
     -- before first onActivate (and after a hide): _initialized is the
     -- "user is currently on this screen" flag, so a refresh fired against
@@ -1524,7 +1524,7 @@ function BaseMenu.create(spec)
             return
         end
         lastPreambleText = text
-        SpeechPipeline.speakInterrupt(text)
+        SpeechPipeline.speak(text)
     end
 
     -- Exposed for callers that need to walk back up a level programmatically

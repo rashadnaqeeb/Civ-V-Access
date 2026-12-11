@@ -22,9 +22,9 @@
 -- Speech policy: attempt 1 is silent (a script that accepts its first map
 -- sounds like any other map script). The first regeneration explains what
 -- is happening; then a short tick whenever TICK_SECONDS have passed since
--- the last announcement; then the outcome. Everything interrupts: the main
--- thread is blocked inside the script, so nothing else is speaking, and a
--- tick queued behind a stale one would lag reality.
+-- the last announcement; then the outcome. Like everything the game starts,
+-- these queue; the main thread is blocked inside the script, so nothing else
+-- is speaking and ticks are seconds apart, so nothing backs up behind them.
 MapGenProgress = {}
 
 MapGenProgress.TICK_SECONDS = 10
@@ -36,7 +36,7 @@ local function seconds(elapsed)
 end
 
 local function say(text)
-    SpeechPipeline.speakInterrupt(text)
+    SpeechPipeline.speak(text)
 end
 
 local function onAttempt(attempt, cap, elapsed)

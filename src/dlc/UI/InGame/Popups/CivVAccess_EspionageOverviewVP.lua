@@ -551,7 +551,7 @@ local function gatedAction(label, reasonTT, openFn)
             label = label,
             tooltip = reasonTT,
             onActivate = function()
-                SpeechPipeline.speakInterrupt(reasonTT)
+                SpeechPipeline.speak(reasonTT)
             end,
         }
     end

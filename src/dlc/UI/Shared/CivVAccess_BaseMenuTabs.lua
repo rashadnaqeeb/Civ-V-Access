@@ -199,15 +199,15 @@ function BaseMenuTabs.switch(self, newTabIndex, force, nav)
     end
     local nameText = resolveNameText(self, tab)
     if nameText ~= nil and nameText ~= "" then
-        SpeechPipeline.speakInterrupt(nameText)
+        SpeechPipeline.speak(nameText)
     end
     local finalItems = nav.currentItems(self)
     local finalItem = finalItems[nav.currentIndex(self)]
     if finalItem ~= nil then
         if nameText ~= nil and nameText ~= "" then
-            SpeechPipeline.speakQueued(finalItem:announce(self))
+            SpeechPipeline.speak(finalItem:announce(self), SpeechPipeline.MORE)
         else
-            SpeechPipeline.speakInterrupt(finalItem:announce(self))
+            SpeechPipeline.speak(finalItem:announce(self))
         end
         nav.playDrillableIfGroup(finalItem)
     end
@@ -224,7 +224,7 @@ end
 -- (cursor reset, tab.onActivate, autoDrillToLevel) so a tab whose
 -- onActivate or autoDrillToLevel is meaningful sees the same behavior on
 -- first open as on a subsequent Tab-key switch back. Returns the name
--- text the caller should speakQueued (or nil/"" to skip); caller handles
+-- text the caller should queue (MORE) (or nil/"" to skip); caller handles
 -- the displayName + preamble + first-item speech around it.
 function BaseMenuTabs.openInitial(self, nav)
     local idx = self._initialTabIndex or 1

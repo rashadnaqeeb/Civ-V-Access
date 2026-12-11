@@ -52,7 +52,7 @@ function M.test_first_regeneration_explains_once()
     T.eq(#spoken, 1, "one announcement across the first two regenerations")
     T.truthy(lastText():find("Lekmap rejected the map", 1, true), "explanation text")
     T.truthy(lastText():find("up to 300 tries", 1, true), "cap substituted")
-    T.eq(spoken[1].interrupt, true, "interrupts")
+    T.eq(spoken[1].interrupt, false, "started by the map script, not a key, so it queues")
 end
 
 function M.test_ticks_every_ten_seconds_of_script_time()

@@ -22,9 +22,9 @@
 -- diplomacy) right around turn start; the hold buys those popups a head
 -- start so they begin speaking before notifications come through.
 --
--- Speech priority. Every notification goes through speakQueued. The
--- engine's popup speech also flows through SpeechPipeline, so a
--- speakInterrupt on the first notification would cut a popup mid-line
+-- Speech priority. Every notification is an EVENT line, which always queues.
+-- The engine's popup speech also flows through SpeechPipeline, so an
+-- interrupting line on the first notification would cut a popup mid-line
 -- after the hold expires. Queueing keeps both audible.
 
 NotificationAnnounce = {}
@@ -69,7 +69,7 @@ function NotificationAnnounce._drain()
         return
     end
     for _, e in ipairs(pending) do
-        SpeechPipeline.speakQueued(e.text)
+        SpeechPipeline.speak(e.text, SpeechPipeline.EVENT)
         MessageBuffer.append(e.text, "notification")
     end
     pending = {}

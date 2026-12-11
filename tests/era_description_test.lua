@@ -18,6 +18,8 @@ local function setup()
     dofile("src/dlc/UI/InGame/CivVAccess_EraDescStrings_en_US.lua")
     dofile("src/dlc/UI/Shared/CivVAccess_EraDescription.lua")
     SpeechPipeline._reset()
+    -- speakForType is the F2 binding's body: it answers that key.
+    T.pressKey()
     spoken = T.captureSpeech()
 end
 

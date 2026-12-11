@@ -1,7 +1,10 @@
 -- SpeechPipeline tests. Seams substituted: _timeSource (controllable
 -- clock), _speakAction (capturing sink), SpeechEngine (stubbed so stop()
 -- is observable). TextFilter is loaded for real — the pipeline's contract
--- is that it filters before speaking.
+-- is that it filters before speaking. The gate / filter / dedupe cases use
+-- SCREEN (always interrupts) and EVENT (always queues) so they don't depend
+-- on key state; the speech-rule cases at the bottom drive key state through
+-- the real InputRouter.dispatch and TickPump.
 
 local T = require("support")
 local M = {}
@@ -31,14 +34,14 @@ end
 function M.test_disabled_interrupt_is_noop()
     setup()
     SpeechPipeline.setEnabled(false)
-    SpeechPipeline.speakInterrupt("hello")
+    SpeechPipeline.speak("hello", SpeechPipeline.SCREEN)
     T.eq(#spoken, 0)
 end
 
 function M.test_disabled_queued_is_noop()
     setup()
     SpeechPipeline.setEnabled(false)
-    SpeechPipeline.speakQueued("hello")
+    SpeechPipeline.speak("hello", SpeechPipeline.EVENT)
     T.eq(#spoken, 0)
 end
 
@@ -61,16 +64,16 @@ end
 function M.test_shared_muted_blocks_speech()
     setup()
     civvaccess_shared.muted = true
-    SpeechPipeline.speakInterrupt("hello")
+    SpeechPipeline.speak("hello", SpeechPipeline.SCREEN)
     T.eq(#spoken, 0)
 end
 
 function M.test_shared_unmuted_resumes_speech()
     setup()
     civvaccess_shared.muted = true
-    SpeechPipeline.speakInterrupt("muted")
+    SpeechPipeline.speak("muted", SpeechPipeline.SCREEN)
     civvaccess_shared.muted = false
-    SpeechPipeline.speakInterrupt("resumed")
+    SpeechPipeline.speak("resumed", SpeechPipeline.SCREEN)
     T.eq(#spoken, 1)
     T.eq(spoken[1].text, "resumed")
 end
@@ -86,7 +89,7 @@ end
 
 function M.test_interrupt_speaks_with_interrupt_true()
     setup()
-    SpeechPipeline.speakInterrupt("hello")
+    SpeechPipeline.speak("hello", SpeechPipeline.SCREEN)
     T.eq(#spoken, 1)
     T.eq(spoken[1].text, "hello")
     T.eq(spoken[1].interrupt, true)
@@ -94,7 +97,7 @@ end
 
 function M.test_queued_speaks_with_interrupt_false()
     setup()
-    SpeechPipeline.speakQueued("hello")
+    SpeechPipeline.speak("hello", SpeechPipeline.EVENT)
     T.eq(#spoken, 1)
     T.eq(spoken[1].interrupt, false)
 end
@@ -103,13 +106,13 @@ end
 
 function M.test_interrupt_filters_markup_before_speaking()
     setup()
-    SpeechPipeline.speakInterrupt("[COLOR_X]hi[ENDCOLOR]")
+    SpeechPipeline.speak("[COLOR_X]hi[ENDCOLOR]", SpeechPipeline.SCREEN)
     T.eq(spoken[1].text, "hi")
 end
 
 function M.test_queued_filters_markup_before_speaking()
     setup()
-    SpeechPipeline.speakQueued("  hi\tthere  ")
+    SpeechPipeline.speak("  hi\tthere  ", SpeechPipeline.EVENT)
     T.eq(spoken[1].text, "hi there")
 end
 
@@ -117,21 +120,21 @@ end
 
 function M.test_nil_input_does_not_speak()
     setup()
-    SpeechPipeline.speakInterrupt(nil)
-    SpeechPipeline.speakQueued(nil)
+    SpeechPipeline.speak(nil, SpeechPipeline.SCREEN)
+    SpeechPipeline.speak(nil, SpeechPipeline.EVENT)
     T.eq(#spoken, 0)
 end
 
 function M.test_empty_string_does_not_speak()
     setup()
-    SpeechPipeline.speakInterrupt("")
-    SpeechPipeline.speakQueued("")
+    SpeechPipeline.speak("", SpeechPipeline.SCREEN)
+    SpeechPipeline.speak("", SpeechPipeline.EVENT)
     T.eq(#spoken, 0)
 end
 
 function M.test_markup_filtering_to_empty_does_not_speak()
     setup()
-    SpeechPipeline.speakInterrupt("[COLOR_X][ENDCOLOR]")
+    SpeechPipeline.speak("[COLOR_X][ENDCOLOR]", SpeechPipeline.SCREEN)
     T.eq(#spoken, 0)
 end
 
@@ -139,40 +142,40 @@ end
 
 function M.test_same_interrupt_within_window_suppressed()
     setup()
-    SpeechPipeline.speakInterrupt("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
     now = 0.04
-    SpeechPipeline.speakInterrupt("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
     T.eq(#spoken, 1)
 end
 
 function M.test_same_interrupt_after_window_speaks_again()
     setup()
-    SpeechPipeline.speakInterrupt("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
     now = 0.06
-    SpeechPipeline.speakInterrupt("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
     T.eq(#spoken, 2)
 end
 
 function M.test_different_interrupt_within_window_speaks()
     setup()
-    SpeechPipeline.speakInterrupt("hi")
-    SpeechPipeline.speakInterrupt("bye")
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
+    SpeechPipeline.speak("bye", SpeechPipeline.SCREEN)
     T.eq(#spoken, 2)
 end
 
 function M.test_dedup_compares_filtered_form()
     setup()
-    SpeechPipeline.speakInterrupt("  hi  ")
-    SpeechPipeline.speakInterrupt("[COLOR_X]hi[ENDCOLOR]")
+    SpeechPipeline.speak("  hi  ", SpeechPipeline.SCREEN)
+    SpeechPipeline.speak("[COLOR_X]hi[ENDCOLOR]", SpeechPipeline.SCREEN)
     T.eq(#spoken, 1)
 end
 
 function M.test_dedup_window_at_boundary_speaks()
     -- Strict <, so now=0.05 is outside the window.
     setup()
-    SpeechPipeline.speakInterrupt("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
     now = 0.05
-    SpeechPipeline.speakInterrupt("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
     T.eq(#spoken, 2)
 end
 
@@ -180,23 +183,23 @@ end
 
 function M.test_queued_duplicates_not_suppressed()
     setup()
-    SpeechPipeline.speakQueued("hi")
-    SpeechPipeline.speakQueued("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.EVENT)
+    SpeechPipeline.speak("hi", SpeechPipeline.EVENT)
     T.eq(#spoken, 2)
 end
 
 function M.test_queued_does_not_populate_interrupt_window()
     setup()
-    SpeechPipeline.speakQueued("hi")
-    SpeechPipeline.speakInterrupt("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.EVENT)
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
     T.eq(#spoken, 2)
     T.eq(spoken[2].interrupt, true)
 end
 
 function M.test_interrupt_dedup_does_not_block_queued()
     setup()
-    SpeechPipeline.speakInterrupt("hi")
-    SpeechPipeline.speakQueued("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
+    SpeechPipeline.speak("hi", SpeechPipeline.EVENT)
     T.eq(#spoken, 2)
     T.eq(spoken[2].interrupt, false)
 end
@@ -213,9 +216,9 @@ end
 
 function M.test_reset_clears_dedup_state()
     setup()
-    SpeechPipeline.speakInterrupt("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
     SpeechPipeline._reset()
-    SpeechPipeline.speakInterrupt("hi")
+    SpeechPipeline.speak("hi", SpeechPipeline.SCREEN)
     T.eq(#spoken, 2)
 end
 
@@ -224,6 +227,265 @@ function M.test_reset_reenables_disabled_pipeline()
     SpeechPipeline.setEnabled(false)
     SpeechPipeline._reset()
     T.truthy(SpeechPipeline.isActive())
+end
+
+-- The speech rule ----------------------------------------------------------
+-- Driven through the real InputRouter.dispatch (which marks the key) and the
+-- real TickPump (whose tick ends the key's frame and carries tokens into
+-- deferred callbacks). Bindings speak plain lines, so every interrupt flag
+-- below is decided by the rule, not by the caller.
+
+local WM_KEYDOWN = 256
+local KEY_A, KEY_B = 65, 66
+
+local function setupRule()
+    setup()
+    UI.ShiftKeyDown = function()
+        return false
+    end
+    UI.CtrlKeyDown = function()
+        return false
+    end
+    UI.AltKeyDown = function()
+        return false
+    end
+    dofile("src/dlc/UI/Shared/CivVAccess_HandlerStack.lua")
+    dofile("src/dlc/UI/Shared/CivVAccess_InputRouter.lua")
+    dofile("src/dlc/UI/Shared/CivVAccess_TickPump.lua")
+    HandlerStack._reset()
+    TickPump._reset()
+end
+
+-- Push a handler binding A and B to the given functions.
+local function bind(onA, onB)
+    HandlerStack.push({
+        name = "rule",
+        bindings = {
+            { key = KEY_A, mods = 0, fn = onA or function() end },
+            { key = KEY_B, mods = 0, fn = onB or function() end },
+        },
+    })
+end
+
+local function press(key, lp)
+    InputRouter.dispatch(key, 0, WM_KEYDOWN, lp)
+end
+
+function M.test_rule_line_spoken_in_dispatch_interrupts()
+    setupRule()
+    bind(function()
+        SpeechPipeline.speak("answer")
+    end)
+    press(KEY_A)
+    T.eq(#spoken, 1)
+    T.eq(spoken[1].interrupt, true)
+end
+
+function M.test_rule_line_spoken_without_a_key_queues()
+    setupRule()
+    SpeechPipeline.speak("game line")
+    T.eq(spoken[1].interrupt, false)
+end
+
+function M.test_rule_key_window_closes_at_the_next_frame()
+    -- Speech after the key's own handling but before the next frame (the
+    -- vendor input handler, a synchronous engine event) still answers it;
+    -- once a frame passes, a plain line is the game's and queues.
+    setupRule()
+    bind()
+    press(KEY_A)
+    SpeechPipeline.speak("same frame")
+    TickPump.tick()
+    SpeechPipeline.speak("next frame")
+    T.eq(spoken[1].interrupt, true)
+    T.eq(spoken[2].interrupt, false)
+end
+
+function M.test_rule_key_window_has_a_time_cap_without_frames()
+    -- A Context with no pump installed never advances the frame; the window
+    -- must still close or every later game line would interrupt.
+    setupRule()
+    bind()
+    press(KEY_A)
+    now = 0.3
+    SpeechPipeline.speak("late")
+    T.eq(spoken[1].interrupt, false)
+end
+
+function M.test_rule_more_and_event_queue_even_inside_dispatch()
+    setupRule()
+    bind(function()
+        SpeechPipeline.speak("answer")
+        SpeechPipeline.speak("rest of answer", SpeechPipeline.MORE)
+        SpeechPipeline.speak("side effect", SpeechPipeline.EVENT)
+    end)
+    press(KEY_A)
+    T.eq(spoken[1].interrupt, true)
+    T.eq(spoken[2].interrupt, false)
+    T.eq(spoken[3].interrupt, false)
+end
+
+function M.test_rule_screen_interrupts_without_a_key()
+    setupRule()
+    SpeechPipeline.speak("Choose Research", SpeechPipeline.SCREEN)
+    T.eq(spoken[1].interrupt, true)
+end
+
+function M.test_rule_trailing_non_kind_argument_is_a_plain_line()
+    -- speak(item:announce(menu)) passes the item's sections table as a
+    -- second value; it must not be read as a kind.
+    setupRule()
+    bind(function()
+        SpeechPipeline.speak("label", { "label" })
+    end)
+    press(KEY_A)
+    T.eq(spoken[1].interrupt, true)
+    SpeechPipeline.speak("game line", { "game line" })
+    TickPump.tick()
+    SpeechPipeline.speak("game line 2", { "x" })
+    T.eq(spoken[3].interrupt, false)
+end
+
+function M.test_rule_deferred_answer_from_tickpump_still_interrupts()
+    setupRule()
+    bind(function()
+        TickPump.runOnce(function()
+            SpeechPipeline.speak("post-commit re-read")
+        end)
+    end)
+    press(KEY_A)
+    TickPump.tick()
+    T.eq(#spoken, 1)
+    T.eq(spoken[1].interrupt, true)
+end
+
+function M.test_rule_deferred_answer_survives_requeue()
+    -- A poll that re-queues itself until the engine settles keeps answering
+    -- the key that started it.
+    setupRule()
+    local polls = 0
+    local function poll()
+        polls = polls + 1
+        if polls < 3 then
+            TickPump.runOnce(poll)
+            return
+        end
+        SpeechPipeline.speak("settled")
+    end
+    bind(function()
+        TickPump.runOnce(poll)
+    end)
+    press(KEY_A)
+    TickPump.tick()
+    TickPump.tick()
+    TickPump.tick()
+    T.eq(#spoken, 1)
+    T.eq(spoken[1].interrupt, true)
+end
+
+function M.test_rule_deferred_answer_queues_once_a_newer_key_is_pressed()
+    -- A late answer must never cut off the answer to a newer key.
+    setupRule()
+    bind(function()
+        TickPump.runOnce(function()
+            SpeechPipeline.speak("old answer")
+        end)
+    end)
+    press(KEY_A)
+    press(KEY_B)
+    TickPump.tick()
+    T.eq(#spoken, 1)
+    T.eq(spoken[1].interrupt, false)
+end
+
+function M.test_rule_deferred_answer_expires()
+    setupRule()
+    bind(function()
+        TickPump.runOnce(function()
+            SpeechPipeline.speak("too late")
+        end)
+    end)
+    press(KEY_A)
+    now = 11
+    TickPump.tick()
+    T.eq(spoken[1].interrupt, false)
+end
+
+function M.test_rule_callback_queued_outside_a_key_does_not_answer()
+    -- A game-started deferral queued in some later frame carries no token,
+    -- even though a key was pressed earlier.
+    setupRule()
+    bind()
+    press(KEY_A)
+    TickPump.tick()
+    TickPump.runOnce(function()
+        SpeechPipeline.speak("game flush")
+    end)
+    TickPump.tick()
+    T.eq(spoken[1].interrupt, false)
+end
+
+function M.test_rule_event_result_answers_with_captured_token()
+    -- A command whose result comes back as an engine event (a unit move in
+    -- multiplayer) captures the token when the key sends it.
+    setupRule()
+    local token
+    bind(function()
+        token = SpeechPipeline.currentKey()
+    end)
+    press(KEY_A)
+    TickPump.tick()
+    TickPump.tick()
+    SpeechPipeline.answering(token, SpeechPipeline.speak, "moved")
+    T.eq(spoken[1].interrupt, true)
+end
+
+function M.test_rule_stale_event_result_queues_inside_a_newer_key()
+    -- The stale result arrives while the newer key is still being handled:
+    -- it must not borrow the newer key's window.
+    setupRule()
+    local token
+    bind(function()
+        token = SpeechPipeline.currentKey()
+    end, function()
+        SpeechPipeline.answering(token, SpeechPipeline.speak, "old result")
+        SpeechPipeline.speak("new answer")
+    end)
+    press(KEY_A)
+    TickPump.tick()
+    press(KEY_B)
+    T.eq(spoken[1].text, "old result")
+    T.eq(spoken[1].interrupt, false)
+    T.eq(spoken[2].interrupt, true, "the newer key's own answer still interrupts")
+end
+
+function M.test_rule_same_keydown_dispatched_twice_is_one_key()
+    -- WorldView declines a key and InGame dispatches the same key-down
+    -- again; a token taken in the first pass must survive the second.
+    setupRule()
+    HandlerStack.push({
+        name = "first",
+        bindings = {},
+    })
+    press(KEY_A, 0x001E0001)
+    local token = SpeechPipeline.currentKey()
+    press(KEY_A, 0x001E0001)
+    TickPump.tick()
+    SpeechPipeline.answering(token, SpeechPipeline.speak, "result")
+    T.eq(spoken[1].interrupt, true)
+end
+
+function M.test_rule_answering_restores_scope_after_error()
+    setupRule()
+    bind()
+    press(KEY_A)
+    TickPump.tick()
+    local ok = pcall(SpeechPipeline.answering, SpeechPipeline.latestKey(), function()
+        error("boom")
+    end)
+    T.falsy(ok, "error re-raised to the caller")
+    SpeechPipeline.speak("after")
+    T.eq(spoken[1].interrupt, false, "scope did not leak past the failed callback")
 end
 
 return M

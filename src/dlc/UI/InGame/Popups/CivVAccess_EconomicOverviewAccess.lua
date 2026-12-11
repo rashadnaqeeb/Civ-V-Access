@@ -215,7 +215,7 @@ local function focusCity(city)
     dismissPopup()
     local glance = civvaccess_shared.modules.ScannerNav.jumpCursorTo(plot:GetX(), plot:GetY())
     if glance ~= nil and glance ~= "" then
-        SpeechPipeline.speakInterrupt(glance)
+        SpeechPipeline.speak(glance)
     end
 end
 

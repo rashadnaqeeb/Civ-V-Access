@@ -171,7 +171,7 @@ function PickerReader.create()
         local readerItems = result and result.items
         local drillLevel = result and result.autoDrillToLevel
         if type(readerItems) ~= "table" or #readerItems == 0 then
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_PICKER_READER_EMPTY"))
             return false
         end
         menu.setItems(readerItems, state.readerTabIdx)
@@ -505,7 +505,7 @@ function PickerReader.create()
             if HandlerStack.active() == handler and handler._tabIndex == state.readerTabIdx then
                 local current = items[(handler._indices and handler._indices[1]) or 1]
                 if current ~= nil then
-                    SpeechPipeline.speakInterrupt(current:announce(handler))
+                    SpeechPipeline.speak(current:announce(handler))
                 end
             end
         end

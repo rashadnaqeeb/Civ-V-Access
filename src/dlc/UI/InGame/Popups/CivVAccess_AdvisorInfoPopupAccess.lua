@@ -119,7 +119,7 @@ local handler = BaseMenu.install(ContextPtr, {
         if CanGoBackInHistory() then
             BackInHistory()
         else
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_PEDIA_NO_PREV_HISTORY"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_PEDIA_NO_PREV_HISTORY"))
         end
     end,
     onAltRight = function()
@@ -131,7 +131,7 @@ local handler = BaseMenu.install(ContextPtr, {
         if CanGoForwardInHistory() then
             ForwardInHistory()
         else
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_PEDIA_NO_NEXT_HISTORY"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_PEDIA_NO_NEXT_HISTORY"))
         end
     end,
     helpExtras = {

@@ -22,9 +22,12 @@ local function setup()
     UI.AltKeyDown = function()
         return false
     end
+    dofile("src/dlc/UI/Shared/CivVAccess_TextFilter.lua")
+    dofile("src/dlc/UI/Shared/CivVAccess_SpeechPipeline.lua")
     dofile("src/dlc/UI/Shared/CivVAccess_HandlerStack.lua")
     dofile("src/dlc/UI/Shared/CivVAccess_InputRouter.lua")
     HandlerStack._reset()
+    SpeechPipeline._reset()
     civvaccess_shared.muted = false
 end
 
@@ -611,11 +614,9 @@ local function setupMute()
         return clock
     end
     local spoken = {}
-    SpeechPipeline = {
-        speakInterrupt = function(text)
-            spoken[#spoken + 1] = { text = text, mutedAtSpeak = civvaccess_shared.muted }
-        end,
-    }
+    SpeechPipeline._speakAction = function(text, interrupt)
+        spoken[#spoken + 1] = { text = text, interrupt = interrupt, mutedAtSpeak = civvaccess_shared.muted }
+    end
     Text = {
         key = function(k)
             return k
@@ -634,6 +635,7 @@ function M.test_mute_toggle_enters_mute_and_speaks_paused_before_flip()
     T.truthy(civvaccess_shared.muted, "muted flag set on enter")
     T.eq(#spoken, 1)
     T.eq(spoken[1].text, "TXT_KEY_CIVVACCESS_MUTE_PAUSED")
+    T.truthy(spoken[1].interrupt, "the toggle answers the key, so it interrupts")
     T.falsy(
         spoken[1].mutedAtSpeak,
         "flag must be unset at speak time so SpeechPipeline's own gate doesn't swallow the announcement"

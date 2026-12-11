@@ -47,7 +47,7 @@ local function restoreSelection()
     UI.SetInterfaceMode(InterfaceModeTypes.INTERFACEMODE_SELECTION)
 end
 
-local speakInterrupt = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 local function cursorPlot()
     local cx, cy = Cursor.position()
@@ -959,7 +959,7 @@ end
 local function commitAtCursor(self, queued)
     local plot, tx, ty = cursorPlot()
     if plot == nil then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_ACTION_FAILED"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_ACTION_FAILED"))
         return
     end
     local mode = UI.GetInterfaceMode()
@@ -991,7 +991,7 @@ local function commitAtCursor(self, queued)
             -- Stay in target mode after a queued latch fire so the user
             -- can chain more Shift+Enter legs, matching the non-latch
             -- queued path below.
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_QUEUED"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_QUEUED"))
             return
         end
         HandlerStack.removeByName("UnitTargetMode", false)
@@ -1003,7 +1003,7 @@ local function commitAtCursor(self, queued)
     -- override (the massed strike) is a whole wave of attacks, which queues
     -- no better.
     if queued and (isMeleeAttackMode(mode) or self._commit ~= nil) then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_NOT_QUEUEABLE"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_NOT_QUEUEABLE"))
         return
     end
 
@@ -1019,7 +1019,7 @@ local function commitAtCursor(self, queued)
     if isMoveMode(mode) then
         local text, commitPlot, canCommit = moveModePreview(self._actor, plot)
         if commitPlot ~= nil then
-            SpeechPipeline.speakInterrupt(text)
+            SpeechPipeline.speak(text)
             self._pendingFallback = {
                 targetPlotIndex = plotIndex,
                 commitPlot = commitPlot,
@@ -1041,7 +1041,7 @@ local function commitAtCursor(self, queued)
             -- MISSION_MOVE_TO would be doomed: the engine refuses it and
             -- the dispatch listener speaks "action failed", swallowing the
             -- actionable diagnostic moveModePreview already computed.
-            SpeechPipeline.speakInterrupt(text)
+            SpeechPipeline.speak(text)
             HandlerStack.removeByName("UnitTargetMode", false)
             restoreSelection()
             return
@@ -1066,9 +1066,9 @@ local function commitAtCursor(self, queued)
             local queueWasEmpty = #EngineData.missionQueue(self._actor) == 0
             pushMission(self, mission, plot, mode, true)
             if queueWasEmpty then
-                SpeechPipeline.speakInterrupt(text)
+                SpeechPipeline.speak(text)
             else
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_QUEUED"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_QUEUED"))
             end
             return
         end
@@ -1096,7 +1096,7 @@ local function commitAtCursor(self, queued)
     end
 
     if result ~= nil then
-        SpeechPipeline.speakInterrupt(result.reason)
+        SpeechPipeline.speak(result.reason)
         HandlerStack.removeByName("UnitTargetMode", false)
         restoreSelection()
         return
@@ -1108,7 +1108,7 @@ local function commitAtCursor(self, queued)
     -- speak; target mode closes either way, as the gate failures above do.
     if self._commit ~= nil then
         local _, text = self._commit(self._actor, plot)
-        SpeechPipeline.speakInterrupt(text)
+        SpeechPipeline.speak(text)
         HandlerStack.removeByName("UnitTargetMode", false)
         restoreSelection()
         return
@@ -1127,9 +1127,9 @@ local function commitAtCursor(self, queued)
         end
         pushMission(self, mission, plot, mode, true)
         if routeSummary ~= nil then
-            SpeechPipeline.speakInterrupt(routeSummary)
+            SpeechPipeline.speak(routeSummary)
         else
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_QUEUED"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_TARGET_QUEUED"))
         end
         return
     end
@@ -1144,7 +1144,7 @@ local function commitAtCursor(self, queued)
         -- mission the per-tile build state may shift.
         local summary = routePathPreview(self._actor, plot)
         pushMission(self, mission, plot, mode, false)
-        SpeechPipeline.speakInterrupt(summary)
+        SpeechPipeline.speak(summary)
     else
         pushMission(self, mission, plot, mode, false)
     end
@@ -1161,23 +1161,23 @@ end
 local function commitMoveAndAct(self)
     local plot = cursorPlot()
     if plot == nil then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_ACTION_FAILED"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_ACTION_FAILED"))
         return
     end
     local order, reason = MoveAndAct.followUp(self._actor, plot)
     if order == nil then
-        SpeechPipeline.speakInterrupt(reason)
+        SpeechPipeline.speak(reason)
         return
     end
     local text, commitPlot, canCommit = moveModePreview(self._actor, plot)
     if commitPlot ~= nil or not canCommit then
-        SpeechPipeline.speakInterrupt(text)
+        SpeechPipeline.speak(text)
         return
     end
     self._pendingFallback = nil
     pushMission(self, GameInfoTypes.MISSION_MOVE_TO, plot, self._mode, false)
     MoveAndAct.push(order)
-    SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_QUEUED", order.label))
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_UNIT_MOVE_ACT_QUEUED", order.label))
     HandlerStack.removeByName("UnitTargetMode", false)
     restoreSelection()
 end
@@ -1231,7 +1231,7 @@ function UnitTargetMode.enter(actor, iAction, mode, opts)
             local plot = cursorPlot()
             local plotIndex = plot ~= nil and plot:GetPlotIndex() or nil
             local text, commitPlot = buildPreview(self)
-            speakInterrupt(text)
+            speak(text)
             if commitPlot ~= nil and plotIndex ~= nil then
                 self._pendingFallback = {
                     targetPlotIndex = plotIndex,
@@ -1258,12 +1258,12 @@ function UnitTargetMode.enter(actor, iAction, mode, opts)
             if plot ~= nil and isMoveMode(self._mode) then
                 local text = moveFromWaypointPreview(self._actor, plot)
                 if text ~= nil then
-                    speakInterrupt(text)
+                    speak(text)
                     return
                 end
             end
             local text = buildPreview(self)
-            speakInterrupt(text)
+            speak(text)
         end, "Waypoint preview"),
         bind(Keys.VK_RETURN, MOD_NONE, function()
             commitAtCursor(self)
@@ -1274,7 +1274,7 @@ function UnitTargetMode.enter(actor, iAction, mode, opts)
         bind(Keys.VK_ESCAPE, MOD_NONE, function()
             HandlerStack.removeByName("UnitTargetMode", false)
             restoreSelection()
-            speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
+            speak(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
         end, "Cancel target mode"),
         bind(Keys.VK_TAB, MOD_NONE, function()
             HandlerStack.removeByName("UnitTargetMode", false)
@@ -1352,7 +1352,7 @@ function UnitTargetMode.enter(actor, iAction, mode, opts)
         if opts.label ~= nil then
             modeText = opts.label .. ", " .. modeText
         end
-        speakInterrupt(modeText)
+        speak(modeText)
     end
     if HandlerStack.push(self) then
         _currentActorID = actor:GetID()

@@ -79,7 +79,21 @@ function UnitControlCombat.armCombatConfirm(actor, target)
     _combatConfirm = combatConfirmKey(actor, target)
 end
 
-local speakQueued = SpeechPipeline.speakQueued
+-- Combat the active player started is the answer to the key that sent the
+-- attack, even though it arrives as an engine event after the key's own
+-- handling. The attack command sites (direct move, target mode, city strike,
+-- air sweep, nukes) are spread across modules and some go through the
+-- engine's own mission code, so the token is the most recent key rather
+-- than one captured at the command; SpeechPipeline.answering still refuses
+-- it once the player has pressed another key. Anything else (AI attacks,
+-- our losses) is a game event and queues.
+local function speakCombatLine(text, activeAttack, answer, more)
+    if activeAttack then
+        SpeechPipeline.answering(answer, SpeechPipeline.speak, text, more and SpeechPipeline.MORE or nil)
+    else
+        SpeechPipeline.speak(text, SpeechPipeline.EVENT)
+    end
+end
 
 -- ===== Preflight =====
 -- Precheck: would a melee attack from this unit be allowed at all? Order
@@ -205,6 +219,9 @@ local function flushPendingHooks()
     end
     local hooks = _pendingHooks
     _pendingHooks = {}
+    -- Several of the player's combats can land in one flush (a multi-unit
+    -- strike); only the first may interrupt, the rest follow it.
+    local answered = false
 
     -- Group by defender key; preserve first-appearance order across groups
     -- so unrelated combats stay in tick-time order.
@@ -265,7 +282,8 @@ local function flushPendingHooks()
                 defenderCaptured = h.defenderCaptured,
             })
             if h.attackerIsActivePlayer or civvaccess_shared.aiCombatAnnounce then
-                speakQueued(text)
+                speakCombatLine(text, h.attackerIsActivePlayer, h.answer, answered)
+                answered = answered or h.attackerIsActivePlayer
                 MessageBuffer.append(text, "combat")
             end
             CombatLog.recordCombat(text, h.plotX, h.plotY)
@@ -412,6 +430,7 @@ local function onCombatResolved(
         combatKind = combatKind,
         defenderCaptured = (defenderCityCaptured == 1),
         attackerIsActivePlayer = (attackerPlayer == activePlayer),
+        answer = SpeechPipeline.latestKey(),
         plotX = plotX,
         plotY = plotY,
     }
@@ -430,7 +449,7 @@ local function onAirSweepNoTarget(attackerPlayer, _attackerUnit)
         return
     end
     local text = Text.key("TXT_KEY_CIVVACCESS_AIR_SWEEP_NO_TARGET")
-    speakQueued(text)
+    speakCombatLine(text, true, SpeechPipeline.latestKey(), false)
     MessageBuffer.append(text, "combat")
 end
 
@@ -558,7 +577,7 @@ local function nukeBufferInvolvesActivePlayer(buf, activePlayer)
     return false
 end
 
-local function onNukeEnd(_attackerPlayer)
+local function onNukeEnd(attackerPlayer)
     if _nukeBuffer == nil then
         return
     end
@@ -568,7 +587,7 @@ local function onNukeEnd(_attackerPlayer)
         return
     end
     local text = UnitSpeech.nuclearStrikeResult(buf)
-    speakQueued(text)
+    speakCombatLine(text, attackerPlayer == Game.GetActivePlayer(), SpeechPipeline.latestKey(), false)
     MessageBuffer.append(text, "combat")
 end
 
@@ -613,7 +632,9 @@ local function onCityCaptured(hexPos, oldOwner, _cityId, newOwner)
     else
         text = Text.format("TXT_KEY_CIVVACCESS_CITY_LOST", cityName)
     end
-    speakQueued(text)
+    -- A report, not the answer: a capture by attack lands next to its
+    -- combat result and must not cut it off.
+    SpeechPipeline.speak(text, SpeechPipeline.EVENT)
     MessageBuffer.append(text, "combat")
 end
 

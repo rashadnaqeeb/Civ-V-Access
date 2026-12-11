@@ -423,7 +423,7 @@ local function buildVoteFooter(pLeague, activePlayer)
             end
             m_voteController:reset()
             local n = m_voteController:availableVotes()
-            SpeechPipeline.speakInterrupt(Text.formatPlural("TXT_KEY_CIVVACCESS_LEAGUE_DELEGATES_REMAINING", n, n))
+            SpeechPipeline.speak(Text.formatPlural("TXT_KEY_CIVVACCESS_LEAGUE_DELEGATES_REMAINING", n, n))
         end,
     })
     resetBtn.isNavigable = footerNavigable

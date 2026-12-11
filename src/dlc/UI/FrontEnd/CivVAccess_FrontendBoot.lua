@@ -21,9 +21,7 @@ end
 
 if not civvaccess_shared.frontendAnnounced then
     civvaccess_shared.frontendAnnounced = true
-    SpeechPipeline.speakInterrupt(
-        Text.format("TXT_KEY_CIVVACCESS_BOOT_FRONTEND", civvaccess_shared.version or "unknown")
-    )
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_BOOT_FRONTEND", civvaccess_shared.version or "unknown"))
 end
 
 -- Publish the map-generation progress reporter for the patched Lekmap
