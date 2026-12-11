@@ -24,6 +24,9 @@ include("CivVAccess_Polyfill")
 include("CivVAccess_Log")
 include("CivVAccess_HandlerStack")
 include("CivVAccess_InputRouter")
+-- Dev server: registers InGame as an eval target (no TickPump here, so it
+-- never serves). Inert unless the proxy enabled the dev server.
+include("CivVAccess_DevServer")
 
 local WM_KEYDOWN = 256
 local WM_SYSKEYDOWN = 260

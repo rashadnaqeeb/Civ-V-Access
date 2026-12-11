@@ -226,6 +226,10 @@ include("CivVAccess_ChatBuffer")
 -- MCP bridge: answers file-RPC queries from the external MCP server via a
 -- TickPump subscriber. Read-only; inert unless a request file appears.
 include("CivVAccess_Rpc")
+-- Debug-only dev server (docs/llm-docs/dev-server.md); returns at its first
+-- line unless the proxy enabled it. Registers WorldView as an eval target and
+-- the in-game request server.
+include("CivVAccess_DevServer")
 
 -- Track the WorldView Context include count across the session. The first
 -- include happens during pre-game setup (before LoadScreenClose); subsequent

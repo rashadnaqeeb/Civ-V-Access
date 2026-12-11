@@ -5,7 +5,13 @@
 Log = {}
 
 local function emit(level, msg)
-    print("[CivVAccess] [" .. level .. "] " .. tostring(msg))
+    local line = "[" .. level .. "] " .. tostring(msg)
+    print("[CivVAccess] " .. line)
+    -- Dev server log ring (/log). `devserver` exists only when the proxy
+    -- enabled the debug dev server.
+    if devserver ~= nil then
+        devserver.log(line)
+    end
 end
 
 function Log.debug(msg)
