@@ -85,6 +85,10 @@ def cmd_gamewait(args):
     end with a mod menu on the stack), ingame (the in-game boot has seated
     Baseline, i.e. LoadScreenClose has run)."""
     deadline = time.monotonic() + args.timeout
+    # "Gone" only counts once a Civ process has been seen: a Steam launch can
+    # spend a while (DRM relaunch, a first-run install script behind UAC)
+    # with no game process at all, and that is not the game dying.
+    seen = False
     gone_since = None
     while time.monotonic() < deadline:
         try:
@@ -107,9 +111,12 @@ def cmd_gamewait(args):
                         return 0
             gone_since = None
         except Unreachable:
-            if not game_running():
+            if game_running():
+                seen = True
+                gone_since = None
+            elif seen:
                 gone_since = gone_since or time.monotonic()
-                if time.monotonic() - gone_since > 20:
+                if time.monotonic() - gone_since > 30:
                     print("game process is gone")
                     return 2
         time.sleep(0.5)
@@ -146,6 +153,10 @@ def cmd_quit(args):
 
 
 def main():
+    # The server sends UTF-8 (game text has symbols such as the copyright
+    # sign); the Windows console default code page would mangle it.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="Civ V Access dev server client")
     ap.add_argument("--port", type=int, default=int(os.environ.get("CIVVACCESS_DEV_PORT", DEFAULT_PORT)))
     sub = ap.add_subparsers(dest="cmd", required=True)

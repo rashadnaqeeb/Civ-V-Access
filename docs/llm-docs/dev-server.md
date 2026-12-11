@@ -25,14 +25,20 @@ server is a separate listener that exists only when enabled. The two share
 only the threading pattern: a worker thread owns all blocking I/O, the game
 thread pops a slot under a lock. The mailbox and the MCP bridge are unchanged.
 
-**Threads.** One server thread on `127.0.0.1` serves one connection at a time.
-Routes that need nothing from Lua (health, speech, log, lualog, mute, forced
-quit) are answered there, so they work even when Lua is stuck or not pumping.
-Every other route becomes the single pending job. A TickPump subscriber pops it
-with `devserver.poll()` on the game thread, runs it (possibly over several
-frames), and returns plain text through `devserver.respond()`. A job nobody
-picks up in 5 s is withdrawn (503); one that overruns is abandoned (504) and
-its late reply is dropped by id.
+**Threads.** A listener thread on `127.0.0.1` hands each connection to its own
+thread (at most 16 at once). Routes that need nothing from Lua (health,
+speech, log, lualog, mute, forced quit) are answered there, so they work even
+while a Lua job is outstanding or Lua is stuck or not pumping. Every other
+route becomes the single pending job; a second Lua route while one is in
+flight gets 409 at once. A TickPump subscriber pops the job with
+`devserver.poll()` on the game thread, runs it (possibly over several frames),
+and returns plain text through `devserver.respond()`. A job nobody picks up in
+5 s is withdrawn (503 `[no lua]`). A job Lua took but stopped advancing because
+Lua stopped polling for 5 s (a load began, a screen without a TickPump took
+over) is abandoned (503 `[stalled]`); one that overruns its route's timeout is
+abandoned (504). Lua checks `devserver.isPending` before stepping a job and
+drops an abandoned one when it resumes, so a stale `/input` never posts keys
+into whatever screen came next.
 
 **Speech capture at the Tolk boundary.** `tolk.output` / `tolk.speak` in the
 proxy record every line into the speech ring before speaking it. The log is
@@ -89,9 +95,10 @@ muted. `/health` and `/state` report it.
 ## Routes
 
 All replies are `text/plain; charset=utf-8`. Errors start with a bracketed
-tag (`[compile]`, `[error]`, `[no lua]`, `[timeout]`, `[unknown key]`) and use
-real status codes: 400 bad request, 404 unknown route, 500 Lua error, 503 no
-Lua pickup, 504 overran. Query values are percent-decoded; `+` stays a
+tag (`[compile]`, `[error]`, `[busy]`, `[no lua]`, `[stalled]`, `[timeout]`,
+`[unknown key]`) and use real status codes: 400 bad request, 404 unknown
+route, 409 another Lua route still running, 500 Lua error, 503 no Lua pickup
+or Lua stalled mid-request, 504 overran. Query values are percent-decoded; `+` stays a
 literal plus (key chords use it), so encode spaces as `%20`. Bodies go in a
 POST.
 
@@ -123,7 +130,9 @@ Ring routes print `cursor: N` and then `i: text` lines. Pass the cursor back as
   `checks`, `elapsed ms`, `context`, `value`, and the `spoken:` block. Always
   200; the client exits 1 on `satisfied: no`.
 - `GET /state`: `context: front end|in game`, `serving` (the Context running
-  requests), `contexts` (live registered Contexts), turn and active player in
+  requests: WorldView whenever it is live, otherwise the newest live menu),
+  `contexts` (live registered Contexts; one with an empty ID shows as
+  `unnamed`), turn and active player in
   a game, the HandlerStack top first (`> ` marks the top; `[captures input]`,
   `[dead env]`), the current menu item's announcement with its level and
   index when the top handler is a BaseMenu, `speech muted`, `speech cursor`.
@@ -194,9 +203,12 @@ engine binding.
   the marker in the game install (found through Steam; `-GameDir` or
   `CIV5_DIR` override). Applies at the next launch.
 - `tools/devserver/run-game.ps1 [-Wait health|menu|ingame] [-Speak]
-  [-Exe CivilizationV_DX11.exe] [-TimeoutSeconds 240]`: enables the server
-  (muted unless `-Speak`), starts the game unless one is already running,
-  then waits for the state. It does not build or deploy. Starting the game
+  [-TimeoutSeconds 240]`: enables the server (muted unless `-Speak`),
+  launches the game through Steam (`steam://rungameid/8930`) unless one is
+  already running, then waits for the state. Steam's DRM relaunches a
+  directly started exe as whichever executable the Steam launch choice names,
+  so DX9 / DX11 / Tablet is chosen in Steam, not here. It does not build or
+  deploy. Starting the game
   starts Steam, which on the owner's VM signs Steam out elsewhere: launch only
   when the owner asks.
 - `tools/devserver/civdev.py`: stdlib client, `py tools/devserver/civdev.py
@@ -206,7 +218,9 @@ engine binding.
   `log [--since N] [--grep]`, `lualog`, `mute [on|off]`,
   `gamewait health|menu|ingame [--timeout S]`, `quit [--force]`. `gamewait`
   treats `ingame` as reached once Baseline is on the stack (LoadScreenClose
-  ran). `quit` asks politely, waits, then forces. Exit codes: 0 ok, 1 error
+  ran) and counts the game as gone only after a Civ process has appeared and
+  then been missing for 30 s, so a slow Steam start is not a crash. `quit`
+  asks politely, waits, then forces. Output is UTF-8. Exit codes: 0 ok, 1 error
   status or wait not satisfied, 2 server unreachable or game gone. Port:
   `--port`, `CIVVACCESS_DEV_PORT`, default 8774.
 

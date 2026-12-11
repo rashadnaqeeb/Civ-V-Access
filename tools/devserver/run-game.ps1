@@ -4,10 +4,19 @@
 
 .DESCRIPTION
     Enables the dev server (tools/devserver/enable.ps1; muted unless -Speak),
-    starts the game executable, then blocks until the requested state is
+    launches the game through Steam (steam://rungameid/8930), then blocks
+    until the requested state is
     reached through tools/devserver/civdev.py gamewait. Prints the final
     /health or /state reply. Exit code: 0 reached, 1 timeout, 2 the game
     process died.
+
+    The game goes through Steam rather than an exe started directly: Steam's
+    DRM relaunches a directly started exe anyway, as whichever executable
+    the Steam launch choice names (DX9, DX11 or Tablet), so pick the API in
+    Steam's launch dialog or the game's properties, not here. The wait only
+    counts the game as gone once a Civ process has appeared and then
+    vanished, so a slow Steam start (a first-run install script behind UAC)
+    is not mistaken for a crash.
 
     Starting the game starts Steam when it is not running. On the owner's
     VM that signs Steam out on their other machines, so only launch when the
@@ -23,9 +32,6 @@
 .PARAMETER Speak
     Leave speech audible; by default the game starts muted (mute=1).
 
-.PARAMETER Exe
-    Game executable in the install folder. Default CivilizationV_DX11.exe.
-
 .PARAMETER TimeoutSeconds
     How long to wait for the state. Default 240.
 #>
@@ -34,7 +40,6 @@ param(
     [ValidateSet('health', 'menu', 'ingame')]
     [string]$Wait = 'health',
     [switch]$Speak,
-    [string]$Exe = 'CivilizationV_DX11.exe',
     [int]$Port = 0,
     [int]$TimeoutSeconds = 240,
     [string]$GameDir
@@ -54,10 +59,8 @@ $running = Get-Process -Name 'CivilizationV*' -ErrorAction SilentlyContinue
 if ($running) {
     Write-Host "Civ V is already running (pid $($running[0].Id)); not starting another. The marker only applies at launch."
 } else {
-    $exePath = Join-Path $game $Exe
-    if (-not (Test-Path $exePath)) { throw "No $Exe in $game" }
-    Write-Host "Starting $exePath"
-    Start-Process -FilePath $exePath -WorkingDirectory $game | Out-Null
+    Write-Host "Launching Civ V through Steam"
+    Start-Process 'steam://rungameid/8930' | Out-Null
 }
 
 $client = Join-Path $PSScriptRoot 'civdev.py'
