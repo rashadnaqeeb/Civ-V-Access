@@ -701,6 +701,7 @@ function M.test_refresh_respeaks_when_function_preamble_changes()
     HandlerStack.push(h)
     clearArr(speaks)
     body = "second"
+    T.pressKey()
     h.refresh()
     T.eq(#speaks, 1)
     T.eq(speaks[1].text, "second")

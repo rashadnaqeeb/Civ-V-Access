@@ -15,10 +15,10 @@
 --                  the composed list, so a tab's lines follow the shell's.
 --   onTabActivated(announce)
 --                  announce=false on first-open: the shell already
---                  speakInterrupted displayName + speakQueued tabName; the
---                  tab speakQueueds its opening content. announce=true on
+--                  interrupting displayName + queued tabName; the
+--                  tab queues its opening content. announce=true on
 --                  Tab cycle and on shell re-activation after a sub pop:
---                  the tab speakInterrupts its tabName then speakQueueds
+--                  the tab interrupts with its tabName then queues
 --                  content.
 --   onTabDeactivated()
 --                  optional cleanup; called before each tab change and on
@@ -37,7 +37,7 @@
 -- BaseMenu compatibility: TabbedShell.menuTab wraps BaseMenu.create with
 -- silentDisplayName=true (shell speaks tabName instead) and toggles the
 -- BaseMenu instance's _chainSpeech flag during onTabActivated so its
--- re-activation speech speakQueueds rather than speakInterrupts.
+-- re-activation speech queues rather than interrupting.
 --
 -- Spec for TabbedShell.create:
 --   name              (string, required) HandlerStack identity.
@@ -219,14 +219,14 @@ end
 -- "screen-name + preamble + tab-name" since that's the minimum users
 -- need to re-orient.
 local function readShellHeader(self)
-    SpeechPipeline.speakInterrupt(self.displayName)
+    SpeechPipeline.speak(self.displayName)
     local preambleText = resolvePreamble(self)
     if preambleText ~= nil and preambleText ~= "" then
-        SpeechPipeline.speakQueued(preambleText)
+        SpeechPipeline.speak(preambleText, SpeechPipeline.MORE)
     end
     local tab = self._tabs[self._activeIdx]
     if tab ~= nil then
-        SpeechPipeline.speakQueued(resolveTabName(tab))
+        SpeechPipeline.speak(resolveTabName(tab), SpeechPipeline.MORE)
     end
 end
 
@@ -292,19 +292,19 @@ function TabbedShell.create(spec)
     function self.onActivate()
         if not self._initialized then
             self._initialized = true
-            SpeechPipeline.speakInterrupt(self.displayName)
+            SpeechPipeline.speak(self.displayName, SpeechPipeline.SCREEN)
             -- Optional preamble between displayName and tabName. Resolved
             -- fresh each open so a function preamble reads live state
             -- (per-turn supply, gold, etc.).
             local preambleText = resolvePreamble(self)
             if preambleText ~= nil and preambleText ~= "" then
-                SpeechPipeline.speakQueued(preambleText)
+                SpeechPipeline.speak(preambleText, SpeechPipeline.MORE)
             end
             -- Queue the active tab's name after the screen header so the
-            -- user knows where they landed. Tab content then speakQueueds
+            -- user knows where they landed. Tab content then queues
             -- after; announce=false suppresses an interrupt on the tab's
             -- own tabName speech that would clobber the chain.
-            SpeechPipeline.speakQueued(resolveTabName(self._tabs[self._activeIdx]))
+            SpeechPipeline.speak(resolveTabName(self._tabs[self._activeIdx]), SpeechPipeline.MORE)
             activateTab(self._tabs[self._activeIdx], false)
             return
         end
@@ -374,7 +374,7 @@ end
 -- Build a tab object backed by a BaseMenu list. Sets silentDisplayName so
 -- BaseMenu doesn't speak its own header (the shell speaks tabName instead),
 -- and toggles the BaseMenu's _chainSpeech flag during onTabActivated so
--- re-activation content speakQueueds after the shell's tabName interrupt
+-- re-activation content queues after the shell's tabName interrupt
 -- rather than clobbering it.
 --
 -- Args:
@@ -409,11 +409,11 @@ function TabbedShell.menuTab(args)
 
     function tab.onTabActivated(self, announce)
         if announce then
-            SpeechPipeline.speakInterrupt(resolveTabName(self))
+            SpeechPipeline.speak(resolveTabName(self))
         end
-        -- _chainSpeech makes BaseMenu's re-activation use speakQueued. First-
-        -- open already uses speakQueued for content (silentDisplayName masks
-        -- the only speakInterrupt in that branch), so the flag is harmless
+        -- _chainSpeech makes BaseMenu's re-activation queue (MORE). First-
+        -- open already queues content (silentDisplayName masks
+        -- the only interrupting line in that branch), so the flag is harmless
         -- there.
         self._menu._chainSpeech = true
         Log.tryCall("TabbedShell.menuTab '" .. tostring(self.tabName) .. "' onActivate", self._menu.onActivate)
@@ -446,7 +446,7 @@ function TabbedShell.menuTab(args)
         end
         if search:isSearchActive() or search:hasBuffer() then
             search:clear()
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
             return true
         end
         return false
@@ -642,6 +642,11 @@ function TabbedShell.install(ContextPtr, spec)
 
     ContextPtr:SetInputHandler(function(msg, wp, lp)
         local top = HandlerStack.active()
+        -- Esc on the screen itself bypasses InputRouter.dispatch, so mark
+        -- the key-down here; whatever its handling speaks answers the key.
+        if msg == 256 or msg == 260 then
+            SpeechPipeline.keyPressed(wp, lp)
+        end
         if (msg == 256 or msg == 260) and wp == Keys.VK_ESCAPE then
             if top == handler then
                 -- Esc on the shell itself: route through the shared

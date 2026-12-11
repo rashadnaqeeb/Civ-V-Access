@@ -6,7 +6,7 @@
 --
 -- Tab interface (also satisfies HandlerStack handler shape):
 --   tabName        TXT_KEY spoken on Tab cycle (TabbedShell calls with
---                  announce=true after speakInterrupting screen displayName).
+--                  announce=true after interrupting with the screen displayName).
 --   bindings       array of HandlerStack.bind entries, each carrying its
 --                  ? help line; the array order is the help order.
 --   onTabActivated(announce)  see TabbedShell contract.
@@ -26,8 +26,8 @@
 -- Speech dedupe: only the row label re-speaks when the row changes; only the
 -- column name re-speaks when the column changes. The first announcement on
 -- activation forces full context (row label + column name + cell value).
--- _chainSpeech toggles the activation announcement to speakQueued so it
--- chains after the shell's tabName speakInterrupt.
+-- _chainSpeech toggles the activation announcement to MORE (queued) so it
+-- chains after the shell's tabName interrupting line.
 --
 -- Sort cycle: Enter on header row cycles none -> descending -> ascending
 -- -> none on the current column. Each transition speaks via TXT_KEYs in
@@ -368,8 +368,7 @@ local function speakCell(self, force)
     if text == nil then
         return
     end
-    local speak = self._chainSpeech and SpeechPipeline.speakQueued or SpeechPipeline.speakInterrupt
-    speak(text)
+    SpeechPipeline.speak(text, self._chainSpeech and SpeechPipeline.MORE or nil)
     -- Refresh Alt+Up/Down review sections for the focused cell.
     if BaseMenuItems ~= nil and BaseMenuItems.SectionReview ~= nil then
         local sections = buildCellSections(self, rows)
@@ -486,14 +485,14 @@ local function cycleSort(self)
     if self._sortColumn ~= self._col then
         self._sortColumn = self._col
         self._sortAscending = false
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_BASETABLE_SORT_DESC", cname))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_BASETABLE_SORT_DESC", cname))
     elseif not self._sortAscending then
         self._sortAscending = true
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_BASETABLE_SORT_ASC", cname))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_BASETABLE_SORT_ASC", cname))
     else
         self._sortColumn = nil
         self._sortAscending = false
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_BASETABLE_SORT_CLEARED", cname))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_BASETABLE_SORT_CLEARED", cname))
     end
 end
 
@@ -571,7 +570,7 @@ local function applyFilter(self)
     local rows = buildRows(self)
     if #rows == 0 then
         self._row = 0
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_SEARCH_NO_MATCH", self._filterQuery))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_SEARCH_NO_MATCH", self._filterQuery))
         return
     end
     self._row = 1
@@ -612,7 +611,7 @@ end
 -- matching BaseMenu's clear, which leaves the cursor where it sits.
 local function clearFilter(self)
     dropFilter(self)
-    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
 end
 
 local function handleSearchInput(self, vk, mods)
@@ -855,13 +854,13 @@ function BaseTable.create(spec)
         end
         reseat(self)
         if announce then
-            SpeechPipeline.speakInterrupt(Verbosity.appendSuffix(Text.key(self.tabName), self.tabNameVerboseSuffixKey))
+            SpeechPipeline.speak(Verbosity.appendSuffix(Text.key(self.tabName), self.tabNameVerboseSuffixKey))
             if self._entrySummaryFn ~= nil then
                 local ok, summary = pcall(self._entrySummaryFn)
                 if not ok then
                     Log.error("BaseTable '" .. tostring(self.tabName) .. "' entrySummaryFn: " .. tostring(summary))
                 elseif summary ~= nil and summary ~= "" then
-                    SpeechPipeline.speakQueued(summary)
+                    SpeechPipeline.speak(summary, SpeechPipeline.MORE)
                 end
             end
         end

@@ -15,16 +15,16 @@ EraDescription = {}
 -- era logs and speaks the fallback.
 function EraDescription.speakForType(eraType)
     if eraType == nil then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_ERADESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_ERADESC_MISSING"))
         return
     end
     local desc = Text.keyOrNil("TXT_KEY_CIVVACCESS_ERADESC_" .. eraType)
     if desc == nil then
         Log.warn("EraDescription: no description for " .. tostring(eraType))
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_ERADESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_ERADESC_MISSING"))
         return
     end
-    SpeechPipeline.speakInterrupt(desc)
+    SpeechPipeline.speak(desc)
 end
 
 -- Append an F2 binding + matching help entry to a BaseMenu handler.
@@ -43,7 +43,7 @@ function EraDescription.bindF2(handler, getTypeFn)
             local ok, eraType = pcall(getTypeFn)
             if not ok then
                 Log.error("EraDescription: resolver failed: " .. tostring(eraType))
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_ERADESC_MISSING"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_ERADESC_MISSING"))
                 return
             end
             EraDescription.speakForType(eraType)

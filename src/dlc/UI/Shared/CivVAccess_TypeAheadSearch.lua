@@ -289,7 +289,7 @@ function Instance:search(itemCount, nameByIndex, moveTo, groupOf)
         self._resultNames = {}
         self._resultCursor = 1
         self._isSearchActive = true
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_SEARCH_NO_MATCH", buf))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_SEARCH_NO_MATCH", buf))
         return
     end
 
@@ -299,7 +299,7 @@ function Instance:search(itemCount, nameByIndex, moveTo, groupOf)
         self._resultNames = {}
         self._resultCursor = 1
         self._isSearchActive = true
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_SEARCH_NO_MATCH", buf))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_SEARCH_NO_MATCH", buf))
         return
     end
     local lowerBuffer = string.lower(trimmed)
@@ -375,7 +375,7 @@ function Instance:search(itemCount, nameByIndex, moveTo, groupOf)
         self._resultIndices = {}
         self._resultNames = {}
         self._resultCursor = 1
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_SEARCH_NO_MATCH", buf))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_SEARCH_NO_MATCH", buf))
     else
         self._resultIndices = outIdx
         self._resultNames = outNames
@@ -444,7 +444,7 @@ function Instance:_announceCurrentResult()
     if self._moveTo ~= nil then
         self._moveTo(origIndex)
     else
-        SpeechPipeline.speakInterrupt(self._resultNames[self._resultCursor])
+        SpeechPipeline.speak(self._resultNames[self._resultCursor])
     end
 end
 
@@ -507,7 +507,7 @@ function Instance:handleKey(vk, ctrl, alt, searchable)
             end
             if not self:hasBuffer() then
                 self:clear()
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
                 return true
             end
             self:search(searchable.itemCount(), searchable.getLabel, searchable.moveTo, searchable.groupOf)
@@ -527,7 +527,7 @@ function Instance:handleKey(vk, ctrl, alt, searchable)
         end
         if not self:hasBuffer() then
             self:clear()
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
             return true
         end
         self:search(searchable.itemCount(), searchable.getLabel, searchable.moveTo, searchable.groupOf)

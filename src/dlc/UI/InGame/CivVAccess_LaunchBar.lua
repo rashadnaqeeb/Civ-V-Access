@@ -70,7 +70,7 @@ function LaunchBar.open()
         escapeAnnounce = Text.key("TXT_KEY_CIVVACCESS_CANCELED"),
         -- Shift+Tab toggles the list closed, like the key that opened it.
         onShiftTab = function()
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
             HandlerStack.removeByName(MENU_NAME, true)
         end,
     })

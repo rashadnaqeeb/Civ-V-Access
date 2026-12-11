@@ -114,7 +114,7 @@ function ForeignClearWatch._onTurnStart()
         -- Announce, and ForeignUnitWatch -- interrupting here would cut
         -- whichever of those is currently speaking.
         if civvaccess_shared.foreignClearWatchAnnounce then
-            SpeechPipeline.speakQueued(line)
+            SpeechPipeline.speak(line, SpeechPipeline.EVENT)
             MessageBuffer.append(line, "reveal")
         end
     end)

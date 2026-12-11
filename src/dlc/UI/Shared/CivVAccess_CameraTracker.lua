@@ -139,7 +139,7 @@ function CameraTracker.followAndJumpCursor()
         if text ~= nil and text ~= "" then
             -- Queued so a notification's own announcement (already spoken
             -- via NotificationAnnounce) doesn't get clobbered.
-            SpeechPipeline.speakQueued(text)
+            SpeechPipeline.speak(text, SpeechPipeline.MORE)
         end
     end)
 end

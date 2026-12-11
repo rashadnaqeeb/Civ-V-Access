@@ -878,7 +878,7 @@ pushYesNoConfirm = function(opts)
                             Log.error(subName .. " onNo failed: " .. tostring(err))
                         end
                     else
-                        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
+                        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
                     end
                     HandlerStack.removeByName(subName, popReactivateOnNo)
                 end,

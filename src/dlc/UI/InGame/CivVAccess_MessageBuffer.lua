@@ -87,20 +87,20 @@ local function oldestMatching(entries, filter)
 end
 
 local function speakText(text)
-    SpeechPipeline.speakInterrupt(text)
+    SpeechPipeline.speak(text)
 end
 
 local function speakKey(key)
-    SpeechPipeline.speakInterrupt(Text.key(key))
+    SpeechPipeline.speak(Text.key(key))
 end
 
--- Filter announce form: "<filter name>, <newest entry text>". Single
--- speakInterrupt so a fast Shift-cycle through filters cuts the prior
--- announcement cleanly instead of stacking queued entries. Filter cycle
+-- Filter announce form: "<filter name>, <newest entry text>". One line, so
+-- a fast Shift-cycle through filters (each press answering its key) cuts the
+-- prior announcement cleanly instead of stacking queued entries. Filter cycle
 -- skips empty categories, so the entry argument is always non-nil here.
 local function speakFilterChange(filter, entry)
     local filterName = Text.key("TXT_KEY_CIVVACCESS_MSGBUF_FILTER_" .. filter:upper())
-    SpeechPipeline.speakInterrupt(filterName .. ", " .. entry.text)
+    SpeechPipeline.speak(filterName .. ", " .. entry.text)
 end
 
 function MessageBuffer.append(text, category)

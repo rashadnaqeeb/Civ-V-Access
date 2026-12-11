@@ -47,7 +47,7 @@ local MOD_CTRL = 2
 
 local VK_OEM_5 = 220 -- backslash
 
-local speak = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 local bind = HandlerStack.bind
 

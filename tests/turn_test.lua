@@ -670,6 +670,7 @@ function M.test_force_end_turn_queues_the_next_blocker_behind_the_policy_line()
     -- player just earned, so it queues when the dismiss spoke first.
     setup()
     seatDismissablePolicyBlocker(EndTurnBlockingTypes.ENDTURN_BLOCKING_PRODUCTION)
+    T.pressKey()
     Turn._forceEndTurn()
     T.eq(#spoken, 2)
     T.eq(spoken[1].text, "Policy skipped, culture kept")
@@ -688,6 +689,7 @@ function M.test_force_end_turn_queues_mp_submit_line_behind_the_policy_line()
         return true
     end
     seatDismissablePolicyBlocker()
+    T.pressKey()
     Turn._forceEndTurn()
     T.eq(#spoken, 2)
     T.eq(spoken[1].text, "Policy skipped, culture kept")

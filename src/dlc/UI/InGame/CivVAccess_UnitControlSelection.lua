@@ -5,11 +5,11 @@
 -- owns the UnitSelectionChanged listener that announces newly selected
 -- units, including the user-vs-engine origin discriminator.
 --
--- Speech policy: user-initiated selection (cycle keys) interrupts;
+-- Speech policy: user-initiated selection (cycle keys) answers the key;
 -- engine-driven selection (turn start, unit death, end of move/combat
--- reselection) queues. UnitSelectionChanged fires for both, so cycle
--- sites stamp a short-lived "user-initiated" timestamp the listener
--- consumes if fresh. Time-based staleness (USER_SELECTION_WINDOW_SECONDS)
+-- reselection) is a game event and queues. UnitSelectionChanged fires for
+-- both, so cycle sites stamp a short-lived "user-initiated" mark carrying
+-- the key's SpeechPipeline token, which the listener consumes if fresh. Time-based staleness (USER_SELECTION_WINDOW_SECONDS)
 -- handles the case where the engine drops the selection request
 -- (Game.CycleUnits with no eligible target) so the flag doesn't leak
 -- into a later engine-driven selection.
@@ -27,21 +27,23 @@ local VK_OEM_2 = 191
 
 local USER_SELECTION_WINDOW_SECONDS = 0.1
 local _userSelectionAt = -math.huge
+local _userSelectionAnswer = nil
 
 function UnitControlSelection.markUserInitiatedSelection()
     _userSelectionAt = os.clock()
+    _userSelectionAnswer = SpeechPipeline.currentKey()
 end
 
+-- Returns (true, key token) when a fresh user-initiated mark is pending.
 local function consumeUserInitiatedSelection()
     if (os.clock() - _userSelectionAt) < USER_SELECTION_WINDOW_SECONDS then
         _userSelectionAt = -math.huge
-        return true
+        return true, _userSelectionAnswer
     end
-    return false
+    return false, nil
 end
 
-local speakInterrupt = SpeechPipeline.speakInterrupt
-local speakQueued = SpeechPipeline.speakQueued
+local speak = SpeechPipeline.speak
 
 local function selectedUnit()
     return UI.GetHeadSelectedUnit()
@@ -68,7 +70,7 @@ function UnitControlSelection.cycleAllUnits(forward)
     local list = EngineData.cycleUnits()
     local n = #list
     if n == 0 then
-        speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_NO_UNITS"))
+        speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_NO_UNITS"))
         return
     end
     local activePlayer = Game.GetActivePlayer()
@@ -144,7 +146,7 @@ local function speakInfo()
             info = dir .. ", " .. info
         end
     end
-    speakInterrupt(info)
+    speak(info)
 end
 
 -- Counterpart to onUnitSelectionChanged's auto-jump: when the user has
@@ -156,7 +158,7 @@ local function recenterOnUnit()
     if unit == nil then
         return
     end
-    speakInterrupt(Cursor.jumpTo(unit:GetX(), unit:GetY()))
+    speak(Cursor.jumpTo(unit:GetX(), unit:GetY()))
 end
 
 -- Select a unit and bring it into view, mirroring the engine's click
@@ -250,10 +252,11 @@ local function onUnitSelectionChanged(playerID, unitID, _hexI, _hexJ, _hexK, isS
     end
     local prevX, prevY = Cursor.position()
     local text = UnitSpeech.selection(unit, prevX, prevY)
-    if consumeUserInitiatedSelection() then
-        speakInterrupt(text)
+    local userInitiated, answer = consumeUserInitiatedSelection()
+    if userInitiated then
+        SpeechPipeline.answering(answer, speak, text)
     else
-        speakQueued(text)
+        speak(text, SpeechPipeline.EVENT)
     end
     -- Settings toggle: when off, suppress the auto-jump so the cursor
     -- stays put. The direction string baked into the selection text above

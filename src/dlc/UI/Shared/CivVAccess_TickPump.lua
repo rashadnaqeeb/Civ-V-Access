@@ -57,10 +57,12 @@ end
 
 -- Queue fn to run on the next tick, then be discarded. Idempotent wrt
 -- installation -- caller must have called TickPump.install on at least one
--- currently-updating Context for the queue to drain.
+-- currently-updating Context for the queue to drain. A callback queued while
+-- answering a key runs as the answer to that key (SpeechPipeline.carryKey),
+-- so a deferred re-read can still interrupt; see SpeechPipeline's header.
 function TickPump.runOnce(fn)
     local shots = civvaccess_shared.tickOneShots
-    shots[#shots + 1] = fn
+    shots[#shots + 1] = SpeechPipeline.carryKey(fn)
 end
 
 function TickPump.tick()

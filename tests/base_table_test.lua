@@ -32,6 +32,7 @@ local function setup()
     end
 
     speaks = {}
+    T.pressKey()
     dofile("src/dlc/UI/Shared/CivVAccess_TextFilter.lua")
     dofile("src/dlc/UI/Shared/CivVAccess_SpeechPipeline.lua")
     SpeechPipeline._reset()
@@ -190,6 +191,7 @@ end
 function M.test_first_open_announce_true_speaks_tabName_then_cell()
     setup()
     local h = BaseTable.create(makeBasicSpec())
+    T.pressKey()
     h.onTabActivated(h, true)
     T.eq(speaks[1].text, "TestTab")
     T.eq(speaks[1].interrupt, true)
@@ -200,6 +202,7 @@ end
 function M.test_reactivation_after_deactivate_preserves_cursor()
     setup()
     local h = BaseTable.create(makeBasicSpec())
+    T.pressKey()
     h.onTabActivated(h, true)
     -- Move down twice to row 3, right once to col 2.
     h.bindings[2].fn() -- VK_DOWN
@@ -208,7 +211,9 @@ function M.test_reactivation_after_deactivate_preserves_cursor()
     -- Cursor should now be row 3 (Memphis), col 2 (Pop).
     h.onTabDeactivated()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
+    T.pressKey()
     h.onTabActivated(h, true)
     -- Re-activation speaks tabName + full cell. _initialized is still true,
     -- so cursor is preserved at row 3 col 2.
@@ -237,6 +242,7 @@ function M.test_down_navigates_data_rows_no_wrap()
     local h = BaseTable.create(makeBasicSpec())
     h.onTabActivated(h, false)
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_DOWN)()
     T.eq(speaks[#speaks].text:match("^[^,]+"), "Athens", "row 2 is Athens")
@@ -251,6 +257,7 @@ function M.test_up_from_first_data_row_moves_to_header()
     local h = BaseTable.create(makeBasicSpec())
     h.onTabActivated(h, false)
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_UP)()
     -- _row is now 0 (header). Speech is just the column name (verbosity
@@ -265,6 +272,7 @@ function M.test_left_right_wrap_columns()
     local h = BaseTable.create(makeBasicSpec())
     h.onTabActivated(h, false)
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     wrapPlays = 0
     -- From col 1 (Name), Left wraps to col 3 (Gold).
@@ -298,6 +306,7 @@ function M.test_home_jumps_to_first_data_row_end_jumps_to_last()
     -- Move to last row.
     findBinding(h, Keys.VK_END)()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_HOME)()
     T.truthy(speaks[#speaks].text:find("Rome"))
@@ -312,6 +321,7 @@ function M.test_dedup_elides_row_label_when_only_column_changes()
     local h = BaseTable.create(makeBasicSpec())
     h.onTabActivated(h, false)
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_RIGHT)()
     -- Same row, different column. Speech should NOT include "Rome" again.
@@ -325,6 +335,7 @@ function M.test_dedup_elides_column_name_when_only_row_changes()
     local h = BaseTable.create(makeBasicSpec())
     h.onTabActivated(h, false)
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_DOWN)()
     -- Different row, same column. Speech should NOT include "Name" again.
@@ -392,10 +403,12 @@ function M.test_enter_on_header_cycles_sort_descending_first()
     -- Move up to header.
     findBinding(h, Keys.VK_UP)()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     -- Move to col 2 (Pop) -- sortable numeric column.
     findBinding(h, Keys.VK_RIGHT)()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_RETURN)()
     T.eq(speaks[1].text, "Pop, descending")
@@ -411,6 +424,7 @@ function M.test_enter_on_header_cycles_through_asc_then_cleared()
     findBinding(h, Keys.VK_UP)()
     -- Sort col 1 (Name).
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_RETURN)() -- desc
     T.eq(speaks[#speaks].text, "Name, descending")
@@ -432,6 +446,7 @@ function M.test_enter_on_header_for_unsortable_column_is_silent()
     h.onTabActivated(h, false)
     findBinding(h, Keys.VK_UP)()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_RETURN)()
     T.eq(#speaks, 0, "non-sortable column is silent on Enter")
@@ -463,6 +478,7 @@ function M.test_default_sort_header_reports_active_sort_and_enter_cycles_onward(
     findBinding(h, Keys.VK_UP)() -- to header, col 1
     findBinding(h, Keys.VK_RIGHT)() -- to col 2 (Pop)
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_RETURN)()
     T.eq(speaks[#speaks].text, "Pop, sort cleared", "Enter advances past the default ascending state")
@@ -481,6 +497,7 @@ function M.test_user_cleared_sort_persists_across_reopen()
     T.eq(h._sortColumn, nil, "sort cleared")
     h.resetForNextOpen()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     h.onTabActivated(h, false)
     -- The default does NOT re-apply: the player's cleared sort persists for
@@ -502,6 +519,7 @@ function M.test_user_changed_sort_persists_across_reopen()
     T.eq(h._sortAscending, false, "descending")
     h.resetForNextOpen()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     h.onTabActivated(h, false)
     T.eq(h._sortColumn, 2, "player's sort column persists across reopen")
@@ -547,6 +565,7 @@ function M.test_enter_on_data_row_without_action_re_speaks_cell()
     local h = BaseTable.create(makeBasicSpec())
     h.onTabActivated(h, false)
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_RETURN)()
     -- No enterAction defined; cell re-spoken (forced).
@@ -604,6 +623,7 @@ function M.test_filter_narrows_to_matching_rows_and_lands_on_first()
     -- Land cursor in column 2 (Pop); the filter must not touch the column.
     findBinding(h, Keys.VK_RIGHT)()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     -- 'm' matches all three rows; filter preserves rebuildRows order, so the
     -- subset is Memphis, Milan, Moscow and the cursor lands on the first.
@@ -647,6 +667,7 @@ function M.test_typing_more_narrows_the_filter()
     h.onTabActivated(h, false)
     h.handleSearchInput(h, 0x4D, 0) -- 'm' -> {Memphis, Milan, Moscow}
     speaks = {}
+    T.pressKey()
     h.handleSearchInput(h, 0x49, 0) -- 'i' -> "mi" narrows to Milan alone
     T.eq(h._filterQuery, "mi", "letters append to the buffer")
     T.truthy(speaks[#speaks].text:find("Milan"), "narrowing lands on the sole remaining match")
@@ -662,6 +683,7 @@ function M.test_no_match_speaks_no_match_and_parks_on_header()
     local h = BaseTable.create(makeMultiMatchSpec())
     h.onTabActivated(h, false)
     speaks = {}
+    T.pressKey()
     local consumed = h.handleSearchInput(h, 0x5A, 0) -- 'z' matches nothing
     T.eq(consumed, true)
     T.truthy(speaks[#speaks].text:find("no match"), "speaks the shared no-match line")
@@ -675,6 +697,7 @@ function M.test_backspace_to_empty_clears_filter_and_restores_full_table()
     h.handleSearchInput(h, 0x4D, 0) -- 'm'
     h.handleSearchInput(h, 0x4F, 0) -- 'o' -> "mo" matches only Moscow
     speaks = {}
+    T.pressKey()
     -- Backspace widens to 'm' (all three match again).
     h.handleSearchInput(h, Keys.VK_BACK, 0)
     T.eq(h._filterQuery, "m", "Backspace removes one character")
@@ -705,6 +728,7 @@ function M.test_clearSearchIfActive_clears_filter_and_keeps_place()
     h.handleSearchInput(h, 0x4D, 0) -- 'm'
     h.handleSearchInput(h, 0x4F, 0) -- 'o' -> Moscow (filtered row 1)
     speaks = {}
+    T.pressKey()
     local consumed = h.clearSearchIfActive()
     T.eq(consumed, true)
     T.eq(h._filterQuery, "", "filter cleared")
@@ -729,6 +753,7 @@ function M.test_tab_deactivate_drops_filter_and_keeps_place_silently()
     h.handleSearchInput(h, 0x4D, 0) -- 'm'
     h.handleSearchInput(h, 0x4F, 0) -- 'o' -> Moscow (filtered row 1)
     speaks = {}
+    T.pressKey()
     h.onTabDeactivated()
     T.eq(h._filterQuery, "", "filter dropped")
     T.eq(h._row, 3, "cursor relocated to Moscow's full-table index")
@@ -750,6 +775,7 @@ function M.test_arrow_after_clear_announces_full_row()
     h.clearSearchIfActive()
     T.eq(h._row, 2, "cursor relocated to Milan's full-table index")
     speaks = {}
+    T.pressKey()
     findBinding(h, Keys.VK_UP)()
     T.eq(h._row, 1, "Up moves to Memphis (full row 1)")
     T.truthy(speaks[#speaks].text:find("Memphis"), "row label spoken, not elided against the stale baseline")
@@ -760,6 +786,7 @@ function M.test_clearSearchIfActive_returns_false_when_no_filter()
     local h = BaseTable.create(makeMultiMatchSpec())
     h.onTabActivated(h, false)
     speaks = {}
+    T.pressKey()
     local consumed = h.clearSearchIfActive()
     T.eq(consumed, false)
     T.eq(#speaks, 0, "no speech when no filter is active")
@@ -830,6 +857,7 @@ function M.test_getTooltip_appends_to_data_cell_speech()
     local h = BaseTable.create(spec)
     h.onTabActivated(h, false)
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     -- Right to col 2 (Pop): speech is "Pop, 5. growth in 5 turns" (row label
     -- elided, col name + cell + tooltip via the appendTooltip stub).
@@ -846,6 +874,7 @@ function M.test_getTooltip_returning_nil_omits_tooltip()
     local h = BaseTable.create(spec)
     h.onTabActivated(h, false)
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_RIGHT)()
     -- No tooltip text in speech beyond cell value "5".
@@ -903,12 +932,14 @@ function M.test_topItem_up_from_header_lands_and_speaks_label()
     h.onTabActivated(h, false)
     findBinding(h, Keys.VK_UP)() -- row 1 -> header
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_UP)() -- header -> top item
     T.eq(h._row, -1)
     T.eq(speaks[#speaks].text, "Select Player, Rome")
     -- Up again at the top is a no-op.
     speaks = {}
+    T.pressKey()
     findBinding(h, Keys.VK_UP)()
     T.eq(h._row, -1)
     T.eq(#speaks, 0, "Up at the top item is silent")
@@ -920,6 +951,7 @@ function M.test_topItem_absent_up_from_header_is_noop()
     h.onTabActivated(h, false)
     findBinding(h, Keys.VK_UP)()
     speaks = {}
+    T.pressKey()
     findBinding(h, Keys.VK_UP)()
     T.eq(h._row, 0, "no top item: header stays the top")
     T.eq(#speaks, 0)
@@ -932,6 +964,7 @@ function M.test_topItem_down_returns_to_header()
     findBinding(h, Keys.VK_UP)()
     findBinding(h, Keys.VK_UP)()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_DOWN)()
     T.eq(h._row, 0)
@@ -958,6 +991,7 @@ function M.test_topItem_enter_without_onActivate_respeaks_label()
     findBinding(h, Keys.VK_UP)()
     findBinding(h, Keys.VK_UP)()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_RETURN)()
     T.eq(speaks[#speaks].text, "Select Player, Rome")
@@ -983,6 +1017,7 @@ function M.test_topItem_left_right_are_noops()
     findBinding(h, Keys.VK_UP)()
     findBinding(h, Keys.VK_UP)()
     speaks = {}
+    T.pressKey()
     wrapPlays = 0
     findBinding(h, Keys.VK_LEFT)()
     findBinding(h, Keys.VK_RIGHT)()
@@ -1007,6 +1042,7 @@ function M.test_topItem_home_jumps_to_first_data_row()
     findBinding(h, Keys.VK_UP)()
     findBinding(h, Keys.VK_UP)()
     speaks = {}
+    T.pressKey()
     SpeechPipeline._reset()
     findBinding(h, Keys.VK_HOME)()
     T.eq(h._row, 1)
@@ -1022,6 +1058,7 @@ function M.test_empty_table_lands_on_header_row()
         return {}
     end
     local h = BaseTable.create(spec)
+    T.pressKey()
     h.onTabActivated(h, true)
     T.eq(h._row, 0)
     -- Speech: tabName interrupt, then header column name queued.
@@ -1065,6 +1102,7 @@ function M.test_alt_down_walks_cell_sections_then_clamps()
     setup()
     dofile("src/dlc/UI/Shared/CivVAccess_BaseMenuItems.lua")
     local h = BaseTable.create(sectionSpec())
+    T.pressKey()
     h.onTabActivated(h, true)
     -- Sections: row label, column name, cell value, then each tooltip line.
     T.eq(h._sections[1], "Rome")
@@ -1092,6 +1130,7 @@ function M.test_alt_up_from_fresh_enters_at_first_section()
     setup()
     dofile("src/dlc/UI/Shared/CivVAccess_BaseMenuItems.lua")
     local h = BaseTable.create(sectionSpec())
+    T.pressKey()
     h.onTabActivated(h, true)
     local altUp = findBinding(h, Keys.VK_UP, 4)
     altUp()
@@ -1102,6 +1141,7 @@ function M.test_alt_home_end_jump_to_the_edge_sections()
     setup()
     dofile("src/dlc/UI/Shared/CivVAccess_BaseMenuItems.lua")
     local h = BaseTable.create(sectionSpec())
+    T.pressKey()
     h.onTabActivated(h, true)
     local altEnd = findBinding(h, Keys.VK_END, 4)
     local altHome = findBinding(h, Keys.VK_HOME, 4)
@@ -1143,6 +1183,7 @@ function M.test_get_cell_sections_replaces_cell_value()
     setup()
     dofile("src/dlc/UI/Shared/CivVAccess_BaseMenuItems.lua")
     local h = BaseTable.create(cellSectionsSpec())
+    T.pressKey()
     h.onTabActivated(h, true)
     -- Row label, column name, then each getCellSections fragment as its own
     -- section -- not the joined getCell blob.
@@ -1160,6 +1201,7 @@ end
 function M.test_refreshColumns_swaps_the_column_set()
     setup()
     local h = BaseTable.create(makeBasicSpec())
+    T.pressKey()
     h.onTabActivated(h, true)
     T.eq(#h.columns, 3)
     local cols = h.columns
@@ -1180,6 +1222,7 @@ end
 function M.test_refreshColumns_clamps_focused_column_when_dropped()
     setup()
     local h = BaseTable.create(makeBasicSpec())
+    T.pressKey()
     h.onTabActivated(h, true)
     h.bindings[4].fn() -- VK_RIGHT -> column 2
     h.bindings[4].fn() -- VK_RIGHT -> column 3

@@ -43,6 +43,8 @@ local m_atBottom = true
 -- post-refresh handler knows where to land the cursor. Cleared after
 -- application; default (nil) means "leave cursor where setItems clamps it".
 local m_pendingCursor = nil
+-- SpeechPipeline token of the page key whose reply sets m_pendingCursor.
+local m_pendingAnswer = nil
 -- Tracks the leaderboard category the engine is currently on. Vanilla's
 -- ShowHide always calls OnCategory(1) on every show, AND our tab[1].onActivate
 -- fires from BaseMenu.openInitial on the same show — without de-dup, every
@@ -133,6 +135,7 @@ local function prevPageItem()
         labelText = Text.key("TXT_KEY_CIVVACCESS_LEADERBOARD_PREV_PAGE"),
         onActivate = function()
             m_pendingCursor = "last"
+            m_pendingAnswer = SpeechPipeline.currentKey()
             UI.ScrollLeaderboardUp()
             RefreshScores()
         end,
@@ -145,6 +148,7 @@ local function nextPageItem()
         labelText = Text.key("TXT_KEY_CIVVACCESS_LEADERBOARD_NEXT_PAGE"),
         onActivate = function()
             m_pendingCursor = "first"
+            m_pendingAnswer = SpeechPipeline.currentKey()
             UI.ScrollLeaderboardDown()
             RefreshScores()
         end,
@@ -224,7 +228,8 @@ local function applyPendingCursor(items, firstRowIdx, lastRowIdx)
         return items[target]:announce(m_handler)
     end)
     if ok and text ~= nil and text ~= "" then
-        SpeechPipeline.speakInterrupt(text)
+        -- The page arrives as a network reply; it still answers the page key.
+        SpeechPipeline.answering(m_pendingAnswer, SpeechPipeline.speak, text)
     end
 end
 

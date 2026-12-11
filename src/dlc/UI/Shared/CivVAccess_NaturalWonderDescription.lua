@@ -14,16 +14,16 @@ NaturalWonderDescription = {}
 -- for a real wonder logs and speaks the fallback.
 function NaturalWonderDescription.speakForType(featureType)
     if featureType == nil then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_NWDESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_NWDESC_MISSING"))
         return
     end
     local desc = Text.keyOrNil("TXT_KEY_CIVVACCESS_NWDESC_" .. featureType)
     if desc == nil then
         Log.warn("NaturalWonderDescription: no description for " .. tostring(featureType))
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_NWDESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_NWDESC_MISSING"))
         return
     end
-    SpeechPipeline.speakInterrupt(desc)
+    SpeechPipeline.speak(desc)
 end
 
 -- Append an F2 binding + matching help entry to a BaseMenu handler.
@@ -42,7 +42,7 @@ function NaturalWonderDescription.bindF2(handler, getTypeFn)
             local ok, featureType = pcall(getTypeFn)
             if not ok then
                 Log.error("NaturalWonderDescription: resolver failed: " .. tostring(featureType))
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_NWDESC_MISSING"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_NWDESC_MISSING"))
                 return
             end
             NaturalWonderDescription.speakForType(featureType)

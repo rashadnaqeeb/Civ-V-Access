@@ -104,7 +104,7 @@ local function buildItems(popupInfo)
             if text ~= nil and text ~= "" then
                 -- Queued so the announcement of whatever the close
                 -- exposes isn't cut off.
-                SpeechPipeline.speakQueued(text)
+                SpeechPipeline.speak(text)
             end
         end,
     })

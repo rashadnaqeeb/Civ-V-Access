@@ -76,7 +76,7 @@ end
 
 -- Spoken when the user activates an item the read-only spy view cannot change.
 local function announceReadOnly()
-    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_FOREIGN_VIEW_READONLY"))
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_FOREIGN_VIEW_READONLY"))
 end
 
 local function currentIdeology()
@@ -166,11 +166,13 @@ local function pushPolicyConfirm(name, isBranch, successKey)
                 textKey = "TXT_KEY_YES_BUTTON",
                 activate = function()
                     HandlerStack.removeByName(SUB_POLICY_CONFIRM, false)
+                    -- Confirm first: the commit's rebuild speaks a moved
+                    -- focus and a changed preamble, which follow it.
+                    SpeechPipeline.speak(Text.format(successKey, name))
                     local ok, err = pcall(OnYes)
                     if not ok then
                         Log.error("SocialPolicyPopupAccess OnYes failed: " .. tostring(err))
                     end
-                    SpeechPipeline.speakInterrupt(Text.format(successKey, name))
                 end,
             }),
             BaseMenuItems.Button({
@@ -216,7 +218,7 @@ local function pushTenetConfirm(name)
                         Log.error("SocialPolicyPopupAccess OnTenetConfirmYes failed: " .. tostring(err))
                     end
                     HandlerStack.removeByName(SUB_TENET_PICKER, true)
-                    SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_SOCIALPOLICY_ADOPTED_TENET", name))
+                    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_SOCIALPOLICY_ADOPTED_TENET", name))
                 end,
             }),
             BaseMenuItems.Button({
@@ -332,11 +334,12 @@ local function pushChangeIdeologyConfirm()
                 textKey = "TXT_KEY_YES_BUTTON",
                 activate = function()
                     HandlerStack.removeByName(SUB_CHANGE_IDEOLOGY, false)
+                    -- Confirm first, as for adopting a policy.
+                    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SOCIALPOLICY_SWITCHED"))
                     local ok, err = pcall(OnChangeIdeologyConfirmYes)
                     if not ok then
                         Log.error("SocialPolicyPopupAccess OnChangeIdeologyConfirmYes failed: " .. tostring(err))
                     end
-                    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SOCIALPOLICY_SWITCHED"))
                 end,
             }),
             BaseMenuItems.Button({
@@ -793,7 +796,9 @@ Events.SerialEventGameMessagePopup.Add(function(popupInfo)
     end
 end)
 
-Events.EventPoliciesDirty.Add(function()
+-- A side effect of the player's adopt / switch, which may fire inside that
+-- key's handling: its speech follows the confirmation instead of cutting it.
+local function onPoliciesDirty()
     if ContextPtr:IsHidden() then
         return
     end
@@ -812,4 +817,8 @@ Events.EventPoliciesDirty.Add(function()
         Log.error("SocialPolicyPopupAccess Dirty/Ideology rebuild failed: " .. tostring(err2))
     end
     mainHandler.refresh()
+end
+
+Events.EventPoliciesDirty.Add(function()
+    SpeechPipeline.asGameEvent(onPoliciesDirty)
 end)

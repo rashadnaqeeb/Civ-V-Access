@@ -452,6 +452,7 @@ function M.test_focus_city_speaks_glance_returned_by_jumpCursorTo()
         }
     end
     local pop = findColumn(EconomicOverviewAccess.buildCityColumns(), "TXT_KEY_CIVVACCESS_EO_COL_POPULATION")
+    T.pressKey()
     pop.enterAction(city)
     T.eq(spoken.text, "grass plot, your borders, capital nearby")
     T.eq(spoken.interrupt, true, "glance must speakInterrupt to clear popup-close speech")

@@ -16,7 +16,7 @@
 -- then parks focus + pops. Esc restores the snapshot.
 --
 -- The pop triggers BaseMenu.onActivate which re-announces the current item
--- (with its updated value). We then speakInterrupt the committed value or
+-- (with its updated value). We then speak the committed value or
 -- "<label> restored" so the user hears explicit confirmation.
 
 BaseMenuEditMode = {}
@@ -166,13 +166,13 @@ function BaseMenuEditMode.push(menu, textfieldItem)
         end
         HandlerStack.removeByName(subName, true)
         if restore then
-            SpeechPipeline.speakInterrupt(
+            SpeechPipeline.speak(
                 Text.format("TXT_KEY_CIVVACCESS_TEXTFIELD_RESTORED", BaseMenuItems.labelOf(textfieldItem))
             )
         else
             -- Speak committed value (blank sentinel if empty) so the user
             -- hears explicit confirmation of what was saved.
-            SpeechPipeline.speakInterrupt(BaseMenuItems._textfieldCurrentValue(textfieldItem))
+            SpeechPipeline.speak(BaseMenuItems._textfieldCurrentValue(textfieldItem))
         end
     end
 
@@ -195,9 +195,7 @@ function BaseMenuEditMode.push(menu, textfieldItem)
         }),
     }
 
-    SpeechPipeline.speakInterrupt(
-        Text.format("TXT_KEY_CIVVACCESS_TEXTFIELD_EDITING", BaseMenuItems.labelOf(textfieldItem))
-    )
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_TEXTFIELD_EDITING", BaseMenuItems.labelOf(textfieldItem)))
 
     HandlerStack.push(sub)
 

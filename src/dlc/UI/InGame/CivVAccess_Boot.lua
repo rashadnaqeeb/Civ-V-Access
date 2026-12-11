@@ -439,7 +439,7 @@ local function onInGameBoot()
     CameraTracker.install()
     ChatBuffer.installListeners()
     Rpc.installListeners()
-    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_BOOT_INGAME"))
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_BOOT_INGAME"))
 end
 
 -- Register a fresh LoadScreenClose listener on every Boot include. WHY

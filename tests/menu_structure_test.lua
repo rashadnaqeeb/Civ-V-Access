@@ -1503,6 +1503,7 @@ function M.test_choice_selectedfn_prepends_selected_and_reannounces()
     -- item re-announces through speakInterrupt so the user hears
     -- "selected, Apple" without having to arrow away and back.
     clearArr(speaks)
+    T.pressKey()
     choiceA:activate(h)
     T.eq(currentSelection, "A", "activate ran user fn")
     local reannounce = speaks[#speaks]

@@ -27,23 +27,23 @@ end
 -- speak a generic fallback so the user always gets feedback on F2.
 function LeaderDescription.speakFor(iPlayer)
     if iPlayer == nil or iPlayer < 0 then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_LEADER_DESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_LEADER_DESC_MISSING"))
         return
     end
     local leaderType = typeForPlayer(iPlayer)
     if leaderType == nil then
         Log.warn("LeaderDescription: no Leaders row for player " .. tostring(iPlayer))
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_LEADER_DESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_LEADER_DESC_MISSING"))
         return
     end
     local key = "TXT_KEY_CIVVACCESS_LEADER_DESC_" .. leaderType
     local desc = Text.keyOrNil(key)
     if desc == nil then
         Log.warn("LeaderDescription: no description for " .. tostring(leaderType))
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_LEADER_DESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_LEADER_DESC_MISSING"))
         return
     end
-    SpeechPipeline.speakInterrupt(desc)
+    SpeechPipeline.speak(desc)
 end
 
 -- Append an F2 binding + matching help entry to a BaseMenu handler.
@@ -63,7 +63,7 @@ function LeaderDescription.bindF2(handler, getPlayerIdFn)
             local ok, iPlayer = pcall(getPlayerIdFn)
             if not ok then
                 Log.error("LeaderDescription: resolver failed: " .. tostring(iPlayer))
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_LEADER_DESC_MISSING"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_LEADER_DESC_MISSING"))
                 return
             end
             LeaderDescription.speakFor(iPlayer)

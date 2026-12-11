@@ -13,10 +13,13 @@ local function setup()
     end
     Log.warn = function() end
     Log.debug = function() end
+    dofile("src/dlc/UI/Shared/CivVAccess_TextFilter.lua")
+    dofile("src/dlc/UI/Shared/CivVAccess_SpeechPipeline.lua")
     dofile("src/dlc/UI/Shared/CivVAccess_HandlerStack.lua")
     dofile("src/dlc/UI/Shared/CivVAccess_TickPump.lua")
     HandlerStack._reset()
     TickPump._reset()
+    SpeechPipeline._reset()
 end
 
 function M.test_tick_bumps_frame_counter()

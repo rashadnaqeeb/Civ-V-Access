@@ -123,7 +123,7 @@ local function isActiveOwn(city)
 end
 
 local function refuseForeign(textKey)
-    SpeechPipeline.speakInterrupt(Text.key(textKey))
+    SpeechPipeline.speak(Text.key(textKey))
 end
 
 -- Standard guard for write-actions. Speaks the foreign-refusal message only
@@ -190,7 +190,7 @@ local function nextCity()
         return
     end
     if not hasOtherCities() then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_NO_NEXT_CITY"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_NO_NEXT_CITY"))
         return
     end
     Game.DoControl(GameInfoTypes.CONTROL_NEXTCITY)
@@ -202,7 +202,7 @@ local function previousCity()
         return
     end
     if not hasOtherCities() then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_NO_PREV_CITY"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_NO_PREV_CITY"))
         return
     end
     Game.DoControl(GameInfoTypes.CONTROL_PREVCITY)
@@ -563,9 +563,7 @@ local function pushWorkerFocus()
                     return
                 end
                 Network.SendSetCityAIFocus(city:GetID(), focusType)
-                SpeechPipeline.speakInterrupt(
-                    Text.format("TXT_KEY_CIVVACCESS_CITYVIEW_FOCUS_CHANGED", Text.key(labelKey))
-                )
+                SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CITYVIEW_FOCUS_CHANGED", Text.key(labelKey)))
             end,
         })
         items[#items + 1] = item
@@ -596,7 +594,7 @@ local function pushWorkerFocus()
             -- speak the requested state rather than re-reading the label.
             local newState = not city:IsForcedAvoidGrowth()
             Network.SendSetCityAvoidGrowth(city:GetID(), newState)
-            SpeechPipeline.speakInterrupt(avoidGrowthLabel(newState))
+            SpeechPipeline.speak(avoidGrowthLabel(newState))
         end,
     })
     items[#items + 1] = avoidItem
@@ -615,7 +613,7 @@ local function pushWorkerFocus()
                 return
             end
             Network.SendDoTask(city:GetID(), TaskTypes.TASK_CHANGE_WORKING_PLOT, 0, -1, false, false, false, false)
-            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_FOCUS_RESET_DONE"))
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_FOCUS_RESET_DONE"))
         end,
     })
     items[#items + 1] = resetItem
@@ -659,17 +657,17 @@ local function activateUnemployed(self, menu)
     -- here with count == 0 -- catch it before firing a no-op task and
     -- speaking a misleading "assigned".
     if city:GetSpecialistCount(GameDefines.DEFAULT_SPECIALIST) <= 0 then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_NO_UNEMPLOYED"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_NO_UNEMPLOYED"))
         return
     end
     Network.SendDoTask(city:GetID(), TaskTypes.TASK_REMOVE_SLACKER, 0, -1, false, false, false, false)
-    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_SLACKER_ASSIGNED"))
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_SLACKER_ASSIGNED"))
     -- TASK_REMOVE_SLACKER commits next tick; re-read the count then and
     -- queue it after "assigned" so the user hears how many remain without
     -- navigating off and back (the label's labelFn only re-reads on a
     -- fresh navigate-to).
     TickPump.runOnce(function()
-        SpeechPipeline.speakQueued(self:announce(menu))
+        SpeechPipeline.speak(self:announce(menu), SpeechPipeline.MORE)
     end)
 end
 
@@ -1021,9 +1019,7 @@ local function buildSpecialistsGroup(city)
                             end
                         else
                             if not c:IsCanAddSpecialistToBuilding(bID) then
-                                SpeechPipeline.speakInterrupt(
-                                    Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_SPECIALIST_CANNOT_ADD")
-                                )
+                                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_SPECIALIST_CANNOT_ADD"))
                                 return
                             end
                             Game.SelectedCitiesGameNetMessage(
@@ -1048,7 +1044,7 @@ local function buildSpecialistsGroup(city)
                                 key = (delta == 0) and "TXT_KEY_CIVVACCESS_CITYVIEW_SPECIALIST_FILLED_FROM_TILE"
                                     or "TXT_KEY_CIVVACCESS_CITYVIEW_SPECIALIST_FILLED"
                             end
-                            SpeechPipeline.speakInterrupt(Text.key(key))
+                            SpeechPipeline.speak(Text.key(key))
                         end)
                     end,
                 })
@@ -1087,7 +1083,7 @@ local function buildSpecialistsGroup(city)
             -- Speak the item's updated label on the next tick so the
             -- labelFn reads the post-commit state.
             TickPump.runOnce(function()
-                SpeechPipeline.speakInterrupt(self:announce(menu))
+                SpeechPipeline.speak(self:announce(menu))
             end)
         end,
     })
@@ -1125,7 +1121,7 @@ local function buildSpecialistsGroup(city)
                         -1,
                         -1
                     )
-                    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_SPECIALISTS_RESET_DONE"))
+                    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_SPECIALISTS_RESET_DONE"))
                 end,
             })
         end
@@ -1301,7 +1297,7 @@ local function pushRangedStrike()
     -- another path, the engine ticked, or a MP net update arrived. Speak
     -- a refusal rather than dropping the activation silently.
     if not city:CanRangeStrikeNow() then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITY_RANGED_CANNOT_STRIKE"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITY_RANGED_CANNOT_STRIKE"))
         return
     end
     local ownerID = city:GetOwner()
@@ -1433,7 +1429,7 @@ local function activateUnraze()
         return
     end
     Network.SendDoTask(city:GetID(), TaskTypes.TASK_UNRAZE, -1, -1, false, false, false, false)
-    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_UNRAZE_DONE"))
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_UNRAZE_DONE"))
 end
 
 -- ===== Stats drillable =====

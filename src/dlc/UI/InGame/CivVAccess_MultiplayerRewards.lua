@@ -50,7 +50,7 @@
 --   unconditionally from CvTeam::meet via LuaSupport::CallHook). Args
 --   (eTeamMet, eTeamMoving).
 --
--- Speech path: speakQueued + MessageBuffer.append("notification") for
+-- Speech path: queued speech (EVENT) + MessageBuffer.append("notification") for
 -- every announcement. Queueing matches NotificationAnnounce: these
 -- discoveries land in inter-turn waves (a unit move can clear a camp AND
 -- pop a goody on the same tick), so an interrupt would clip the prior
@@ -69,7 +69,7 @@ local function emit(text)
     if text == nil or text == "" then
         return
     end
-    SpeechPipeline.speakQueued(text)
+    SpeechPipeline.speak(text, SpeechPipeline.EVENT)
     MessageBuffer.append(text, "notification")
 end
 

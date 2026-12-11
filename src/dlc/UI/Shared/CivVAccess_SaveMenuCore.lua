@@ -165,7 +165,7 @@ end
 local function onSaveActivate(mainHandler)
     local text = Controls.NameBox:GetText()
     if text == nil or not ValidateText(text) then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SAVE_INVALID_NAME"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SAVE_INVALID_NAME"))
         return
     end
     for _, v in ipairs(g_SavedGames) do

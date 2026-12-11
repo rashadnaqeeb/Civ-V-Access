@@ -77,7 +77,7 @@ local function speakActiveTasks()
     if #parts == 0 then
         return
     end
-    SpeechPipeline.speakInterrupt(table.concat(parts, ". "))
+    SpeechPipeline.speak(table.concat(parts, ". "))
 end
 
 local bind = HandlerStack.bind

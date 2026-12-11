@@ -497,7 +497,7 @@ local function pushNameEditSub()
         if not err:IsHidden() then
             local t = err:GetText()
             if t ~= nil and t ~= "" then
-                SpeechPipeline.speakInterrupt(tostring(t))
+                SpeechPipeline.speak(tostring(t))
             end
         end
     end

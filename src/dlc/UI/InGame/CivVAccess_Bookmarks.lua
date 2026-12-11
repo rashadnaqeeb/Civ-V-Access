@@ -298,7 +298,7 @@ end
 
 -- ===== Unit bookmarks =================================================
 
-local speak = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 -- Ctrl+digit in unit mode: bookmark the head-selected unit. Stores owner
 -- and id (not a coordinate -- the unit moves) so the slot resolves to a

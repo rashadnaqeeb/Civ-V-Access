@@ -1189,7 +1189,7 @@ function Civilopedia.openCategory(handler, iHomePage)
     handler._indices = { idx }
     local label = BaseMenuItems.labelOf(handler.tabs[1]._items[idx]) or ""
     if label ~= "" then
-        SpeechPipeline.speakInterrupt(label)
+        SpeechPipeline.speak(label)
     end
 end
 
@@ -1235,14 +1235,14 @@ local function stepHistory(handler, direction, label, boundaryKey)
         atBoundary = currentTopic == nil or endTopic == nil or currentTopic >= endTopic
     end
     if atBoundary then
-        SpeechPipeline.speakInterrupt(Text.key(boundaryKey))
+        SpeechPipeline.speak(Text.key(boundaryKey))
         return
     end
     local targetTopic = currentTopic + direction
     local article = listOfTopicsViewed[targetTopic]
     if article == nil then
         Log.warn(label .. ": listOfTopicsViewed[" .. tostring(targetTopic) .. "] is nil")
-        SpeechPipeline.speakInterrupt(Text.key(boundaryKey))
+        SpeechPipeline.speak(Text.key(boundaryKey))
         return
     end
     rememberReaderPosition(handler)
@@ -1374,7 +1374,7 @@ local function teleportToPath(handler, rootItems, path, label)
     handler._level = #path
     handler._indices = copyPath(path)
     if label ~= nil and label ~= "" then
-        SpeechPipeline.speakInterrupt(label)
+        SpeechPipeline.speak(label)
     end
 end
 

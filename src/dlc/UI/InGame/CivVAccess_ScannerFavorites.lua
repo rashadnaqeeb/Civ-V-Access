@@ -513,9 +513,9 @@ local function keywordSettingsGroup(id)
                             box:SetText("")
                         end
                         if added then
-                            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SCANNER_KEYWORD_ADDED"))
+                            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SCANNER_KEYWORD_ADDED"))
                         elseif reason == "duplicate" then
-                            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SCANNER_KEYWORD_DUPLICATE"))
+                            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SCANNER_KEYWORD_DUPLICATE"))
                         end
                     end,
                 }),
@@ -526,7 +526,7 @@ local function keywordSettingsGroup(id)
                     labelText = keyword,
                     onActivate = function()
                         if ScannerFavorites.removeKeyword(id, keyword) then
-                            SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SCANNER_KEYWORD_REMOVED"))
+                            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SCANNER_KEYWORD_REMOVED"))
                         end
                     end,
                 })

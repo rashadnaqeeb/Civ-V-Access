@@ -67,13 +67,13 @@ local function commitCallback(techID)
         local techName = Text.key(techInfo.Description)
         if _mode == "stealing" then
             Network.SendResearch(techID, 0, _stealingTargetID, false)
-            SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT_STOLEN", techName))
+            SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT_STOLEN", techName))
         elseif _mode == "free" then
             Network.SendResearch(techID, player:GetNumFreeTechs(), -1, false)
-            SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT_FREE", techName))
+            SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT_FREE", techName))
         else
             Network.SendResearch(techID, 0, -1, false)
-            SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT", techName))
+            SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSETECH_COMMIT", techName))
         end
         ClosePopup()
     end

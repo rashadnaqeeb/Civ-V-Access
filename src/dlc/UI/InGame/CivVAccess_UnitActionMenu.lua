@@ -166,7 +166,7 @@ local function buildRebaseDestinationItems(unit)
         items[#items + 1] = BaseMenuItems.Choice({
             labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"),
             activate = function()
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"))
             end,
         })
     end
@@ -195,9 +195,7 @@ local function buildGroupRebaseItems(unit, damagedOnly)
             activate = function()
                 HandlerStack.removeByName("UnitActionMenu", false)
                 AirGroupActions.rebase(unit, movers, x, y)
-                SpeechPipeline.speakInterrupt(
-                    Text.format("TXT_KEY_CIVVACCESS_UNIT_REBASED_TO", destLabel) .. ", " .. count
-                )
+                SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_UNIT_REBASED_TO", destLabel) .. ", " .. count)
             end,
         })
     end
@@ -206,7 +204,7 @@ local function buildGroupRebaseItems(unit, damagedOnly)
         items[#items + 1] = BaseMenuItems.Choice({
             labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"),
             activate = function()
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_REBASE_NO_DESTINATIONS"))
             end,
         })
     end
@@ -318,7 +316,7 @@ end
 -- position -- the user picked Berlin from the menu and changed their
 -- mind, Backspace returns them to where they were navigating before.
 -- Return value (tile glance string) is dropped: target mode's onActivate
--- speakInterrupts "target mode" right after, which would clobber any
+-- interrupts with "target mode" right after, which would clobber any
 -- glance we tried to speak first; user inspects the destination by
 -- pressing Space inside target mode like every other targeted action.
 local function commitAirliftCityPick(unit, action, iAction, cx, cy)
@@ -347,7 +345,7 @@ local function openAirliftSubMenu(unit, action, iAction, displayName)
         items[#items + 1] = BaseMenuItems.Choice({
             labelText = Text.key("TXT_KEY_CIVVACCESS_UNIT_AIRLIFT_NO_DESTINATIONS"),
             activate = function()
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_AIRLIFT_NO_DESTINATIONS"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_AIRLIFT_NO_DESTINATIONS"))
             end,
         })
     end
@@ -1022,7 +1020,7 @@ local function commitSelfPlot(action, payload)
         confirm = actionLabel(action)
     end
     if confirm ~= "" then
-        SpeechPipeline.speakInterrupt(confirm)
+        SpeechPipeline.speak(confirm)
     end
 end
 
@@ -1095,7 +1093,7 @@ local function buildBuildItems(unit, availableRows, disabledRows)
                 return buildActionTooltip(unit, action)
             end,
             activate = function()
-                SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_UNIT_ACTION_NOT_AVAILABLE", buildName))
+                SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_UNIT_ACTION_NOT_AVAILABLE", buildName))
             end,
         })
     end
@@ -1250,7 +1248,7 @@ local function buildTopLevelItems(unit, buckets)
                 return upgradeTooltip(unit)
             end,
             activate = function()
-                SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_UNIT_ACTION_NOT_AVAILABLE", actionName))
+                SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_UNIT_ACTION_NOT_AVAILABLE", actionName))
             end,
         })
     end
@@ -1374,7 +1372,7 @@ function UnitActionMenu.open(unit)
     local buckets = collectActions(unit)
     local items = buildTopLevelItems(unit, buckets)
     if #items == 0 then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_UNIT_NO_ACTIONS"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_NO_ACTIONS"))
         return
     end
     HandlerStack.removeByName("UnitActionMenu", false)

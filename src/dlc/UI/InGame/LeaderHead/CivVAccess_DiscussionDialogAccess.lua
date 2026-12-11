@@ -388,7 +388,7 @@ local handler = BaseMenu.install(ContextPtr, {
 -- now-hidden button (e.g. Button1 after the AI's "Very well." flips
 -- state to BLANK_DISCUSSION, leaving only BackButton visible) jumps to
 -- the live one before the next Enter. handler.refresh() then resolves
--- the live preamble and speakInterrupts the new mood + speech, which is
+-- the live preamble and interrupts with the new mood + speech, which is
 -- how the user hears follow-up dialog like "Perhaps another time then."
 -- on a screen that was already open. refresh is gated on _initialized
 -- so a transition that hides DiscussionDialog (e.g. CONFRONT_YOU_KILLED_-

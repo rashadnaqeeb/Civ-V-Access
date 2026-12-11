@@ -14,16 +14,16 @@ WonderDescription = {}
 -- for a real wonder logs and speaks the fallback.
 function WonderDescription.speakForType(buildingType)
     if buildingType == nil then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_WONDERDESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_WONDERDESC_MISSING"))
         return
     end
     local desc = Text.keyOrNil("TXT_KEY_CIVVACCESS_WONDERDESC_" .. buildingType)
     if desc == nil then
         Log.warn("WonderDescription: no description for " .. tostring(buildingType))
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_WONDERDESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_WONDERDESC_MISSING"))
         return
     end
-    SpeechPipeline.speakInterrupt(desc)
+    SpeechPipeline.speak(desc)
 end
 
 -- Append an F2 binding + matching help entry to a BaseMenu handler.
@@ -42,7 +42,7 @@ function WonderDescription.bindF2(handler, getTypeFn)
             local ok, buildingType = pcall(getTypeFn)
             if not ok then
                 Log.error("WonderDescription: resolver failed: " .. tostring(buildingType))
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_WONDERDESC_MISSING"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_WONDERDESC_MISSING"))
                 return
             end
             WonderDescription.speakForType(buildingType)

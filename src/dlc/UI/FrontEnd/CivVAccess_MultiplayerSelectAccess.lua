@@ -75,7 +75,7 @@ BaseMenu.install(ContextPtr, {
             textKey = "TXT_KEY_MULTIPLAYER_RECONNECT",
             activate = function()
                 ReconnectButtonClick()
-                SpeechPipeline.speakQueued(Text.key("TXT_KEY_CIVVACCESS_MP_RECONNECTING"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_MP_RECONNECTING"))
             end,
         }),
         BaseMenuItems.Button({

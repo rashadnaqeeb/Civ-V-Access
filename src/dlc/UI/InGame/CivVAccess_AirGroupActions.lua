@@ -121,5 +121,5 @@ function AirGroupActions.onStrikeStep()
     end
     _strikeLaunched = false
     UnitControlSelection.holdQuiet(false)
-    SpeechPipeline.speakQueued(Text.key("TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_DONE"))
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_UNIT_MASSED_STRIKE_DONE"), SpeechPipeline.EVENT)
 end

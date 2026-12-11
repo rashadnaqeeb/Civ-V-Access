@@ -7,7 +7,7 @@
 -- sole-holdout gate, the repeat cadence, disarm on re-submit, the turn-
 -- rollover guard against false positives, and the SP / sequential / toggle-off
 -- / inactive-turn no-ops. The speech path feeds Tolk, so the announce shape
--- (interrupt + sound + buffer append) is guarded too.
+-- (queued speech + sound + buffer append) is guarded too.
 
 local T = require("support")
 local M = {}
@@ -155,7 +155,7 @@ function M.test_cancellation_alerts_when_sole_holdout()
     T.eq(#spoken, 0, "submitting is silent")
     cancel()
     T.eq(#spoken, 1, "the pull-back fires one immediate alert")
-    T.eq(spoken[1].mode, "interrupt")
+    T.eq(spoken[1].mode, "queued", "a background reminder, not a key answer, so it queues")
     local snap = MessageBuffer._snapshot()
     T.eq(#snap.entries, 1)
     T.eq(snap.entries[1].category, "notification")

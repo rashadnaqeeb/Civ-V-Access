@@ -24,7 +24,7 @@
 
 SquadMenuCore = {}
 
-local speak = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 -- The live orchestrator handler, captured at open() so the editor's delete /
 -- add paths can refresh its squad list after a structural change.

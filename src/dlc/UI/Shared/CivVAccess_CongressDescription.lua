@@ -30,17 +30,17 @@ local keyAliases = {
 -- for a real type logs and speaks the fallback.
 function CongressDescription.speakForType(leagueType)
     if leagueType == nil then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CONGRESSDESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CONGRESSDESC_MISSING"))
         return
     end
     local key = keyAliases[leagueType] or ("TXT_KEY_CIVVACCESS_CONGRESSDESC_" .. leagueType)
     local desc = Text.keyOrNil(key)
     if desc == nil then
         Log.warn("CongressDescription: no description for " .. tostring(leagueType))
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CONGRESSDESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CONGRESSDESC_MISSING"))
         return
     end
-    SpeechPipeline.speakInterrupt(desc)
+    SpeechPipeline.speak(desc)
 end
 
 -- Append an F2 binding + matching help entry to a BaseMenu handler.
@@ -59,7 +59,7 @@ function CongressDescription.bindF2(handler, getTypeFn)
             local ok, leagueType = pcall(getTypeFn)
             if not ok then
                 Log.error("CongressDescription: resolver failed: " .. tostring(leagueType))
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CONGRESSDESC_MISSING"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CONGRESSDESC_MISSING"))
                 return
             end
             CongressDescription.speakForType(leagueType)

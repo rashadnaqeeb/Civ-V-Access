@@ -534,7 +534,7 @@ local function pushResetConfirm()
                 activate = function()
                     HandlerStack.removeByName(subName, true)
                     resetAll()
-                    SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SETTINGS_RESET_DONE"))
+                    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SETTINGS_RESET_DONE"))
                 end,
             }),
         },

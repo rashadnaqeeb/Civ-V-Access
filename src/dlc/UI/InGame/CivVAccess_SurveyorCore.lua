@@ -575,7 +575,7 @@ function SurveyorCore.cities()
 end
 
 -- ===== Bindings =====
-local speak = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 local bind = HandlerStack.bind
 

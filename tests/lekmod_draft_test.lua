@@ -49,10 +49,9 @@ local function setup()
     end
 
     SpeechPipeline = {
-        speakQueued = function(t)
-            spoken[#spoken + 1] = t
-        end,
-        speakInterrupt = function(t)
+        MORE = "more",
+        EVENT = "event",
+        speak = function(t)
             spoken[#spoken + 1] = t
         end,
     }

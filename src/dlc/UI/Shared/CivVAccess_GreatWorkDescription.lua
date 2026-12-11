@@ -17,16 +17,16 @@ GreatWorkDescription = {}
 -- a missing entry for a real token is a data bug and logs.
 function GreatWorkDescription.speakForType(token)
     if token == nil then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_GWDESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_GWDESC_MISSING"))
         return
     end
     local desc = Text.keyOrNil("TXT_KEY_CIVVACCESS_GWDESC_" .. token)
     if desc == nil then
         Log.warn("GreatWorkDescription: no description for " .. tostring(token))
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_GWDESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_GWDESC_MISSING"))
         return
     end
-    SpeechPipeline.speakInterrupt(desc)
+    SpeechPipeline.speak(desc)
 end
 
 -- Append an F2 binding + matching help entry to a BaseMenu handler.
@@ -45,7 +45,7 @@ function GreatWorkDescription.bindF2(handler, getTokenFn)
             local ok, token = pcall(getTokenFn)
             if not ok then
                 Log.error("GreatWorkDescription: resolver failed: " .. tostring(token))
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_GWDESC_MISSING"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_GWDESC_MISSING"))
                 return
             end
             GreatWorkDescription.speakForType(token)

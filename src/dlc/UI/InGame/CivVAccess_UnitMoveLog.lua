@@ -103,7 +103,7 @@ function UnitMoveLog._flushBody()
                 y = entry.lastY,
             }
             if shouldSpeak(entry.bucket, entry.kind) then
-                SpeechPipeline.speakQueued(text)
+                SpeechPipeline.speak(text, SpeechPipeline.EVENT)
                 MessageBuffer.append(text, "movement")
             end
         end

@@ -155,7 +155,7 @@ local function buildItemsForFolder(folder)
                 if label == nil or label == "" then
                     label = Text.key("TXT_KEY_CIVVACCESS_SCREEN_MAP_TYPE")
                 end
-                SpeechPipeline.speakInterrupt(label)
+                SpeechPipeline.speak(label)
             end,
         })
     end
@@ -202,7 +202,7 @@ local function buildItemsForFolder(folder)
                     -- knows they moved. Leaf selection closes the screen via
                     -- OnBack and the parent handler re-announces, so skip.
                     if isSubFolder then
-                        SpeechPipeline.speakInterrupt(name)
+                        SpeechPipeline.speak(name)
                     end
                 end,
             })

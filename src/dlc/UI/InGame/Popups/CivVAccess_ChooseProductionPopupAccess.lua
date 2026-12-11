@@ -155,7 +155,7 @@ local function commitProduce(city, entry)
     Game.CityPushOrder(city, entry.orderType, entry.id, false, not _appendMode, true)
     fireBannerDirty(city)
     if not _appendMode then
-        SpeechPipeline.speakInterrupt(
+        SpeechPipeline.speak(
             Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_BUILDING", Text.key(entry.info.Description))
         )
         closePopup()
@@ -163,11 +163,11 @@ local function commitProduce(city, entry)
     end
     local qLen = city:GetOrderQueueLength()
     if qLen >= 6 then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_QUEUE_FULL"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_QUEUE_FULL"))
         closePopup()
         return
     end
-    SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_ADDED_SLOT", qLen))
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_ADDED_SLOT", qLen))
 end
 
 -- Speak why a blocked entry cannot be acted on, instead of silently
@@ -178,9 +178,9 @@ end
 local function announceDisabled(city, entry)
     local reason = ChooseProductionLogic.disabledReason(city, entry)
     if reason ~= nil and reason ~= "" then
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_DISABLED_REASON", reason))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_DISABLED_REASON", reason))
     else
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_BUTTON_DISABLED"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_BUTTON_DISABLED"))
     end
 end
 
@@ -224,9 +224,7 @@ local function commitPurchase(city, entry)
     end
     fireBannerDirty(city)
     Events.AudioPlay2DSound("AS2D_INTERFACE_CITY_SCREEN_PURCHASE")
-    SpeechPipeline.speakInterrupt(
-        Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_PURCHASED", Text.key(entry.info.Description))
-    )
+    SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_PURCHASED", Text.key(entry.info.Description)))
     closePopup()
 end
 
@@ -483,9 +481,9 @@ local mainHandler = BaseMenu.install(ContextPtr, {
 
 local function announceNoCycle(direction)
     if direction == "next" then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_NO_NEXT_CITY"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_NO_NEXT_CITY"))
     else
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_NO_PREV_CITY"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CITYVIEW_NO_PREV_CITY"))
     end
 end
 
@@ -618,7 +616,7 @@ Events.SerialEventGameMessagePopup.Add(function(popupInfo)
         return
     end
     if city:IsPuppet() and not puppetMayOpen(player, city, popupInfo) then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_PUPPET"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_CHOOSEPRODUCTION_PUPPET"))
         closePopup()
         return
     end

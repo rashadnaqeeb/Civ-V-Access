@@ -129,14 +129,14 @@ local function clearSearchFilter(h, silent)
     pickerFilter.savedLevel = nil
     pickerFilter.savedIndices = nil
     if not silent then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SEARCH_CLEARED"))
     end
 end
 
 -- Commit path for a typed query: match against the body corpus, swap
 -- the picker to the filtered category tree, and speak only the result
 -- count. The transient tab / item announcements switchToTab and
--- setItems produce are cut by the final speakInterrupt (the
+-- setItems produce are cut by the final interrupting line (the
 -- openCategory pattern). A search while already filtered re-filters
 -- from the full tree but keeps the original pre-search cursor for the
 -- eventual restore.
@@ -144,7 +144,7 @@ local function applySearchQuery(h, query)
     local matchSet, matchCount = PediaSearch.match(query)
     Log.info("CivilopediaAccess: query '" .. tostring(query) .. "' matched " .. tostring(matchCount) .. " articles")
     if matchCount == 0 then
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_PEDIA_SEARCH_NO_MATCH", query))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_PEDIA_SEARCH_NO_MATCH", query))
         return
     end
     local filteredItems, shownCount = Civilopedia.buildFilteredPickerItems(session.Entry, matchSet)
@@ -156,7 +156,7 @@ local function applySearchQuery(h, query)
                 .. tostring(matchCount)
                 .. " articles but none placed in the picker tree"
         )
-        SpeechPipeline.speakInterrupt(Text.format("TXT_KEY_CIVVACCESS_PEDIA_SEARCH_NO_MATCH", query))
+        SpeechPipeline.speak(Text.format("TXT_KEY_CIVVACCESS_PEDIA_SEARCH_NO_MATCH", query))
         return
     end
     if not pickerFilter.active then
@@ -172,7 +172,7 @@ local function applySearchQuery(h, query)
     end
     h._level = 1
     h._indices = { 1 }
-    SpeechPipeline.speakInterrupt(Text.formatPlural("TXT_KEY_CIVVACCESS_PEDIA_SEARCH_RESULTS", shownCount, shownCount))
+    SpeechPipeline.speak(Text.formatPlural("TXT_KEY_CIVVACCESS_PEDIA_SEARCH_RESULTS", shownCount, shownCount))
 end
 
 local handler = session.install(ContextPtr, {
@@ -288,7 +288,7 @@ BaseMenuHelp.addScreenBinding(handler, {
                 applySearchQuery(handler, query)
             end,
         })
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_PEDIA_SEARCH_PROMPT"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_PEDIA_SEARCH_PROMPT"))
     end,
 })
 

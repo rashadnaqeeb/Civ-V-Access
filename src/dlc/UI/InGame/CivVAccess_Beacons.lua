@@ -343,7 +343,7 @@ function Beacons.installListeners()
 end
 
 local bind = HandlerStack.bind
-local speak = SpeechPipeline.speakInterrupt
+local speak = SpeechPipeline.speak
 
 local HELP_TOGGLE = {
     keyLabel = "TXT_KEY_CIVVACCESS_BEACON_HELP_KEY",

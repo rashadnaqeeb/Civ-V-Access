@@ -239,7 +239,7 @@ function M.test_point_cursor_moves_and_speaks()
         end,
     }
     SpeechPipeline = {
-        speakInterrupt = function(s)
+        speak = function(s)
             spoken = s
         end,
     }
@@ -268,7 +268,7 @@ function M.test_point_cursor_empty_glance_stays_silent()
         end,
     }
     SpeechPipeline = {
-        speakInterrupt = function()
+        speak = function()
             spoke = true
         end,
     }

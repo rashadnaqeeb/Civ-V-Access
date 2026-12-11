@@ -725,7 +725,7 @@ function queries.point_cursor(xs, ys)
     end
     local glance = Cursor.jumpTo(x, y)
     if glance ~= nil and glance ~= "" then
-        SpeechPipeline.speakInterrupt(glance)
+        SpeechPipeline.speak(glance)
     end
     return { x = x, y = y, spoken = glance or "" }
 end

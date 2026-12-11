@@ -535,7 +535,7 @@ mainHandler = BaseMenu.install(ContextPtr, {
 -- firing while visible; we mirror by rebuilding items and refreshing the
 -- preamble. refresh() no-ops on unchanged preamble so incidental dirty
 -- events stay silent; action-driven ones surface the new flavor paragraph
--- as a speakInterrupt. We skip only while BullyConfirm is up -- other
+-- as an interrupting line. We skip only while BullyConfirm is up -- other
 -- transient subs (Help, etc.) let the rebuild through so state stays
 -- current under them.
 Events.SerialEventGameDataDirty.Add(function()

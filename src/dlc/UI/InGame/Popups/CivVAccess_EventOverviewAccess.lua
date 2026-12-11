@@ -185,7 +185,7 @@ local function jumpToCity(x, y)
     end
     local text = Cursor.jumpTo(x, y)
     if text ~= nil and text ~= "" then
-        SpeechPipeline.speakQueued(text)
+        SpeechPipeline.speak(text)
     end
 end
 

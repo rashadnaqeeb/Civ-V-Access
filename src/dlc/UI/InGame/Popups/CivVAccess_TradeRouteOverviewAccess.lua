@@ -298,7 +298,7 @@ local function locateUnit(route)
     end
     local pUnit = pPlayer:GetUnitByID(route.UnitID)
     if pUnit == nil then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_TRO_UNIT_NOT_FOUND"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_TRO_UNIT_NOT_FOUND"))
         return
     end
     local plot = pUnit:GetPlot()
@@ -311,7 +311,7 @@ local function locateUnit(route)
     end
     local text = Cursor.jumpTo(plot:GetX(), plot:GetY())
     if text ~= nil and text ~= "" then
-        SpeechPipeline.speakQueued(text)
+        SpeechPipeline.speak(text)
     end
 end
 

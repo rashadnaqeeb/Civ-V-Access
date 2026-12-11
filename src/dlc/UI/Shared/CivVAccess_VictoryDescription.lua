@@ -23,7 +23,7 @@ local REUSED_WONDER_ART = {
 -- entry for a real key is a data bug and logs.
 function VictoryDescription.speakForKey(artKey)
     if artKey == nil then
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_VICTORYDESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_VICTORYDESC_MISSING"))
         return
     end
     local desc = Text.keyOrNil("TXT_KEY_CIVVACCESS_VICTORYDESC_" .. artKey)
@@ -32,10 +32,10 @@ function VictoryDescription.speakForKey(artKey)
     end
     if desc == nil then
         Log.warn("VictoryDescription: no description for " .. tostring(artKey))
-        SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_VICTORYDESC_MISSING"))
+        SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_VICTORYDESC_MISSING"))
         return
     end
-    SpeechPipeline.speakInterrupt(desc)
+    SpeechPipeline.speak(desc)
 end
 
 -- Append an F2 binding + matching help entry to a BaseMenu handler.
@@ -54,7 +54,7 @@ function VictoryDescription.bindF2(handler, getKeyFn)
             local ok, artKey = pcall(getKeyFn)
             if not ok then
                 Log.error("VictoryDescription: resolver failed: " .. tostring(artKey))
-                SpeechPipeline.speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_VICTORYDESC_MISSING"))
+                SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_VICTORYDESC_MISSING"))
                 return
             end
             VictoryDescription.speakForKey(artKey)
