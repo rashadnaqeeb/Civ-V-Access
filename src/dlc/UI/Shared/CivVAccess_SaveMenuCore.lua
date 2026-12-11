@@ -70,9 +70,13 @@ local function performSaveCloud(slotIndex)
     OnBack()
 end
 
+-- Mirrors the base OnYes delete path: the name box no longer names a save,
+-- so it is cleared and Save disabled until the player types a name.
 local function performDelete(filename)
     UI.DeleteSavedGame(filename)
     SetupFileButtonList()
+    Controls.NameBox:ClearString()
+    Controls.SaveButton:SetDisabled(true)
 end
 
 -- Overwrite / save-to-slot confirm sub. "No" is first so that an accidental
@@ -128,7 +132,7 @@ end
 -- transient re-activation of the about-to-hide menu. Delete keeps the menu
 -- open, so the order has to flip to act-then-pop and the post-action
 -- focus transition (back to the picker, not stranded on a one-line reader)
--- runs through SavedGameShared.commitDeleteAndPopSub.
+-- runs through SavedGameShared.deleteAndReturnToPicker.
 local function pushDeleteConfirm(mainHandler, entry)
     local label = Text.format("TXT_KEY_CIVVACCESS_SAVE_DELETE_CONFIRM", entry.DisplayName)
     local subName = mainHandler.name .. "/DeleteConfirm"
@@ -145,8 +149,7 @@ local function pushDeleteConfirm(mainHandler, entry)
             BaseMenuItems.Choice({
                 textKey = "TXT_KEY_YES_BUTTON",
                 activate = function()
-                    performDelete(entry.FileName)
-                    SavedGameShared.commitDeleteAndPopSub(mainHandler, subName, {
+                    SavedGameShared.deleteAndReturnToPicker(mainHandler, subName, entry.FileName, performDelete, {
                         deletedTextKey = "TXT_KEY_CIVVACCESS_SAVE_DELETED",
                         readerTabIdx = READER_TAB_IDX,
                     })
@@ -336,7 +339,7 @@ function SaveMenu.buildPickerItems(entryFactory, mainHandlerRef)
                 id = "save:" .. tostring(i),
                 -- id is a list index; the file name survives a re-sort or a
                 -- save added above it.
-                focusKey = "file:" .. tostring(v.FileName),
+                focusKey = SavedGameShared.fileKey(v.FileName),
                 labelText = v.DisplayName or stripPath(v.FileName),
                 buildReader = function(_, id)
                     return SaveMenu.buildReader(mainHandlerRef(), id)

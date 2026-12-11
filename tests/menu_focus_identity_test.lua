@@ -237,4 +237,41 @@ function M.test_textKey_identity_only_when_unique()
     T.eq(h._indices[1], 4, "duplicate textKey placed by offset from Rome")
 end
 
+-- Deleting a save from its details tab returns to the picker on the deleted
+-- save's neighbour, spoken after the deletion message.
+function M.test_delete_returns_to_picker_on_neighbour()
+    setup()
+    dofile("src/dlc/UI/Shared/CivVAccess_SavedGameShared.lua")
+    local function entry(name)
+        return BaseMenuItems.Text({ labelText = name, focusKey = SavedGameShared.fileKey(name) })
+    end
+    local function picker(names)
+        local items = { BaseMenuItems.Text({ labelText = "Save name" }) }
+        for _, n in ipairs(names) do
+            items[#items + 1] = entry(n)
+        end
+        return items
+    end
+    local h = BaseMenu.create({
+        name = "Save",
+        displayName = "Save",
+        tabs = {
+            { name = "TAB_SAVES", items = picker({ "Alpha", "DevTest1", "Gustavus" }) },
+            { name = "TAB_DETAILS", items = { row("DevTest1 details") } },
+        },
+    })
+    HandlerStack.push(h)
+    h.switchToTab(2)
+    local subName = "Save/DeleteConfirm"
+    HandlerStack.push(BaseMenu.create({ name = subName, displayName = "Delete?", items = { row("Yes") } }))
+    clearArr(speaks)
+    SavedGameShared.deleteAndReturnToPicker(h, subName, "DevTest1", function()
+        h.setItems(picker({ "Alpha", "Gustavus" }), 1)
+    end, { deletedTextKey = "TXT_KEY_CIVVACCESS_SAVE_DELETED" })
+    T.eq(h._tabIndex, 1, "back on the picker")
+    T.eq(focusedLabel(h), "Gustavus", "deleted save's following neighbour")
+    T.eq(speaks[#speaks].text, "Gustavus")
+    T.falsy(speaks[#speaks].interrupt, "neighbour follows the deletion message")
+end
+
 return M

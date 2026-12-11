@@ -201,7 +201,7 @@ function LoadMenu.buildPickerItems(entryFactory, mainHandlerRef)
                 id = "save:" .. tostring(i),
                 -- id is a file-list index; the file name survives a delete,
                 -- a re-sort, or a new save.
-                focusKey = "file:" .. filename,
+                focusKey = SavedGameShared.fileKey(filename),
                 labelText = stripPath(filename),
                 buildReader = function(handler, id)
                     return LoadMenu.buildReader(mainHandlerRef(), id)
