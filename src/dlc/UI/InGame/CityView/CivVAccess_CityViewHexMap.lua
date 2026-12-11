@@ -408,6 +408,44 @@ local function activateHexTile()
     end
 end
 
+-- Chords the hub reaches the user with while the hex sub is up: F1 reads
+-- the header, Period / Comma switch cities.
+local HUB_PASSTHROUGH = {
+    [tostring(Keys.VK_F1) .. "/0"] = true,
+    ["190/0"] = true, -- VK_OEM_PERIOD
+    ["188/0"] = true, -- VK_OEM_COMMA
+}
+
+local function chordId(b)
+    return tostring(b.key) .. "/" .. tostring(b.mods or 0)
+end
+
+-- No-op bindings (help = false) for every keyed hub chord that `own` does
+-- not bind and HUB_PASSTHROUGH does not let through.
+local function hubChordBlocks(hub, own, noop)
+    local taken = {}
+    for _, b in ipairs(own) do
+        if b.key ~= nil then
+            taken[chordId(b)] = true
+        end
+    end
+    local blocks = {}
+    if hub == nil or hub.name ~= "CityView" then
+        Log.warn("CityView hex: hub not on top at push (" .. tostring(hub and hub.name) .. "); no hub chord blocks")
+        return blocks
+    end
+    for _, b in ipairs(hub.bindings) do
+        if b.key ~= nil then
+            local id = chordId(b)
+            if not taken[id] and not HUB_PASSTHROUGH[id] then
+                taken[id] = true
+                blocks[#blocks + 1] = HandlerStack.bind(b.key, b.mods or 0, noop, false)
+            end
+        end
+    end
+    return blocks
+end
+
 local function pushHexMap()
     local city = UI.GetHeadSelectedCity()
     if city == nil then
@@ -424,6 +462,7 @@ local function pushHexMap()
     end
 
     local MOD_NONE = 0
+    local MOD_CTRL = 2
     local function moveDir(dir)
         return function()
             SpeechPipeline.speak(Cursor.move(dir))
@@ -432,17 +471,12 @@ local function pushHexMap()
     local function popSelf()
         HandlerStack.removeByName("CityView.HexMap", true)
     end
-    -- Arrow keys would otherwise fall through to the hub's BaseMenu and
-    -- shift its item cursor invisibly while the user is navigating tiles.
-    -- Bind them to no-ops so the hex sub consumes them at the dispatch
-    -- layer; capturesAllInput stays false so `.` / `,` (next/prev city)
-    -- and F1 (read screen header) keep bubbling to the hub. Home / End
-    -- are deliberately NOT no-op'd -- the scanner binds them (jump cursor
-    -- to entry / distance from cursor to entry) and the appended scanner
-    -- bindings would be shadowed by an earlier no-op for the same key.
-    -- Type-ahead is already isolated -- InputRouter dispatches it via the
-    -- active handler's handleSearchInput hook, which the hex sub does not
-    -- expose, so printable keys never reach the hub's search either.
+    -- capturesAllInput stays false so `.` / `,` (next/prev city) and F1
+    -- (read screen header) keep bubbling to the hub. Every other hub chord
+    -- is taken below (see hubChordBlocks). Type-ahead is already isolated:
+    -- InputRouter feeds it to the active handler's handleSearchInput, which
+    -- the hex sub does not expose, so printable keys never reach the hub's
+    -- search either.
     local function noop() end
 
     -- The hub's capturesAllInput=true swallows every key not bound on a
@@ -489,10 +523,12 @@ local function pushHexMap()
             keyLabel = "TXT_KEY_CIVVACCESS_CURSOR_HELP_KEY_COMBAT",
             description = "TXT_KEY_CIVVACCESS_CURSOR_HELP_DESC_COMBAT",
         }),
-        bind(Keys.VK_UP, MOD_NONE, noop, false),
-        bind(Keys.VK_DOWN, MOD_NONE, noop, false),
-        bind(Keys.VK_LEFT, MOD_NONE, noop, false),
-        bind(Keys.VK_RIGHT, MOD_NONE, noop, false),
+        bind(Keys.I, MOD_CTRL, function()
+            Cursor.pedia()
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_CURSOR_HELP_KEY_PEDIA",
+            description = "TXT_KEY_CIVVACCESS_CURSOR_HELP_DESC_PEDIA",
+        }),
     }
     -- Surveyor keys come first so their per-feature help reads before
     -- the scanner's generic page-cycling chords -- the user's mental
@@ -511,6 +547,17 @@ local function pushHexMap()
         end
     else
         Log.warn("CityView hex: ScannerHandler not loaded; scanner keys unreachable in hex sub")
+    end
+
+    -- The hub stays under the sub, so any hub chord the sub doesn't bind
+    -- would act on the hub's hidden menu item while the user is on the
+    -- tiles: arrows would move its cursor, Space activate it, Shift+Left /
+    -- Right adjust it, Alt+Up / Down read its sections. Take each such
+    -- chord with a silent no-op, except F1 and Period / Comma, which are
+    -- meant to reach the hub. Built from the hub's live bindings so a
+    -- chord added to the hub is covered too.
+    for _, b in ipairs(hubChordBlocks(HandlerStack.active(), bindings, noop)) do
+        bindings[#bindings + 1] = b
     end
 
     -- Install scope + announcer right before push so onActivate's Cursor.jumpTo
@@ -569,5 +616,9 @@ end
 function CityViewHexMap.push()
     pushHexMap()
 end
+
+-- Test seam: the hub-chord blocks are otherwise built only inside push,
+-- which needs a live city.
+CityViewHexMap._hubChordBlocks = hubChordBlocks
 
 return CityViewHexMap

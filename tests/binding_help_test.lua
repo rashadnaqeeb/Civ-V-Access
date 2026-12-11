@@ -195,4 +195,30 @@ function M.test_baseline_and_scanner_bindings_all_carry_help()
     assertNoDuplicateChords(scanner, "Scanner")
 end
 
+function M.test_city_hex_map_takes_every_hub_chord_but_f1_and_city_cycling()
+    -- The tile map sits over the CityView hub with capturesAllInput off; any
+    -- hub chord it doesn't take would act on the hub's hidden menu item.
+    loadMapModules()
+    dofile("src/dlc/UI/InGame/CityView/CivVAccess_CityViewHexMap.lua")
+    local hub = BaseMenu.create({ name = "CityView", displayName = "City", items = { textItem() } })
+    hub.bindings[#hub.bindings + 1] = HandlerStack.bind(190, 0, function() end, false)
+    hub.bindings[#hub.bindings + 1] = HandlerStack.bind(188, 0, function() end, false)
+    local own = ScannerHandler.create().bindings
+    local blocked = {}
+    for _, b in ipairs(CityViewHexMap._hubChordBlocks(hub, own, function() end)) do
+        T.eq(b.help, false, "blocks stay out of help")
+        blocked[tostring(b.key) .. "/" .. tostring(b.mods)] = true
+    end
+    local function isBlocked(key, mods)
+        return blocked[tostring(key) .. "/" .. tostring(mods)] == true
+    end
+    T.truthy(isBlocked(Keys.VK_SPACE, 0), "Space would activate the hidden item")
+    T.truthy(isBlocked(Keys.VK_LEFT, 1), "Shift+Left would adjust it")
+    T.truthy(isBlocked(Keys.VK_DOWN, 4), "Alt+Down would read its sections")
+    T.truthy(isBlocked(Keys.VK_UP, 0), "arrows would move the hub cursor")
+    T.falsy(isBlocked(Keys.VK_F1, 0), "F1 still reads the hub header")
+    T.falsy(isBlocked(190, 0), "Period still switches city")
+    T.falsy(isBlocked(Keys.VK_HOME, 0), "the scanner's own Home is not overridden")
+end
+
 return M
