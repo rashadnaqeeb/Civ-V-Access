@@ -22,6 +22,20 @@
 
 include("CivVAccess_Polyfill")
 include("CivVAccess_Log")
+-- The speech stack, because InputRouter.dispatch marks every key with
+-- SpeechPipeline.keyPressed / answering, and the mute toggle speaks. Without
+-- it every key WorldView passes on throws here before the base handler runs
+-- (Escape on the map could not open the game menu). Same block as PopupBoot.
+include("CivVAccess_EngineData")
+include("CivVAccess_UserPrefs")
+include("CivVAccess_AudioCueMode")
+include("CivVAccess_TextFilter")
+include("CivVAccess_InGameStrings_en_US")
+include("CivVAccess_PluralRules")
+include("CivVAccess_Text")
+include("CivVAccess_Icons")
+include("CivVAccess_SpeechEngine")
+include("CivVAccess_SpeechPipeline")
 include("CivVAccess_HandlerStack")
 include("CivVAccess_InputRouter")
 -- Dev server: registers InGame as an eval target (no TickPump here, so it
