@@ -1140,6 +1140,7 @@ CivVAccess_Strings["TXT_KEY_CIVVACCESS_GONE_RUIN_PART"] = {
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TURN_START"] = "{1_Turn}, {2_Date}"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_TURN_ENDED"] = "턴 종료"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_END_TURN_CANCELED"] = "턴 종료 취소됨"
+CivVAccess_Strings["TXT_KEY_CIVVACCESS_END_TURN_REFUSED"] = "턴이 종료되지 않음"
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_MP_TURN_REMINDER"] =
     "모두가 기다리고 있습니다. 턴을 종료하십시오."
 CivVAccess_Strings["TXT_KEY_CIVVACCESS_END_TURN_VOTE_PENDING"] = "투표를 기다리는 결의안이 있습니다"
