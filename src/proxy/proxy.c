@@ -88,6 +88,10 @@ static volatile LONG g_devMuteDirty = 0;
    for an injected chord. civvaccess_keys ORs them into the hardware state,
    because GetAsyncKeyState never sees a posted WM_KEYDOWN. */
 static volatile LONG g_devInjectedMods = 0;
+/* Injected key-downs the game window's procedure has received. /input
+   compares it before and after a chord to report whether the game's message
+   loop delivered the key to the window at all. */
+static volatile LONG g_devInjectSeen = 0;
 /* lParam bit 28 (reserved by Win32 for keyboard messages) marks a key the
    dev server posted, so the window subclass can tell it from a physical
    press. */
@@ -2532,6 +2536,29 @@ static int dev_vk_extended(UINT vk) {
    window, marked as injected. The engine reads it from its message queue as
    it would a physical press; Alt chords (and Alt / F10 themselves) travel
    as WM_SYSKEY*, as Windows sends them. */
+/* A physical press also changes the window thread's key state, which
+   GetKeyState / GetKeyboardState read and TranslateMessage uses to build
+   WM_CHAR (Shift for capitals). A posted message changes nothing, so the
+   state is set here, on the game thread, as the edge is posted. Only when
+   the caller is the window's own thread: SetKeyboardState is per-thread. */
+static void dev_set_key_state(UINT vk, int down) {
+    BYTE ks[256];
+    UINT side = 0;
+    if (g_gameWnd == NULL || GetWindowThreadProcessId(g_gameWnd, NULL) != GetCurrentThreadId()) return;
+    if (!GetKeyboardState(ks)) return;
+    if (vk == VK_SHIFT) side = VK_LSHIFT;
+    else if (vk == VK_CONTROL) side = VK_LCONTROL;
+    else if (vk == VK_MENU) side = VK_LMENU;
+    if (down) {
+        ks[vk & 0xFF] |= 0x80;
+        if (side) ks[side] |= 0x80;
+    } else {
+        ks[vk & 0xFF] &= (BYTE)~0x80;
+        if (side) ks[side] &= (BYTE)~0x80;
+    }
+    SetKeyboardState(ks);
+}
+
 static int ds_post_key(lua_State *L) {
     UINT vk = (UINT)ORIG_lua_tointeger(L, 1);
     int down = ORIG_lua_toboolean(L, 2);
@@ -2540,12 +2567,24 @@ static int ds_post_key(lua_State *L) {
     UINT scan = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
     DWORD lp = 1 | ((scan & 0xFF) << 16) | DEV_INJECT_MARK;
     UINT msg;
+    int ok;
     if (dev_vk_extended(vk)) lp |= 1u << 24;
     if (alt) lp |= 1u << 29;
     if (!down) lp |= (1u << 30) | (1u << 31);
     if (alt || vk == VK_F10) msg = down ? WM_SYSKEYDOWN : WM_SYSKEYUP;
     else msg = down ? WM_KEYDOWN : WM_KEYUP;
-    ORIG_lua_pushboolean(L, g_gameWnd != NULL && PostMessageW(g_gameWnd, msg, (WPARAM)vk, (LPARAM)lp));
+    dev_set_key_state(vk, down);
+    ok = g_gameWnd != NULL && PostMessageW(g_gameWnd, msg, (WPARAM)vk, (LPARAM)lp);
+    ORIG_lua_pushboolean(L, ok);
+    return 1;
+}
+
+/* devserver.injectSeen() -> count of injected key-downs the window
+   procedure received, or nil when the window is not subclassed (the count
+   cannot be kept). */
+static int ds_inject_seen(lua_State *L) {
+    if (g_gameWnd == NULL) return 0; /* set only once the subclass is in */
+    ORIG_lua_pushnumber(L, (double)g_devInjectSeen);
     return 1;
 }
 
@@ -2669,6 +2708,7 @@ static const luaL_Reg devserver_funcs[] = {
     {"speechSince", ds_speech_since},
     {"isMuted",     ds_is_muted},
     {"isPending",   ds_is_pending},
+    {"injectSeen",  ds_inject_seen},
     {NULL, NULL}
 };
 
@@ -2726,6 +2766,9 @@ static LRESULT CALLBACK keepfocus_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM
         int isKey = (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN ||
                      msg == WM_KEYUP || msg == WM_SYSKEYUP || msg == WM_CHAR);
         devInjected = isKey && ((DWORD)lp & DEV_INJECT_MARK) != 0;
+        if (devInjected && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)) {
+            InterlockedIncrement(&g_devInjectSeen);
+        }
         /* The player taking the keyboard or mouse back lifts the dev mute.
            Runs before the engine sees the press, so the press's own speech
            is heard. Injected keys carry the mark and never count; the dev

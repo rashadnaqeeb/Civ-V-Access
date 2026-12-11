@@ -18,6 +18,10 @@ local spoken -- speech ring
 local lastSpeechAt
 local nextId
 local waiting -- ids the server still waits on (devserver.isPending)
+-- The native window path: windowSeen counts key-downs the window procedure
+-- got (nil = window not subclassed); modSees makes a delivered key-down mark
+-- the shared key state the way SpeechPipeline.keyPressed does.
+local windowSeen, windowDelivers, modSees
 
 local function say(text)
     spoken[#spoken + 1] = text
@@ -30,6 +34,8 @@ _G.devTestSay = say
 local function setup()
     clock, pending, replies, posted, typed, heldMods = 1000, nil, {}, {}, {}, 0
     spoken, lastSpeechAt, nextId, waiting = {}, nil, 0, {}
+    windowSeen, windowDelivers, modSees = 0, true, true
+    civvaccess_shared.speechKey = nil
     devserver = {
         poll = function()
             local p = pending
@@ -47,6 +53,13 @@ local function setup()
         end,
         postKey = function(vk, down, mods)
             posted[#posted + 1] = { vk = vk, down = down, mods = mods, held = heldMods }
+            if down and windowDelivers and windowSeen ~= nil then
+                windowSeen = windowSeen + 1
+                if modSees then
+                    local k = civvaccess_shared.speechKey or { seq = 0 }
+                    civvaccess_shared.speechKey = { seq = k.seq + 1, wp = vk }
+                end
+            end
             return true
         end,
         postText = function(s)
@@ -82,6 +95,9 @@ local function setup()
                 out[#out + 1] = (i - 1) .. ": " .. spoken[i] .. "\n"
             end
             return table.concat(out)
+        end,
+        injectSeen = function()
+            return windowSeen
         end,
         isPending = function(id)
             return waiting[id] == true
@@ -246,6 +262,24 @@ function M.test_window_input_holds_modifiers_across_the_chord()
     T.eq(posted[4].down, false)
     T.eq(heldMods, 0)
     T.truthy(r.text:find("Shift+S: posted", 1, true), r.text)
+    teardown()
+end
+
+-- Each chord says where its key-down went, so a key the engine took before
+-- the mod (a focused edit box, an engine binding) shows up as such.
+function M.test_window_input_reports_where_each_key_went()
+    setup()
+    local r = request("input", "Shift+A")
+    T.truthy(r.text:find("Shift+A: posted (window received it, mod input saw it)", 1, true), r.text)
+    modSees = false
+    r = request("input", "Escape")
+    T.truthy(r.text:find("Escape: posted (window received it, no mod input handler saw it)", 1, true), r.text)
+    windowDelivers = false
+    r = request("input", "Escape")
+    T.truthy(r.text:find("Escape: posted (window did not receive it, no mod input handler saw it)", 1, true), r.text)
+    windowSeen = nil
+    r = request("input", "Escape")
+    T.truthy(r.text:find("Escape: posted (window delivery unknown", 1, true), r.text)
     teardown()
 end
 
