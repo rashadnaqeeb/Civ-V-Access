@@ -109,17 +109,20 @@ function ScannerHandler.create()
         -- Scanner is the top of the hex-viewer stack on the map. Speaking
         -- "map mode" on activation gives the user an audible landmark when
         -- a popup / sub-handler closes and the map cursor becomes live
-        -- again. Queued rather than interrupting so a closing handler's
-        -- own farewell announcement finishes first; at boot, the
-        -- BOOT_INGAME interrupting line clears the queue before it plays.
+        -- again. A plain line: it answers the key that closed the screen
+        -- (Esc) and queues when the game closed it. mapModeKind overrides
+        -- the kind for the next activation only; Boot sets it to MORE so
+        -- the first "map mode" follows the in-game boot line.
         --
         -- Beacons audio start / stop is driven from HandlerStack.onMutated
         -- (Beacons.refresh) rather than this hook, so a removeByName with
         -- reactivate=false -- which several targeting-mode exits use to
         -- suppress this "map mode" speech -- still re-evaluates the
         -- audibility policy and resumes beacons.
-        onActivate = function()
-            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SCREEN_MAP_MODE"))
+        onActivate = function(self)
+            local kind = self.mapModeKind
+            self.mapModeKind = nil
+            SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_SCREEN_MAP_MODE"), kind)
             -- Screens pull the camera off the cursor; pull it back now that
             -- the map is live again. Defers a tick and bows out mid-follow so
             -- the notification / advisor / quest camera jumps still land.

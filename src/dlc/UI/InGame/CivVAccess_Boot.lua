@@ -239,6 +239,10 @@ include("CivVAccess_DevServer")
 -- "first install" from "re-init #N" in Lua.log -- helpful when a contributor
 -- is diagnosing why a feature stopped working after a load-from-game.
 civvaccess_shared.bootCount = (civvaccess_shared.bootCount or 0) + 1
+-- True from LoadScreenClose until the next WorldView include (a new game's
+-- setup or a load-from-game). In-game Contexts boot, and some show, during
+-- the pre-game setup flow; screens that must not announce then gate on it.
+civvaccess_shared.gameLive = false
 -- This include's generation, captured as an upvalue for the onInGameBoot
 -- guard below. A later WorldView re-create bumps the shared counter past it,
 -- marking this Context's deferred listener stale. Upvalue, not a global, so it
@@ -321,6 +325,7 @@ local function onInGameBoot()
         return
     end
     Log.info("in-game boot")
+    civvaccess_shared.gameLive = true
     -- Defensive: clear scoped-cursor hooks in case a prior session (same
     -- lua_State, different game via main-menu exit / reload) left them set
     -- through an aborted sub-handler push. A dangling mapScope would reject
@@ -409,8 +414,19 @@ local function onInGameBoot()
     HandlerStack.purgeDeadEnv()
     HandlerStack.removeByName("Baseline")
     HandlerStack.removeByName("Scanner")
+    -- The boot line goes first: it answers Begin on the load screen, so it
+    -- interrupts the load screen's speech. Scanner's "map mode" follows it
+    -- instead of cutting it off; the turn-start lines (selected unit,
+    -- reveals) queue behind both.
+    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_BOOT_INGAME"))
+    local scanner = ScannerHandler.create()
+    scanner.mapModeKind = SpeechPipeline.MORE
     HandlerStack.insertAt(BaselineHandler.create(), 1)
-    HandlerStack.insertAt(ScannerHandler.create(), 2)
+    HandlerStack.insertAt(scanner, 2)
+    -- Only the boot activation follows the boot line. When a popup already
+    -- sits on top (hotseat PlayerChange) Scanner was not activated here, and
+    -- its later re-exposure speaks as usual.
+    scanner.mapModeKind = nil
     TickPump.install(ContextPtr)
     Cursor.init()
     -- Ahead of every consumer: it clears the deferred-hook handler table that
@@ -443,7 +459,6 @@ local function onInGameBoot()
     CameraTracker.install()
     ChatBuffer.installListeners()
     Rpc.installListeners()
-    SpeechPipeline.speak(Text.key("TXT_KEY_CIVVACCESS_BOOT_INGAME"))
 end
 
 -- Register a fresh LoadScreenClose listener on every Boot include. WHY
