@@ -49,6 +49,8 @@ local STEP_MS = 40
 local SETTLE_CAP_MS = 5000
 
 local _contextName = "unregistered"
+-- This env's liveness probe, stamped on every job it starts.
+local _ownProbe = nil
 
 -- === Helpers ===
 
@@ -811,7 +813,27 @@ local function serve()
             end
             return
         end
-        local ok, err = pcall(job.step, job)
+        -- A job's step closures live in the env that started it. If that
+        -- env was unloaded (exit to the main menu, load-from-game), its
+        -- globals are gone; answer that plainly and drop the job, whether
+        -- the wipe is seen before the step or surfaces as the step's error.
+        local ok, err = true, nil
+        if job.envAlive == nil or alive({ probe = job.envAlive }) then
+            ok, err = pcall(job.step, job)
+        end
+        if job.envAlive ~= nil and not alive({ probe = job.envAlive }) then
+            ds.setMods(0)
+            finish(
+                job,
+                503,
+                "[dead env] the "
+                    .. tostring(job.envName)
+                    .. " Context running /"
+                    .. tostring(job.route)
+                    .. " was unloaded mid-request (exit to menu or a load); the request was dropped.\n"
+            )
+            return
+        end
         if not ok then
             finish(job, 500, "[lua error] " .. tostring(err) .. "\n")
         end
@@ -829,6 +851,8 @@ local function serve()
         body = body or "",
         started = ds.now(),
         cursor = speechCursor,
+        envAlive = _ownProbe,
+        envName = _contextName,
     }
     local handler = routes[route]
     if handler == nil then
@@ -872,6 +896,7 @@ DevServer._router = router
 -- input stack and TickPump, so it can run requests.
 function DevServer.register(name, probe, canServe)
     _contextName = name
+    _ownProbe = probe
     shared.devSeq = (shared.devSeq or 0) + 1
     shared.devContexts[name] = {
         name = name,
@@ -890,7 +915,9 @@ if ContextPtr ~= nil then
     if id == nil or id == "" then
         id = "unnamed"
     end
+    -- Mod globals and the stdlib, not ContextPtr alone: an env being
+    -- unloaded has been seen to lose `table` while ContextPtr still resolved.
     DevServer.register(id, function()
-        return ContextPtr ~= nil
+        return DevServer ~= nil and table ~= nil and ContextPtr ~= nil
     end, TickPump ~= nil and HandlerStack ~= nil and InputRouter ~= nil)
 end

@@ -62,6 +62,13 @@ posted the proxy also sets the game thread's key state (`SetKeyboardState`),
 as a physical press would, so `GetKeyState` reads and the `WM_CHAR` that
 `TranslateMessage` builds (Shift for capitals) match a real press.
 
+The extended-key bit (lParam bit 24) matters for anything that posts keys,
+including a raw `PostMessage` from outside the dev server: the arrows, Home,
+End, PageUp, PageDown, Insert and Delete must carry it, or `InputRouter`
+reads them as their numpad twins (NumLock-off numpad keys arrive with the same
+virtual keys but without the bit) and menus act on the wrong key. `/input`
+sets it for those keys.
+
 ## Enabling
 
 The server is off unless one of these is present at launch:
@@ -98,7 +105,7 @@ muted. `/health` and `/state` report it.
 ## Routes
 
 All replies are `text/plain; charset=utf-8`. Errors start with a bracketed
-tag (`[compile]`, `[error]`, `[busy]`, `[no lua]`, `[stalled]`, `[timeout]`,
+tag (`[compile]`, `[error]`, `[busy]`, `[no lua]`, `[stalled]`, `[dead env]`, `[timeout]`,
 `[unknown key]`) and use real status codes: 400 bad request, 404 unknown
 route, 409 another Lua route still running, 500 Lua error, 503 no Lua pickup
 or Lua stalled mid-request, 504 overran. Query values are percent-decoded; `+` stays a
@@ -191,7 +198,10 @@ for a physical press.
 Load-from-game wipes every in-game env (CLAUDE.md, Architecture Gotchas).
 Registered Contexts carry an env probe; a wiped one is dropped and the Context
 that replaces it registers under the same name, so `context=WorldView` always
-means the live one. A request that was mid-flight in a wiped env answers 500.
+means the live one. A request that was mid-flight in a wiped env (exit to the
+main menu, a load) answers 503 `[dead env]` and is dropped. The probe checks
+a mod global and the stdlib, not just `ContextPtr`, which has been seen to
+survive an unloading env that had already lost `table`.
 Globals you set with `/eval` live in that env and die with it.
 
 The proxy compiles eval chunks itself (`devserver.load`, through the original
