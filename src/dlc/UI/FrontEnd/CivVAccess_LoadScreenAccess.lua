@@ -193,6 +193,11 @@ local handler = BaseMenu.install(ContextPtr, {
     priorShowHide = priorShowHide,
     priorInput = priorInput,
     onShow = function(h)
+        -- A game is being set up, not played, until in-game boot sets this
+        -- back at LoadScreenClose (see CivVAccess_Boot). Cleared here too
+        -- because a second game in the same session can show in-game
+        -- screens before WorldView re-includes Boot.
+        civvaccess_shared.gameLive = false
         h.setItems(buildItems())
     end,
     items = buildItems(),
