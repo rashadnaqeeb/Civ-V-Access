@@ -16,10 +16,10 @@
 --     answer.
 --   * SpeechPipeline.SCREEN is the title of a screen or popup as it opens.
 --     It always interrupts, including popups the game opens by itself
---     (choose tech, production, policy, religion). That is a deliberate,
---     temporary exception to the rule, kept so the turn-start popup is not
---     stuck behind the end-of-turn reports; grep SCREEN to find every
---     line it covers.
+--     (choose tech, production, policy, religion): the screen in front of
+--     the player has changed, and a change of UI interrupts whatever was
+--     being said about the old one. Grep SCREEN to find every line it
+--     covers.
 --
 -- What "answers a key" means. InputRouter calls keyPressed() for every
 -- key-down it sees. From then until the next TickPump frame (capped at
