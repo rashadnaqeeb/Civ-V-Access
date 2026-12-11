@@ -60,6 +60,15 @@ function M.test_double_newline_collapses_to_single_separator()
     T.eq(TextFilter.filter("para1[NEWLINE][NEWLINE]para2"), "para1, para2")
 end
 
+-- A field that is empty or only markup between two separators leaves no
+-- "comma comma" (Choose Production's Settler line joined its turns clause
+-- to a help body that began with a line break).
+function M.test_empty_field_between_commas_dropped()
+    T.eq(TextFilter.filter("Settler, 10 turns, [NEWLINE]Moves: 2"), "Settler, 10 turns, Moves: 2")
+    T.eq(TextFilter.filter("a[NEWLINE][COLOR_RED][ENDCOLOR][NEWLINE]b"), "a, b")
+    T.eq(TextFilter.filter("Settler, 10 turns, , Moves: 2"), "Settler, 10 turns, Moves: 2")
+end
+
 function M.test_newline_after_sentence_ender_drops_comma()
     setup()
     -- Common pattern: text ending in a period followed by [NEWLINE] before

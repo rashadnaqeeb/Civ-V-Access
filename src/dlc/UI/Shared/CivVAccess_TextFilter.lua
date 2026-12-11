@@ -158,6 +158,9 @@ function TextFilter.filter(text)
     if not s:find("[%[\194-\244%z\1-\8\11\12\14-\31]") and not s:find("\226\128\148") then
         s = s:gsub("([%.!?:])%s*,%s*", "%1 ")
         s = s:gsub(",%s*(%.)%s*", "%1 ")
+        while s:find(",%s*,") do
+            s = s:gsub(",%s*,", ",")
+        end
         return (s:gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", ""))
     end
 
@@ -212,6 +215,13 @@ function TextFilter.filter(text)
     -- by a period reads as "comma period". Drop the comma; the period
     -- carries the pause.
     s = s:gsub(",%s*(%.)%s*", "%1 ")
+    -- An empty field between two commas reads as "comma comma": a line that
+    -- was only markup (an icon or colour run with nothing registered to
+    -- speak), or a caller's ", " join meeting a [NEWLINE]-led chunk
+    -- ("Settler, 10 turns, " .. "[NEWLINE]Moves: 2"). Drop the empty field.
+    while s:find(",%s*,") do
+        s = s:gsub(",%s*,", ",")
+    end
     -- Whitespace collapse + trim. Leading / trailing comma strip handles
     -- the case where text begins or ends with a [NEWLINE].
     s = s:gsub("%s+", " "):gsub("^[%s,]+", ""):gsub("[%s,]+$", "")
