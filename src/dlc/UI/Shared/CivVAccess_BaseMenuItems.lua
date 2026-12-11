@@ -1626,8 +1626,26 @@ function BaseMenuItems.Textfield(spec)
             )
         end
     end
-    item.isNavigable = isNavigable
-    item.isActivatable = isActivatable
+    -- Edit mode hides the box for a tick or two after an edit ends, to drop
+    -- the engine's keyboard focus (BaseMenuEditMode releaseFocus). That hide
+    -- is not the field going away: while _focusReleases is pending the box
+    -- counts as shown, so the menu re-exposed by the edit's end lands back
+    -- on the field instead of stepping past it.
+    function item:isNavigable()
+        if self._control == nil then
+            return false
+        end
+        if self._control:IsHidden() and (self._focusReleases or 0) == 0 then
+            return false
+        end
+        if self._visibilityControl ~= nil and self._visibilityControl:IsHidden() then
+            return false
+        end
+        return true
+    end
+    function item:isActivatable()
+        return self:isNavigable() and not self._control:IsDisabled()
+    end
     function item:announce(menu)
         local value = textfieldCurrentValue(self)
         if self._unitsFn ~= nil then
