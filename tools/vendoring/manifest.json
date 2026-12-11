@@ -352,7 +352,13 @@
     },
     "InGame/Menus/SaveMenu.lua": {
       "prefix": "-- Civ V Access: base-game override.\r\n-- Target: Assets/UI/InGame/Menus/SaveMenu.{lua,xml}. SaveMenu is in-game only\r\n-- (no front-end save flow); opened as a popup from GameMenu via\r\n-- UIManager:QueuePopup( Controls.SaveMenu ). Our include at the tail runs in\r\n-- the SaveMenu sandbox. Contents between the bootstrap markers are a verbatim\r\n-- copy of the base-game file.\r\n----------------------------------------------------\r\n-- Probe install runs BEFORE the base file so the checkbox metatable is\r\n-- patched before Controls.CloudCheck registers its CheckHandler. Without the\r\n-- prepend, keyboard activation of CloudCheck from our picker tab would warn\r\n-- \"callback not captured\" and leave g_ShowCloudSaves unchanged. SaveMenu has\r\n-- only one captured widget (the cloud checkbox); NameBox is an EditBox which\r\n-- BaseMenuEditMode re-registers directly, not through the probe.\r\ninclude(\"CivVAccess_Log\")\r\ninclude(\"CivVAccess_PullDownProbe\")\r\nPullDownProbe.installFromControls({}, {}, {\"CloudCheck\"}, {})\r\n----------------------------------------------------\r\n",
-      "suffix": "\r\n\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_SaveMenuAccess\")\r\n"
+      "suffix": "\r\n\r\n-- Civ V Access accessibility mod bootstrap.\r\ninclude(\"CivVAccess_SaveMenuAccess\")\r\n",
+      "edits": [
+        {
+          "old": "      Controls.NameBox:TakeFocus();\r\n",
+          "new": "      -- CIVVACCESS: stock focuses NameBox here, and its registered\r\n      -- OnEditBoxChange saves on Enter. The rest of the Enter that opened\r\n      -- this menu from the Pause Menu can reach the freshly focused box and\r\n      -- save at once. The player reaches the name through the Save name\r\n      -- field (Enter to edit); BaseMenuEditMode calls TakeFocus then.\r\n"
+        }
+      ]
     },
     "InGame/Menus/SaveMenu.xml": {},
     "InGame/PlayerChange.lua": {
