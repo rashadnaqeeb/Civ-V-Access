@@ -391,6 +391,25 @@ end
 
 local bind = HandlerStack.bind
 
+local HELP = {
+    SAVE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_KEY_SAVE",
+        description = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_DESC_SAVE",
+    },
+    JUMP = {
+        keyLabel = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_KEY_JUMP",
+        description = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_DESC_JUMP",
+    },
+    DIRECTION = {
+        keyLabel = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_KEY_DIRECTION",
+        description = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_DESC_DIRECTION",
+    },
+    MODE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_KEY_MODE",
+        description = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_DESC_MODE",
+    },
+}
+
 -- One binding per (digit, modifier); the mode flag selects which store the
 -- chord addresses. The unit jump speaks internally (it defers to the
 -- selection listener on the alive path), so it isn't wrapped in speak().
@@ -401,7 +420,7 @@ local function saveBinding(slot)
         else
             speak(Bookmarks.save(slot))
         end
-    end, "Save bookmark slot " .. slot)
+    end, HELP.SAVE)
 end
 
 local function jumpBinding(slot)
@@ -411,7 +430,7 @@ local function jumpBinding(slot)
         else
             speak(Bookmarks.jumpTo(slot))
         end
-    end, "Jump to bookmark slot " .. slot)
+    end, HELP.JUMP)
 end
 
 local function directionBinding(slot)
@@ -421,7 +440,7 @@ local function directionBinding(slot)
         else
             speak(Bookmarks.directionTo(slot))
         end
-    end, "Direction to bookmark slot " .. slot)
+    end, HELP.DIRECTION)
 end
 
 function Bookmarks.getBindings()
@@ -431,36 +450,16 @@ function Bookmarks.getBindings()
         bindings[#bindings + 1] = jumpBinding(slot)
         bindings[#bindings + 1] = directionBinding(slot)
     end
-    -- Engine's Ctrl+S is Save game, already swallowed by Baseline's
-    -- capturesAllInput barrier (passthroughKeys covers only F1-F11 +
-    -- Escape). Filling a dead key, not displacing engine behaviour;
-    -- Save remains reachable via Esc menu.
-    bindings[#bindings + 1] = bind(Keys.S, MOD_CTRL, function()
-        speak(Bookmarks.jumpToCapital())
-    end, "Jump cursor to capital")
     -- Ctrl+B: switch the digit chords between map and unit bookmarks.
     -- Engine's Ctrl+B is unbound (bare B is ranged-attack / found-city,
     -- all AltDown=0 ShiftDown=0 CtrlDown=0) and Baseline's barrier swallows
-    -- the chord regardless. Help entry author'd in BaselineHandler next to
-    -- the other bookmark rows, same as Ctrl+S.
+    -- the chord regardless. Last, so its help line closes the bookmark
+    -- section after the save / jump / direction rows. Ctrl+S (jump to
+    -- capital) is bound in BaselineHandler, next to the other cursor keys.
     bindings[#bindings + 1] = bind(Keys.B, MOD_CTRL, function()
         speak(Bookmarks.toggleMode())
-    end, "Toggle map/unit bookmarks")
-    local helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_KEY_SAVE",
-            description = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_DESC_SAVE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_KEY_JUMP",
-            description = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_DESC_JUMP",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_KEY_DIRECTION",
-            description = "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_DESC_DIRECTION",
-        },
-    }
-    return { bindings = bindings, helpEntries = helpEntries }
+    end, HELP.MODE)
+    return { bindings = bindings }
 end
 
 -- Hotseat: GameplaySetActivePlayer fires when the seat passes between

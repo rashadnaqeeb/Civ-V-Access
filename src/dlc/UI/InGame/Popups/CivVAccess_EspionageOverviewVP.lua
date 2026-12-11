@@ -391,7 +391,7 @@ local function pushUnitListSub(targetID)
     tbl.bindings[#tbl.bindings + 1] = {
         key = Keys.VK_ESCAPE,
         mods = 0,
-        description = "Close",
+        help = BaseMenuHelp.CLOSE,
         fn = function()
             HandlerStack.removeByName("EspionageOverview/UnitList", true)
         end,

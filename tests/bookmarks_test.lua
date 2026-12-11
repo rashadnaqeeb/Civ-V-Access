@@ -379,19 +379,25 @@ end
 
 -- ===== Bindings surface =====
 
-function M.test_getBindings_returns_thirtytwo_bindings_and_three_help_entries()
+function M.test_getBindings_returns_thirtyone_bindings_and_four_help_lines()
     -- Ten slots (1-9 + 0) times three modifier variants (Ctrl/Shift/Alt)
-    -- equals thirty digit-slot bindings; the Ctrl+S jump-to-capital and
-    -- the Ctrl+B mode toggle add a thirty-first and thirty-second. The
-    -- help overlay rolls the slot bindings into three chord-style help
-    -- rows; the Ctrl+S and Ctrl+B help entries are author'd in
-    -- BaselineHandler so they sit next to the other map-mode rows, not
-    -- here -- so helpEntries stays at three. Asserting the counts catches
+    -- equals thirty digit-slot bindings; the Ctrl+B mode toggle adds a
+    -- thirty-first (Ctrl+S jump-to-capital is bound in BaselineHandler).
+    -- The help overlay rolls the slot bindings into three chord-style help
+    -- rows, closed by the mode toggle's row. Asserting the counts catches
     -- a future accidental drop or duplicate.
     setup()
     local bs = Bookmarks.getBindings()
-    T.eq(#bs.bindings, 32)
-    T.eq(#bs.helpEntries, 3)
+    T.eq(#bs.bindings, 31)
+    local lines, seen = {}, {}
+    for _, b in ipairs(bs.bindings) do
+        if not seen[b.help] then
+            seen[b.help] = true
+            lines[#lines + 1] = b.help.keyLabel
+        end
+    end
+    T.eq(#lines, 4)
+    T.eq(lines[4], "TXT_KEY_CIVVACCESS_BOOKMARK_HELP_KEY_MODE", "mode toggle closes the section")
 end
 
 -- ===== jumpToCapital =====

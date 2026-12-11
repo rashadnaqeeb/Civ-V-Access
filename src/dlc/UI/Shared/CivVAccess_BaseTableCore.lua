@@ -7,8 +7,8 @@
 -- Tab interface (also satisfies HandlerStack handler shape):
 --   tabName        TXT_KEY spoken on Tab cycle (TabbedShell calls with
 --                  announce=true after speakInterrupting screen displayName).
---   bindings       array of {key, mods, fn, description}.
---   helpEntries    array of {keyLabel, description} for the ? overlay.
+--   bindings       array of HandlerStack.bind entries, each carrying its
+--                  ? help line; the array order is the help order.
 --   onTabActivated(announce)  see TabbedShell contract.
 --   onTabDeactivated()        clears the type-ahead filter.
 --   handleSearchInput(self, vk, mods)
@@ -82,9 +82,10 @@
 --     onActivate   fn() -> nil. Optional. Enter / Space on the row. When
 --                  absent, Enter re-speaks the label (same feedback rule
 --                  as actionless data cells).
---     helpEntry    {keyLabel, description} | nil. Prepended to the tab's
---                  help list so the screen-specific control reads before
---                  the universal nav entries (BaseMenu helpExtras rule).
+--     helpEntry    {keyLabel, description} | nil. Help line for Enter on
+--                  the row, listed first so the screen-specific control
+--                  reads before the universal nav lines (BaseMenu
+--                  helpExtras rule).
 --                  The wrapper supplies it; landing on the row is what a
 --                  user can't otherwise discover.
 --
@@ -654,44 +655,24 @@ local function handleSearchInput(self, vk, mods)
     return false
 end
 
--- Help entries (authored TXT_KEYs in CivVAccess_InGameStrings) ----------
+-- Help lines (authored TXT_KEYs in CivVAccess_InGameStrings) ----------
 
-local function buildHelpEntries(spec)
-    local entries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_UP_DOWN",
-            description = "TXT_KEY_CIVVACCESS_BASETABLE_HELP_DESC_NAV_ROWS",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_LEFT_RIGHT",
-            description = "TXT_KEY_CIVVACCESS_BASETABLE_HELP_DESC_NAV_COLS",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ALT_UP_DOWN",
-            description = "TXT_KEY_CIVVACCESS_HELP_DESC_REVIEW_SECTIONS",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ALT_HOME_END",
-            description = "TXT_KEY_CIVVACCESS_HELP_DESC_REVIEW_FIRST_LAST",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_HOME_END",
-            description = "TXT_KEY_CIVVACCESS_BASETABLE_HELP_DESC_HOME_END",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ENTER",
-            description = "TXT_KEY_CIVVACCESS_BASETABLE_HELP_DESC_ENTER",
-        },
-        { keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_AZ09", description = "TXT_KEY_CIVVACCESS_HELP_DESC_SEARCH" },
-    }
-    if spec._anyPedia then
-        entries[#entries + 1] = {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_CTRL_I",
-            description = "TXT_KEY_CIVVACCESS_HELP_DESC_CIVILOPEDIA",
-        }
-    end
-    return entries
-end
+local HELP_NAV_ROWS = {
+    keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_UP_DOWN",
+    description = "TXT_KEY_CIVVACCESS_BASETABLE_HELP_DESC_NAV_ROWS",
+}
+local HELP_NAV_COLS = {
+    keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_LEFT_RIGHT",
+    description = "TXT_KEY_CIVVACCESS_BASETABLE_HELP_DESC_NAV_COLS",
+}
+local HELP_HOME_END = {
+    keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_HOME_END",
+    description = "TXT_KEY_CIVVACCESS_BASETABLE_HELP_DESC_HOME_END",
+}
+local HELP_ENTER = {
+    keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ENTER",
+    description = "TXT_KEY_CIVVACCESS_BASETABLE_HELP_DESC_ENTER",
+}
 
 -- Factory ---------------------------------------------------------------
 
@@ -792,121 +773,61 @@ function BaseTable.create(spec)
         end
     end
 
-    self.bindings = {
-        {
-            key = Keys.VK_UP,
-            mods = 0,
-            description = "Previous row",
-            fn = function()
-                onUp(self)
-            end,
-        },
-        {
-            key = Keys.VK_DOWN,
-            mods = 0,
-            description = "Next row",
-            fn = function()
-                onDown(self)
-            end,
-        },
-        {
-            key = Keys.VK_LEFT,
-            mods = 0,
-            description = "Previous column",
-            fn = function()
-                onLeft(self)
-            end,
-        },
-        {
-            key = Keys.VK_RIGHT,
-            mods = 0,
-            description = "Next column",
-            fn = function()
-                onRight(self)
-            end,
-        },
-        {
-            key = Keys.VK_HOME,
-            mods = 0,
-            description = "First data row",
-            fn = function()
-                onHome(self)
-            end,
-        },
-        {
-            key = Keys.VK_END,
-            mods = 0,
-            description = "Last data row",
-            fn = function()
-                onEnd(self)
-            end,
-        },
-        {
-            key = Keys.VK_RETURN,
-            mods = 0,
-            description = "Activate / sort",
-            fn = function()
-                onEnter(self)
-            end,
-        },
-        {
-            key = Keys.VK_SPACE,
-            mods = 0,
-            description = "Activate / sort",
-            fn = function()
-                onEnter(self)
-            end,
-        },
-    }
-    if BaseMenuItems ~= nil and BaseMenuItems.SectionReview ~= nil then
-        self.bindings[#self.bindings + 1] = {
-            key = Keys.VK_DOWN,
-            mods = MOD_ALT,
-            description = "Next section of current cell",
-            fn = function()
-                BaseMenuItems.SectionReview.next(self)
-            end,
-        }
-        self.bindings[#self.bindings + 1] = {
-            key = Keys.VK_UP,
-            mods = MOD_ALT,
-            description = "Previous section of current cell",
-            fn = function()
-                BaseMenuItems.SectionReview.prev(self)
-            end,
-        }
-        self.bindings[#self.bindings + 1] = {
-            key = Keys.VK_HOME,
-            mods = MOD_ALT,
-            description = "First section of current cell",
-            fn = function()
-                BaseMenuItems.SectionReview.first(self)
-            end,
-        }
-        self.bindings[#self.bindings + 1] = {
-            key = Keys.VK_END,
-            mods = MOD_ALT,
-            description = "Last section of current cell",
-            fn = function()
-                BaseMenuItems.SectionReview.last(self)
-            end,
-        }
-    end
-    if anyPedia then
-        self.bindings[#self.bindings + 1] = {
-            key = Keys.I,
-            mods = MOD_CTRL,
-            description = "Civilopedia",
-            fn = function()
-                onPedia(self)
-            end,
-        }
-    end
-
-    self.helpEntries = buildHelpEntries({ _anyPedia = anyPedia })
+    -- The bindings order is the ? help order.
+    local bind = HandlerStack.bind
+    local bindings = {}
     if spec.topItem ~= nil and spec.topItem.helpEntry ~= nil then
-        table.insert(self.helpEntries, 1, spec.topItem.helpEntry)
+        bindings[#bindings + 1] = HandlerStack.helpOnly(spec.topItem.helpEntry)
     end
+    local function add(b)
+        bindings[#bindings + 1] = b
+    end
+    add(bind(Keys.VK_UP, 0, function()
+        onUp(self)
+    end, HELP_NAV_ROWS))
+    add(bind(Keys.VK_DOWN, 0, function()
+        onDown(self)
+    end, HELP_NAV_ROWS))
+    add(bind(Keys.VK_LEFT, 0, function()
+        onLeft(self)
+    end, HELP_NAV_COLS))
+    add(bind(Keys.VK_RIGHT, 0, function()
+        onRight(self)
+    end, HELP_NAV_COLS))
+    if BaseMenuItems ~= nil and BaseMenuItems.SectionReview ~= nil then
+        add(bind(Keys.VK_UP, MOD_ALT, function()
+            BaseMenuItems.SectionReview.prev(self)
+        end, BaseMenuHelp.REVIEW_SECTIONS))
+        add(bind(Keys.VK_DOWN, MOD_ALT, function()
+            BaseMenuItems.SectionReview.next(self)
+        end, BaseMenuHelp.REVIEW_SECTIONS))
+        add(bind(Keys.VK_HOME, MOD_ALT, function()
+            BaseMenuItems.SectionReview.first(self)
+        end, BaseMenuHelp.REVIEW_FIRST_LAST))
+        add(bind(Keys.VK_END, MOD_ALT, function()
+            BaseMenuItems.SectionReview.last(self)
+        end, BaseMenuHelp.REVIEW_FIRST_LAST))
+    end
+    add(bind(Keys.VK_HOME, 0, function()
+        onHome(self)
+    end, HELP_HOME_END))
+    add(bind(Keys.VK_END, 0, function()
+        onEnd(self)
+    end, HELP_HOME_END))
+    add(bind(Keys.VK_RETURN, 0, function()
+        onEnter(self)
+    end, HELP_ENTER))
+    add(bind(Keys.VK_SPACE, 0, function()
+        onEnter(self)
+    end, HELP_ENTER))
+    -- Type-ahead filter letters route through handleSearchInput.
+    add(HandlerStack.helpOnly(BaseMenuHelp.SEARCH))
+    if anyPedia then
+        add(bind(Keys.I, MOD_CTRL, function()
+            onPedia(self)
+        end, BaseMenuHelp.CIVILOPEDIA))
+    end
+    self.bindings = bindings
 
     -- Tab-interface methods: TabbedShell calls these on cycle and shell
     -- lifecycle. Function form (not method) so signature matches the

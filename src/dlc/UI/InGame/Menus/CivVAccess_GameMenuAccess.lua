@@ -118,7 +118,7 @@ local function pushExitConfirmSub()
     sub.bindings[#sub.bindings + 1] = {
         key = Keys.VK_ESCAPE,
         mods = 0,
-        description = "Cancel",
+        help = BaseMenuHelp.CANCEL,
         fn = function()
             local ok, err = pcall(OnNo)
             if not ok then

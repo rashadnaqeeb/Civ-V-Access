@@ -34,10 +34,13 @@ end
 -- CLAUDE.md "Never cache game state"); it returns the description token
 -- (GreatWorks.Type for art, class type for writing and music) or nil.
 function GreatWorkDescription.bindF2(handler, getTokenFn)
-    handler.bindings[#handler.bindings + 1] = {
+    BaseMenuHelp.addScreenBinding(handler, {
         key = Keys.VK_F2 or 113,
         mods = 0,
-        description = "Describe image",
+        help = {
+            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F2",
+            description = "TXT_KEY_CIVVACCESS_HELP_DESC_IMAGE_DESC",
+        },
         fn = function()
             local ok, token = pcall(getTokenFn)
             if not ok then
@@ -47,10 +50,6 @@ function GreatWorkDescription.bindF2(handler, getTokenFn)
             end
             GreatWorkDescription.speakForType(token)
         end,
-    }
-    BaseMenuHelp.addScreenKey(handler, {
-        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F2",
-        description = "TXT_KEY_CIVVACCESS_HELP_DESC_IMAGE_DESC",
     })
 end
 

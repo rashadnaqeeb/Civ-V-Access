@@ -86,8 +86,15 @@
 --   onAltRight        on tab-less screens. Tabs still win when the active
 --                     tab defines its own onAltLeft / onAltRight hook.
 --                     Used by AdvisorInfoPopup for concept-history back/
---                     forward. Help entries for the chord are opt-in via
+--                     forward. The chord's help line is opt-in via
 --                     spec.helpExtras (same pattern Civilopedia uses).
+--   helpExtras        optional array of help lines ({keyLabel, description})
+--                     listed first in ? help, for keys this screen handles
+--                     without a binding of its own: a spec hook (onAltLeft,
+--                     onTab) run by a base binding, or a base key whose
+--                     meaning the screen specializes. A key the screen binds
+--                     itself carries its line on the binding instead (see
+--                     BaseMenuHelp.addScreenBinding).
 --   onTab /           optional fn(handler) bound to Tab / Shift+Tab on
 --   onShiftTab        tab-less screens. Internal tab cycling wins when
 --                     spec.tabs is set; these hooks are silently ignored
@@ -1202,240 +1209,138 @@ function BaseMenu.create(spec)
         self._items = spec.items
     end
 
-    self.bindings = {
-        {
-            key = Keys.VK_UP,
-            mods = 0,
-            description = "Previous item",
-            fn = function()
-                onUp(self)
-            end,
-        },
-        {
-            key = Keys.VK_DOWN,
-            mods = 0,
-            description = "Next item",
-            fn = function()
-                onDown(self)
-            end,
-        },
-        {
-            key = Keys.VK_UP,
-            mods = MOD_CTRL,
-            description = "Previous group",
-            fn = function()
-                onCtrlUp(self)
-            end,
-        },
-        {
-            key = Keys.VK_DOWN,
-            mods = MOD_CTRL,
-            description = "Next group",
-            fn = function()
-                onCtrlDown(self)
-            end,
-        },
-        {
-            key = Keys.VK_HOME,
-            mods = 0,
-            description = "First item",
-            fn = function()
-                onHome(self)
-            end,
-        },
-        {
-            key = Keys.VK_END,
-            mods = 0,
-            description = "Last item",
-            fn = function()
-                onEnd(self)
-            end,
-        },
-        {
-            key = Keys.VK_LEFT,
-            mods = 0,
-            description = "Adjust decrease / back",
-            fn = function()
-                onLeft(self, false)
-            end,
-        },
-        {
-            key = Keys.VK_RIGHT,
-            mods = 0,
-            description = "Adjust increase / drill",
-            fn = function()
-                onRight(self, false)
-            end,
-        },
-        {
-            key = Keys.VK_LEFT,
-            mods = MOD_SHIFT,
-            description = "Adjust decrease (big)",
-            fn = function()
-                onLeft(self, true)
-            end,
-        },
-        {
-            key = Keys.VK_RIGHT,
-            mods = MOD_SHIFT,
-            description = "Adjust increase (big)",
-            fn = function()
-                onRight(self, true)
-            end,
-        },
-        {
-            key = Keys.VK_LEFT,
-            mods = MOD_ALT,
-            description = "Tab hook (alt+left)",
-            fn = function()
-                onAltLeft(self)
-            end,
-        },
-        {
-            key = Keys.VK_RIGHT,
-            mods = MOD_ALT,
-            description = "Tab hook (alt+right)",
-            fn = function()
-                onAltRight(self)
-            end,
-        },
-        {
-            key = Keys.VK_DOWN,
-            mods = MOD_ALT,
-            description = "Next section of current item",
-            fn = function()
-                onAltDown(self)
-            end,
-        },
-        {
-            key = Keys.VK_UP,
-            mods = MOD_ALT,
-            description = "Previous section of current item",
-            fn = function()
-                onAltUp(self)
-            end,
-        },
-        {
-            key = Keys.VK_HOME,
-            mods = MOD_ALT,
-            description = "First section of current item",
-            fn = function()
-                onAltHome(self)
-            end,
-        },
-        {
-            key = Keys.VK_END,
-            mods = MOD_ALT,
-            description = "Last section of current item",
-            fn = function()
-                onAltEnd(self)
-            end,
-        },
-        {
-            key = Keys.VK_RETURN,
-            mods = 0,
-            description = "Activate / drill",
-            fn = function()
-                onEnter(self)
-            end,
-        },
-        {
-            key = Keys.VK_SPACE,
-            mods = 0,
-            description = "Activate / drill",
-            fn = function()
-                onEnter(self)
-            end,
-        },
-        {
-            key = Keys.VK_TAB,
-            mods = 0,
-            description = "Next tab",
-            fn = function()
-                if self.tabs ~= nil then
-                    BaseMenuTabs.cycle(self, 1, nav)
-                elseif self._onTab ~= nil then
-                    local ok, err = pcall(self._onTab, self)
-                    if not ok then
-                        Log.error("BaseMenu '" .. self.name .. "' onTab: " .. tostring(err))
-                    end
-                end
-            end,
-        },
-        {
-            key = Keys.VK_TAB,
-            mods = MOD_SHIFT,
-            description = "Previous tab",
-            fn = function()
-                if self.tabs ~= nil then
-                    BaseMenuTabs.cycle(self, -1, nav)
-                elseif self._onShiftTab ~= nil then
-                    local ok, err = pcall(self._onShiftTab, self)
-                    if not ok then
-                        Log.error("BaseMenu '" .. self.name .. "' onShiftTab: " .. tostring(err))
-                    end
-                end
-            end,
-        },
-        {
-            key = Keys.VK_F1,
-            mods = 0,
-            description = "Read screen header",
-            fn = function()
-                self.readHeader()
-            end,
-        },
-    }
+    -- The bindings order is the ? help order: spec.helpExtras lead (with any
+    -- BaseMenuHelp.addScreenBinding keys after them) so a screen's
+    -- distinguishing chord reads before the universal navigation lines.
+    local H = BaseMenuHelp
+    local helpOnly = HandlerStack.helpOnly
+    local bindings = {}
+    if type(spec.helpExtras) == "table" then
+        for _, line in ipairs(spec.helpExtras) do
+            bindings[#bindings + 1] = helpOnly(line)
+        end
+    end
+    self._screenKeyCount = #bindings
+    local function add(key, mods, help, fn)
+        bindings[#bindings + 1] = { key = key, mods = mods, help = help, fn = fn }
+    end
+    -- Type-ahead letters route through handleSearchInput, not a binding.
+    bindings[#bindings + 1] = helpOnly(H.SEARCH)
+    add(Keys.VK_UP, 0, H.NAV_ITEMS, function()
+        onUp(self)
+    end)
+    add(Keys.VK_DOWN, 0, H.NAV_ITEMS, function()
+        onDown(self)
+    end)
+    add(Keys.VK_UP, MOD_ALT, H.REVIEW_SECTIONS, function()
+        onAltUp(self)
+    end)
+    add(Keys.VK_DOWN, MOD_ALT, H.REVIEW_SECTIONS, function()
+        onAltDown(self)
+    end)
+    add(Keys.VK_HOME, MOD_ALT, H.REVIEW_FIRST_LAST, function()
+        onAltHome(self)
+    end)
+    add(Keys.VK_END, MOD_ALT, H.REVIEW_FIRST_LAST, function()
+        onAltEnd(self)
+    end)
+    add(Keys.VK_HOME, 0, H.JUMP_FIRST_LAST, function()
+        onHome(self)
+    end)
+    add(Keys.VK_END, 0, H.JUMP_FIRST_LAST, function()
+        onEnd(self)
+    end)
+    add(Keys.VK_RETURN, 0, H.ACTIVATE, function()
+        onEnter(self)
+    end)
+    add(Keys.VK_SPACE, 0, H.ACTIVATE, function()
+        onEnter(self)
+    end)
+    add(Keys.VK_LEFT, 0, H.ADJUST, function()
+        onLeft(self, false)
+    end)
+    add(Keys.VK_RIGHT, 0, H.ADJUST, function()
+        onRight(self, false)
+    end)
+    add(Keys.VK_LEFT, MOD_SHIFT, H.ADJUST_BIG, function()
+        onLeft(self, true)
+    end)
+    add(Keys.VK_RIGHT, MOD_SHIFT, H.ADJUST_BIG, function()
+        onRight(self, true)
+    end)
+    -- Alt+Left/Right only do something through a screen's or tab's
+    -- onAltLeft / onAltRight hook, and what they do is the screen's; a screen
+    -- with the hooks lists the chord through spec.helpExtras.
+    add(Keys.VK_LEFT, MOD_ALT, false, function()
+        onAltLeft(self)
+    end)
+    add(Keys.VK_RIGHT, MOD_ALT, false, function()
+        onAltRight(self)
+    end)
+    add(Keys.VK_UP, MOD_CTRL, H.JUMP_GROUP, function()
+        onCtrlUp(self)
+    end)
+    add(Keys.VK_DOWN, MOD_CTRL, H.JUMP_GROUP, function()
+        onCtrlDown(self)
+    end)
+    -- Tab / Shift+Tab cycle tabs. On a tab-less screen they reach the
+    -- screen's onTab / onShiftTab hook, if any, whose meaning is the
+    -- screen's to describe (through spec.helpExtras).
+    add(Keys.VK_TAB, 0, spec.tabs and H.NEXT_TAB or false, function()
+        if self.tabs ~= nil then
+            BaseMenuTabs.cycle(self, 1, nav)
+        elseif self._onTab ~= nil then
+            local ok, err = pcall(self._onTab, self)
+            if not ok then
+                Log.error("BaseMenu '" .. self.name .. "' onTab: " .. tostring(err))
+            end
+        end
+    end)
+    add(Keys.VK_TAB, MOD_SHIFT, spec.tabs and H.PREV_TAB or false, function()
+        if self.tabs ~= nil then
+            BaseMenuTabs.cycle(self, -1, nav)
+        elseif self._onShiftTab ~= nil then
+            local ok, err = pcall(self._onShiftTab, self)
+            if not ok then
+                Log.error("BaseMenu '" .. self.name .. "' onShiftTab: " .. tostring(err))
+            end
+        end
+    end)
+    add(Keys.VK_F1, 0, H.READ_HEADER, function()
+        self.readHeader()
+    end)
     -- Ctrl+I opens Civilopedia for the focused item when it carries a
     -- pediaName / pediaNameFn, in game and in the front end alike
     -- (BaseMenu.openPedia). Items without a pedia string silently no-op --
     -- per plan §4.1, Ctrl+I on a non-pediable item is ignored, no "no
     -- entry" feedback.
-    self.bindings[#self.bindings + 1] = {
-        key = Keys.I,
-        mods = MOD_CTRL,
-        description = "Civilopedia",
-        fn = function()
-            local items = currentItems(self)
-            local item = items[currentIndex(self)]
-            if item == nil then
+    add(Keys.I, MOD_CTRL, H.CIVILOPEDIA, function()
+        local items = currentItems(self)
+        local item = items[currentIndex(self)]
+        if item == nil then
+            return
+        end
+        local name = item.pediaName
+        if name == nil and type(item.pediaNameFn) == "function" then
+            local ok, result = pcall(item.pediaNameFn, item._control)
+            if not ok then
+                Log.error("BaseMenu '" .. tostring(self.name) .. "' pediaNameFn failed: " .. tostring(result))
                 return
             end
-            local name = item.pediaName
-            if name == nil and type(item.pediaNameFn) == "function" then
-                local ok, result = pcall(item.pediaNameFn, item._control)
-                if not ok then
-                    Log.error("BaseMenu '" .. tostring(self.name) .. "' pediaNameFn failed: " .. tostring(result))
-                    return
-                end
-                name = result
-            end
-            BaseMenu.openPedia(name)
-        end,
-    }
+            name = result
+        end
+        BaseMenu.openPedia(name)
+    end)
     if spec.escapePops then
         local announce = spec.escapeAnnounce
-        self.bindings[#self.bindings + 1] = {
-            key = Keys.VK_ESCAPE,
-            mods = 0,
-            description = "Cancel",
-            fn = function()
-                if announce ~= nil and announce ~= "" then
-                    SpeechPipeline.speakInterrupt(announce)
-                end
-                HandlerStack.removeByName(self.name, true)
-            end,
-        }
+        add(Keys.VK_ESCAPE, 0, H.CANCEL, function()
+            if announce ~= nil and announce ~= "" then
+                SpeechPipeline.speakInterrupt(announce)
+            end
+            HandlerStack.removeByName(self.name, true)
+        end)
     end
-
-    -- Authored help list covering every binding the factory wired above.
-    -- Spec-driven: tabs/escapePops toggle their own entries, and
-    -- spec.helpExtras leads the list so a screen's distinguishing chord
-    -- reads before universal nav entries. _screenKeyCount tracks where
-    -- BaseMenuHelp.addScreenKey should stack post-create additions so
-    -- they appear after spec.helpExtras but still ahead of base nav.
-    self.helpEntries = BaseMenuHelp.buildHelpEntries(spec)
-    self._screenKeyCount = type(spec.helpExtras) == "table" and #spec.helpExtras or 0
+    self.bindings = bindings
 
     -- Search-input hook surfaced on the handler so InputRouter can route
     -- printable keys / Backspace / Space to type-ahead without needing a

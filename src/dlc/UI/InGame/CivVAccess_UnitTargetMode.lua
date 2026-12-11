@@ -1226,6 +1226,15 @@ function UnitTargetMode.enter(actor, iAction, mode, opts)
         _pendingFallback = nil,
         _commit = opts.commit,
     }
+    -- The bindings order is the ? help order. Target mode's lines land at the
+    -- top of the Help overlay because collectHelpEntries walks the stack
+    -- top-to-bottom and this handler sits above Baseline; that's the point
+    -- of carrying them here rather than leaning on Baseline's cursor-mode
+    -- Enter line, which means something different (activate / select /
+    -- open city). Shared TARGET_HELP_* keys with the other target-picker
+    -- handlers (GiftMode, CityRangeStrikeMode); only UnitTargetMode adds
+    -- the QUEUE and WAYPOINT_PREVIEW lines because Shift+Enter and the
+    -- waypoint preview are only meaningful here.
     self.bindings = {
         bind(Keys.VK_SPACE, MOD_NONE, function()
             local plot = cursorPlot()
@@ -1247,7 +1256,10 @@ function UnitTargetMode.enter(actor, iAction, mode, opts)
                 -- changed; drop the stale latch.
                 self._pendingFallback = nil
             end
-        end, "Target preview"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_PREVIEW",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_PREVIEW",
+        }),
         bind(Keys.VK_SPACE, MOD_SHIFT, function()
             -- Preview the leg from the last queued waypoint instead of the
             -- unit's current plot -- the path Shift+Enter would append. Only
@@ -1264,23 +1276,22 @@ function UnitTargetMode.enter(actor, iAction, mode, opts)
             end
             local text = buildPreview(self)
             speakInterrupt(text)
-        end, "Waypoint preview"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_WAYPOINT_PREVIEW",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_WAYPOINT_PREVIEW",
+        }),
         bind(Keys.VK_RETURN, MOD_NONE, function()
             commitAtCursor(self)
-        end, "Commit target"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_COMMIT",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_COMMIT",
+        }),
         bind(Keys.VK_RETURN, MOD_SHIFT, function()
             commitAtCursor(self, true)
-        end, "Queue target"),
-        bind(Keys.VK_ESCAPE, MOD_NONE, function()
-            HandlerStack.removeByName("UnitTargetMode", false)
-            restoreSelection()
-            speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
-        end, "Cancel target mode"),
-        bind(Keys.VK_TAB, MOD_NONE, function()
-            HandlerStack.removeByName("UnitTargetMode", false)
-            restoreSelection()
-            UnitActionMenu.open(actor)
-        end, "Switch verb"),
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_QUEUE",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_QUEUE",
+        }),
     }
     -- Vox Populi's move-and-act, on the chord its Ctrl + right-click maps
     -- to. Bound only in the single-unit Move To mode on that engine (the
@@ -1290,8 +1301,26 @@ function UnitTargetMode.enter(actor, iAction, mode, opts)
     if moveAndAct then
         self.bindings[#self.bindings + 1] = bind(Keys.VK_RETURN, MOD_CTRL, function()
             commitMoveAndAct(self)
-        end, "Move, then act on arrival")
+        end, {
+            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_MOVE_ACT",
+            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_MOVE_ACT",
+        })
     end
+    self.bindings[#self.bindings + 1] = bind(Keys.VK_ESCAPE, MOD_NONE, function()
+        HandlerStack.removeByName("UnitTargetMode", false)
+        restoreSelection()
+        speakInterrupt(Text.key("TXT_KEY_CIVVACCESS_CANCELED"))
+    end, {
+        keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_CANCEL",
+        description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL",
+    })
+    -- Tab leaves target mode for the unit action menu, the same menu
+    -- Baseline's Tab opens; Baseline's Tab line already describes it.
+    self.bindings[#self.bindings + 1] = bind(Keys.VK_TAB, MOD_NONE, function()
+        HandlerStack.removeByName("UnitTargetMode", false)
+        restoreSelection()
+        UnitActionMenu.open(actor)
+    end, false)
     -- Block Baseline's Alt+QAZEDC direct-move and Alt+letter quick-actions
     -- (fortify / heal / pillage / wake / etc.) while the engine is mid-target
     -- mode; without the blocks a stray Alt+key commits against the actor and
@@ -1301,43 +1330,6 @@ function UnitTargetMode.enter(actor, iAction, mode, opts)
     -- / F11 don't open a squad picker or editor over the unit target pick.
     if EngineData.squadsAvailable() then
         HandlerStack.appendSquadBlocks(self.bindings)
-    end
-    -- Target-mode helpEntries land at the top of the Help overlay's list
-    -- because collectHelpEntries walks the stack top-to-bottom and this
-    -- handler sits above Baseline; that's the point of authoring them
-    -- here rather than leaning on Baseline's cursor-mode Enter entry,
-    -- which means something different (activate / select / open city).
-    -- Shared TARGET_HELP_* keys with the other target-picker handlers
-    -- (GiftMode, CityRangeStrikeMode); only UnitTargetMode adds the QUEUE
-    -- and WAYPOINT_PREVIEW entries because Shift+Enter and the waypoint
-    -- preview are only meaningful here.
-    self.helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_PREVIEW",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_PREVIEW",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_WAYPOINT_PREVIEW",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_WAYPOINT_PREVIEW",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_COMMIT",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_COMMIT",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_QUEUE",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_QUEUE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_CANCEL",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL",
-        },
-    }
-    if moveAndAct then
-        table.insert(self.helpEntries, 5, {
-            keyLabel = "TXT_KEY_CIVVACCESS_TARGET_HELP_KEY_MOVE_ACT",
-            description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_MOVE_ACT",
-        })
     end
     -- onDeactivate always restores the selection mode. Belt-and-
     -- suspenders: every binding that pops also calls restoreSelection,

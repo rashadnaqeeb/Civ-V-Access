@@ -368,27 +368,29 @@ end
 
 local bind = HandlerStack.bind
 
+-- ? help lines for the bindings below.
+local HELP = {
+    END = {
+        keyLabel = "TXT_KEY_CIVVACCESS_TURN_HELP_KEY_END",
+        description = "TXT_KEY_CIVVACCESS_TURN_HELP_DESC_END",
+    },
+    FORCE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_TURN_HELP_KEY_FORCE",
+        description = "TXT_KEY_CIVVACCESS_TURN_HELP_DESC_FORCE",
+    },
+}
+
 function Turn.getBindings()
     -- Each action is bound on its Space chord and the matching Enter chord;
     -- see the header for why the Enter mirror exists. VK_RETURN also covers
     -- Numpad Enter (same VK 13).
     local bindings = {
-        bind(Keys.VK_SPACE, MOD_CTRL, endTurnDispatch, "End turn"),
-        bind(Keys.VK_RETURN, MOD_CTRL, endTurnDispatch, "End turn"),
-        bind(Keys.VK_SPACE, MOD_CTRL_SHIFT, forceEndTurn, "Force end turn"),
-        bind(Keys.VK_RETURN, MOD_CTRL_SHIFT, forceEndTurn, "Force end turn"),
+        bind(Keys.VK_SPACE, MOD_CTRL, endTurnDispatch, HELP.END),
+        bind(Keys.VK_RETURN, MOD_CTRL, endTurnDispatch, HELP.END),
+        bind(Keys.VK_SPACE, MOD_CTRL_SHIFT, forceEndTurn, HELP.FORCE),
+        bind(Keys.VK_RETURN, MOD_CTRL_SHIFT, forceEndTurn, HELP.FORCE),
     }
-    local helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TURN_HELP_KEY_END",
-            description = "TXT_KEY_CIVVACCESS_TURN_HELP_DESC_END",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TURN_HELP_KEY_FORCE",
-            description = "TXT_KEY_CIVVACCESS_TURN_HELP_DESC_FORCE",
-        },
-    }
-    return { bindings = bindings, helpEntries = helpEntries }
+    return { bindings = bindings }
 end
 
 -- Registers a fresh pair of turn listeners on every call (onInGameBoot

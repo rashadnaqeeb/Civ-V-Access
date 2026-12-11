@@ -56,13 +56,16 @@ then
     -- engine's own toggle (Data1==1 path in OnPopup) is bypassed because
     -- our handler captures input modally while the popup is up.
     if handler ~= nil and type(handler.bindings) == "table" then
-        handler.bindings[#handler.bindings + 1] = {
+        BaseMenuHelp.addScreenBinding(handler, {
             key = Keys.VK_F9,
             mods = 0,
-            description = "Close Demographics",
+            help = {
+                keyLabel = "TXT_KEY_CIVVACCESS_FKEY_HELP_KEY_F9",
+                description = "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE",
+            },
             fn = function()
                 UIManager:DequeuePopup(ContextPtr)
             end,
-        }
+        })
     end
 end

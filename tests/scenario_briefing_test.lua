@@ -90,7 +90,7 @@ function M.test_shift_b_opens_the_briefing_in_a_supported_scenario()
     T.eq(#briefing.bindings, 1)
     T.eq(briefing.bindings[1].key, Keys.B)
     T.eq(briefing.bindings[1].mods, MOD_SHIFT)
-    T.eq(#briefing.helpEntries, 1, "listed in help")
+    T.truthy(briefing.bindings[1].help, "listed in help")
     briefing.bindings[1].fn()
     T.eq(HandlerStack.active().name, "ScenarioBriefing")
 end
@@ -100,7 +100,6 @@ function M.test_games_without_a_supported_scenario_have_no_briefing()
     activeMods = { { ID = "some-other-mod", Version = 1 } }
     local briefing = ScenarioBriefing.getBindings()
     T.eq(#briefing.bindings, 0, "Shift+B stays unbound")
-    T.eq(#briefing.helpEntries, 0, "help doesn't advertise it")
     for _, entry in ipairs(GameScreens.list()) do
         T.truthy(entry.id ~= "briefing", "no launch bar row")
     end

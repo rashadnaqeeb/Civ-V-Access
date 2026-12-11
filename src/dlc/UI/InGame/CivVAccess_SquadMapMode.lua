@@ -277,52 +277,54 @@ end
 -- The launch bar's squads row opens the menu the same way F11 does.
 SquadMapMode.openMenu = openMenu
 
+-- ? help lines for the bindings below.
+local HELP = {
+    CYCLE_SQUAD = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_CYCLE_SQUAD",
+        description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_CYCLE_SQUAD",
+    },
+    CYCLE_UNIT = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_CYCLE_UNIT",
+        description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_CYCLE_UNIT",
+    },
+    SELECT = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_SELECT",
+        description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_SELECT",
+    },
+    REMOVE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_REMOVE",
+        description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_REMOVE",
+    },
+    ADD = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_ADD",
+        description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_ADD",
+    },
+    MOVE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_MOVE",
+        description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_MOVE",
+    },
+    EDITOR = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_EDITOR",
+        description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_EDITOR",
+    },
+    MENU = {
+        keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_MENU",
+        description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_MENU",
+    },
+}
+
 function SquadMapMode.getBindings()
     local bindings = {
-        bind(Keys.VK_UP, MOD_NONE, cycleSquad(SquadFocusCore.nextSquad), "Next squad"),
-        bind(Keys.VK_DOWN, MOD_NONE, cycleSquad(SquadFocusCore.prevSquad), "Previous squad"),
-        bind(Keys.VK_RIGHT, MOD_NONE, cycleUnit(SquadFocusCore.nextUnit), "Next squad unit"),
-        bind(Keys.VK_LEFT, MOD_NONE, cycleUnit(SquadFocusCore.prevUnit), "Previous squad unit"),
-        bind(VK_OEM_2, MOD_ALT, selectFocusedUnit, "Select focused squad unit"),
-        bind(Keys.VK_LEFT, MOD_ALT, removeFocusedUnit, "Remove unit from squad"),
-        bind(Keys.VK_RIGHT, MOD_ALT, addSelectedUnit, "Add unit to squad"),
-        bind(Keys.VK_UP, MOD_ALT, moveAction, "Move squad, or read and reissue a move in progress"),
-        bind(Keys.VK_DOWN, MOD_ALT, openEditor, "Open squad editor"),
-        bind(Keys.VK_F11, MOD_NONE, openMenu, "Open squad menu"),
+        bind(Keys.VK_UP, MOD_NONE, cycleSquad(SquadFocusCore.nextSquad), HELP.CYCLE_SQUAD),
+        bind(Keys.VK_DOWN, MOD_NONE, cycleSquad(SquadFocusCore.prevSquad), HELP.CYCLE_SQUAD),
+        bind(Keys.VK_RIGHT, MOD_NONE, cycleUnit(SquadFocusCore.nextUnit), HELP.CYCLE_UNIT),
+        bind(Keys.VK_LEFT, MOD_NONE, cycleUnit(SquadFocusCore.prevUnit), HELP.CYCLE_UNIT),
+        bind(VK_OEM_2, MOD_ALT, selectFocusedUnit, HELP.SELECT),
+        bind(Keys.VK_LEFT, MOD_ALT, removeFocusedUnit, HELP.REMOVE),
+        bind(Keys.VK_RIGHT, MOD_ALT, addSelectedUnit, HELP.ADD),
+        bind(Keys.VK_UP, MOD_ALT, moveAction, HELP.MOVE),
+        bind(Keys.VK_DOWN, MOD_ALT, openEditor, HELP.EDITOR),
+        bind(Keys.VK_F11, MOD_NONE, openMenu, HELP.MENU),
     }
-    local helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_CYCLE_SQUAD",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_CYCLE_SQUAD",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_CYCLE_UNIT",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_CYCLE_UNIT",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_SELECT",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_SELECT",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_REMOVE",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_REMOVE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_ADD",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_ADD",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_MOVE",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_MOVE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_EDITOR",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_EDITOR",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_SQUAD_HELP_KEY_MENU",
-            description = "TXT_KEY_CIVVACCESS_SQUAD_HELP_DESC_MENU",
-        },
-    }
-    return { bindings = bindings, helpEntries = helpEntries }
+    return { bindings = bindings }
 end

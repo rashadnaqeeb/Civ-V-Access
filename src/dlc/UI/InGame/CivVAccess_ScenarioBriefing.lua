@@ -38,17 +38,14 @@ end
 -- Shift+B.
 function ScenarioBriefing.getBindings()
     if ScenarioRegistry.active() == nil then
-        return { bindings = {}, helpEntries = {} }
+        return { bindings = {} }
     end
     return {
         bindings = {
-            HandlerStack.bind(Keys.B, MOD_SHIFT, GameScreens.opener("briefing"), "Read scenario briefing"),
-        },
-        helpEntries = {
-            {
+            HandlerStack.bind(Keys.B, MOD_SHIFT, GameScreens.opener("briefing"), {
                 keyLabel = "TXT_KEY_CIVVACCESS_BRIEFING_HELP_KEY",
                 description = "TXT_KEY_CIVVACCESS_BRIEFING_HELP_DESC",
-            },
+            }),
         },
     }
 end

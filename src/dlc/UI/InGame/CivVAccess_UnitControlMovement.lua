@@ -330,7 +330,7 @@ local ALT_ACTION_TYPES = {
 }
 
 -- The help-key TXT_KEY naming each group's Alt+letter shortcut. Same key
--- strings the unit help screen lists (helpEntries below), keyed by group so
+-- strings the unit help screen lists (HELP below), keyed by group so
 -- the reverse index can tie a GameInfoActions Type to its shortcut.
 local ALT_ACTION_KEY_LABELS = {
     SLEEP = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_SLEEP",
@@ -387,89 +387,91 @@ end
 -- ===== Bindings =====
 local bind = HandlerStack.bind
 
+-- ? help lines for the bindings below.
+local HELP = {
+    TAB = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_TAB",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_TAB",
+    },
+    ALT_MOVE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_MOVE",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_MOVE",
+    },
+    ALT_MOVE_TO = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_MOVE_TO",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_MOVE_TO",
+    },
+    ALT_SLEEP = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_SLEEP",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_SLEEP",
+    },
+    ALT_SENTRY = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_SENTRY",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_SENTRY",
+    },
+    ALT_WAKE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_WAKE",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_WAKE",
+    },
+    ALT_SKIP = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_SKIP",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_SKIP",
+    },
+    ALT_HEAL = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_HEAL",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_HEAL",
+    },
+    ALT_RANGED = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_RANGED",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_RANGED",
+    },
+    ALT_PILLAGE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_PILLAGE",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_PILLAGE",
+    },
+    ALT_UPGRADE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_UPGRADE",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_UPGRADE",
+    },
+    ALT_RENAME = {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_RENAME",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_RENAME",
+    },
+}
+
 function UnitControlMovement.getBindings()
     local bindings = {
-        bind(Keys.VK_TAB, MOD_NONE, openActionMenu, "Unit action menu"),
+        bind(Keys.VK_TAB, MOD_NONE, openActionMenu, HELP.TAB),
         bind(Keys.Q, MOD_ALT, function()
             directMove(DirectionTypes.DIRECTION_NORTHWEST)
-        end, "Move unit NW"),
+        end, HELP.ALT_MOVE),
         bind(Keys.E, MOD_ALT, function()
             directMove(DirectionTypes.DIRECTION_NORTHEAST)
-        end, "Move unit NE"),
+        end, HELP.ALT_MOVE),
         bind(Keys.A, MOD_ALT, function()
             directMove(DirectionTypes.DIRECTION_WEST)
-        end, "Move unit W"),
+        end, HELP.ALT_MOVE),
         bind(Keys.D, MOD_ALT, function()
             directMove(DirectionTypes.DIRECTION_EAST)
-        end, "Move unit E"),
+        end, HELP.ALT_MOVE),
         bind(Keys.Z, MOD_ALT, function()
             directMove(DirectionTypes.DIRECTION_SOUTHWEST)
-        end, "Move unit SW"),
+        end, HELP.ALT_MOVE),
         bind(Keys.C, MOD_ALT, function()
             directMove(DirectionTypes.DIRECTION_SOUTHEAST)
-        end, "Move unit SE"),
-        bind(Keys.M, MOD_ALT, quickAction(ALT_ACTION_TYPES.MOVE_TO), "Move to target"),
-        bind(Keys.F, MOD_ALT, quickAction(ALT_ACTION_TYPES.SENTRY), "Sentry"),
-        bind(Keys.S, MOD_ALT, quickAction(ALT_ACTION_TYPES.SLEEP), "Sleep or fortify"),
-        bind(Keys.W, MOD_ALT, quickAction(ALT_ACTION_TYPES.WAKE), "Wake or cancel"),
-        bind(Keys.X, MOD_ALT, quickAction(ALT_ACTION_TYPES.SKIP), "Skip turn"),
-        bind(Keys.H, MOD_ALT, quickAction(ALT_ACTION_TYPES.HEAL), "Heal"),
-        bind(Keys.R, MOD_ALT, quickAction(ALT_ACTION_TYPES.RANGED), "Ranged attack"),
-        bind(Keys.P, MOD_ALT, quickAction(ALT_ACTION_TYPES.PILLAGE), "Pillage"),
-        bind(Keys.U, MOD_ALT, quickAction(ALT_ACTION_TYPES.UPGRADE), "Upgrade unit"),
-        bind(Keys.N, MOD_ALT, renameUnit, "Rename unit"),
+        end, HELP.ALT_MOVE),
+        bind(Keys.M, MOD_ALT, quickAction(ALT_ACTION_TYPES.MOVE_TO), HELP.ALT_MOVE_TO),
+        bind(Keys.S, MOD_ALT, quickAction(ALT_ACTION_TYPES.SLEEP), HELP.ALT_SLEEP),
+        bind(Keys.F, MOD_ALT, quickAction(ALT_ACTION_TYPES.SENTRY), HELP.ALT_SENTRY),
+        bind(Keys.W, MOD_ALT, quickAction(ALT_ACTION_TYPES.WAKE), HELP.ALT_WAKE),
+        bind(Keys.X, MOD_ALT, quickAction(ALT_ACTION_TYPES.SKIP), HELP.ALT_SKIP),
+        bind(Keys.H, MOD_ALT, quickAction(ALT_ACTION_TYPES.HEAL), HELP.ALT_HEAL),
+        bind(Keys.R, MOD_ALT, quickAction(ALT_ACTION_TYPES.RANGED), HELP.ALT_RANGED),
+        bind(Keys.P, MOD_ALT, quickAction(ALT_ACTION_TYPES.PILLAGE), HELP.ALT_PILLAGE),
+        bind(Keys.U, MOD_ALT, quickAction(ALT_ACTION_TYPES.UPGRADE), HELP.ALT_UPGRADE),
+        bind(Keys.N, MOD_ALT, renameUnit, HELP.ALT_RENAME),
     }
-    local helpEntries = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_TAB",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_TAB",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_MOVE",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_MOVE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_MOVE_TO",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_MOVE_TO",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_SLEEP",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_SLEEP",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_SENTRY",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_SENTRY",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_WAKE",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_WAKE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_SKIP",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_SKIP",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_HEAL",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_HEAL",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_RANGED",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_RANGED",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_PILLAGE",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_PILLAGE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_UPGRADE",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_UPGRADE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_ALT_RENAME",
-            description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_ALT_RENAME",
-        },
-    }
-    return { bindings = bindings, helpEntries = helpEntries }
+    return { bindings = bindings }
 end
 
 -- ===== Move-resolution chain =====

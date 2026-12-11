@@ -1,6 +1,6 @@
--- Help overlay. Opens a navigable list of bindings reachable from the
--- current handler stack, built from each handler's authored helpEntries
--- via HandlerStack.collectHelpEntries. Dedupe by keyLabel means stacked
+-- Help overlay. Opens a navigable list of the help lines reachable from the
+-- current handler stack, generated from each handler's bindings via
+-- HandlerStack.collectHelpEntries. Dedupe by keyLabel means stacked
 -- handlers with overlapping chords surface only the topmost handler's
 -- meaning -- which matches what the chord actually does in that context.
 --
@@ -9,25 +9,6 @@
 -- non-activatable Button whose label is "keyLabel: description".
 
 Help = {}
-
--- Entries describing how to navigate the help list itself. Authored rather
--- than derived from Help's own bindings because (a) the chord merging
--- convention ("Up/Down") doesn't survive a per-binding auto-derivation and
--- (b) these are the entries a user sees every time they hit ?, so they
--- deserve a short, curated list.
-local HELP_SELF_ENTRIES = {
-    { keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_AZ09", description = "TXT_KEY_CIVVACCESS_HELP_DESC_SEARCH" },
-    {
-        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_UP_DOWN",
-        description = "TXT_KEY_CIVVACCESS_HELP_DESC_NAV_ITEMS",
-    },
-    {
-        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_HOME_END",
-        description = "TXT_KEY_CIVVACCESS_HELP_DESC_JUMP_FIRST_LAST",
-    },
-    { keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC", description = "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE" },
-    { keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_QUESTION", description = "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE" },
-}
 
 -- External links surfaced under the "More Help" group. Plain string data,
 -- not spoken text, so they live as constants rather than TXT_KEY lookups;
@@ -108,23 +89,33 @@ function Help.open()
         escapePops = true,
     })
 
-    -- BaseMenu.create auto-populates helpEntries from its own bindings.
-    -- Help's entries are about navigating the help list, not about the
-    -- BaseMenu chord menu, so replace them with the curated self-list.
-    handler.helpEntries = HELP_SELF_ENTRIES
+    -- Help's own keys are about navigating the help list, not about the
+    -- BaseMenu chord menu, so its rows are a short curated set: search,
+    -- Up/Down, Home/End and the two close keys. The other BaseMenu bindings
+    -- still work but are left out of help.
+    local listed = {
+        [BaseMenuHelp.NAV_ITEMS] = true,
+        [BaseMenuHelp.JUMP_FIRST_LAST] = true,
+        [BaseMenuHelp.SEARCH] = true,
+    }
+    for _, b in ipairs(handler.bindings) do
+        if b.key == Keys.VK_ESCAPE then
+            b.help = BaseMenuHelp.CLOSE
+        elseif b.help and not listed[b.help] then
+            b.help = false
+        end
+    end
 
     -- ? while Help is on top closes help. InputRouter's pre-walk ? check
     -- bails when top.name == "Help" so this binding gets a chance to fire.
     -- The VK that means '?' is layout-dependent, so ask KeyLayout rather than
     -- hardcoding the US '/?' key; mods bit 1 is Shift (see InputRouter).
-    handler.bindings[#handler.bindings + 1] = {
-        key = KeyLayout.questionKey(),
-        mods = 1,
-        description = "Close help",
-        fn = function()
-            HandlerStack.removeByName("Help", true)
-        end,
-    }
+    handler.bindings[#handler.bindings + 1] = HandlerStack.bind(KeyLayout.questionKey(), 1, function()
+        HandlerStack.removeByName("Help", true)
+    end, {
+        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_QUESTION",
+        description = "TXT_KEY_CIVVACCESS_HELP_DESC_CLOSE",
+    })
 
     HandlerStack.push(handler)
 end

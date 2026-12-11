@@ -157,10 +157,13 @@ local mainHandler = BaseMenu.install(ContextPtr, {
 -- works. The baseline handler already passes F6 through to the engine when
 -- no popup is up, but once the popup captures input we need our own binding
 -- for the same behavior.
-table.insert(mainHandler.bindings, {
+BaseMenuHelp.addScreenBinding(mainHandler, {
     key = Keys.VK_F6,
     mods = 0,
-    description = "Open Tech Tree",
+    help = {
+        keyLabel = "TXT_KEY_CIVVACCESS_FKEY_HELP_KEY_F6",
+        description = "TXT_KEY_CIVVACCESS_FKEY_HELP_DESC_F6",
+    },
     fn = function()
         OpenTechTree()
     end,

@@ -24,8 +24,8 @@
 --             without dofiling this wrapper.
 --           Mode toggle preserves the cursor; siblings are reseeded so
 --           tree mode's Up/Down has a fresh sibling list around wherever
---           the cursor is. Help entries swap on toggle: only the active
---           mode's arrow descriptions are listed under ?.
+--           the cursor is. The arrow keys' help line reads the live
+--           mode, so ? lists only the active mode's arrow description.
 --           Enter / Shift+Enter commits via Network.SendResearch in
 --           either mode. Type-ahead search across tech name + unlocks
 --           prose works in either mode.
@@ -186,18 +186,51 @@ local _prevEraID = nil
 -- mode-toggle reseats so the grid axis is always anchored to the cursor's
 -- current row at the moment vertical context was last meaningful.
 local _intendedGridY = nil
--- Captured in onShow. Used by the Space toggle to call rebuildExposed()
--- after swapping the tab's helpEntries so ? help shows the active mode's
--- arrow description.
-local _shellHandler = nil
--- Mode-specific help entry lists, populated in buildTreeTab and assigned
--- to the live tab.helpEntries on each toggle. Same shell-level entries
--- (Tab cycling, F1) compose around either set.
-local _gridHelpEntries = nil
-local _treeHelpEntries = nil
--- Reference to the tree tab table so setMode can mutate its helpEntries
--- in place. Assigned in buildTreeTab.
+-- Reference to the tree tab table; onToggleMode no-ops before it exists.
+-- Assigned in buildTreeTab.
 local _treeTab = nil
+
+-- ? help lines. NAV's description follows the live navigation mode, so ?
+-- lists only the active mode's arrow meaning.
+local HELP = {
+    NAV = {
+        keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_NAV",
+        description = function()
+            if _navMode == "tree" then
+                return "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_NAV_TREE"
+            end
+            return "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_NAV_GRID"
+        end,
+    },
+    TOGGLE_MODE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_TOGGLE_MODE",
+        description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_TOGGLE_MODE",
+    },
+    ENTER = {
+        keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_ENTER",
+        description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_ENTER",
+    },
+    SHIFT_ENTER = {
+        keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_SHIFT_ENTER",
+        description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_SHIFT_ENTER",
+    },
+    PEDIA = {
+        keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_PEDIA",
+        description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_PEDIA",
+    },
+    SEARCH = {
+        keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_SEARCH",
+        description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_SEARCH",
+    },
+    F6 = {
+        keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_F6",
+        description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_F6",
+    },
+    CLOSE = {
+        keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_CLOSE",
+        description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_CLOSE",
+    },
+}
 
 local function currentPlayer()
     if _espionageView and _viewPlayerID >= 0 then
@@ -405,8 +438,8 @@ end
 -- the cursor stays put. After the swap we reseed siblings so tree mode's
 -- Up/Down has a sibling list centered on the current tech (rather than
 -- whichever set the cursor was carrying from the prior mode's last
--- vertical move). Help entries are swapped via tab.helpEntries mutation
--- + shell rebuildExposed so ? lists the active mode's arrow description.
+-- vertical move). The arrow keys' help line resolves its description from
+-- _navMode, so ? lists the active mode's arrow description.
 local function onToggleMode()
     if _treeTab == nil then
         return
@@ -417,14 +450,6 @@ local function onToggleMode()
     if cur ~= nil then
         TechTreeLogic.seedCursorSiblings(_cursor, cur, _graph)
         _intendedGridY = cur.GridY
-    end
-    if newMode == "grid" then
-        _treeTab.helpEntries = _gridHelpEntries
-    else
-        _treeTab.helpEntries = _treeHelpEntries
-    end
-    if _shellHandler ~= nil and type(_shellHandler.rebuildExposed) == "function" then
-        _shellHandler.rebuildExposed()
     end
     SpeechPipeline.speakInterrupt(
         Text.key(
@@ -604,34 +629,29 @@ local function openSearchMenu()
         items = buildSearchResultItems(),
         silentDisplayName = true,
         silentFirstOpen = true,
-        helpExtras = {
-            {
-                keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_ENTER",
-                description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_ENTER",
-            },
-            {
-                keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_SHIFT_ENTER",
-                description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_SHIFT_ENTER",
-            },
-        },
+        -- Enter on a result is the base activate binding, which the result
+        -- item turns into the research commit.
+        helpExtras = { HELP.ENTER },
     })
     menu.handleSearchInput = searchMenuHandleInput
     menu.onDeactivate = function()
         _searchMenu = nil
         clearSearch()
     end
-    menu.bindings[#menu.bindings + 1] = bind(Keys.VK_RETURN, MOD_SHIFT, function()
-        local it = menu.currentItem()
-        if it == nil or it._techRow == nil then
-            return
-        end
-        seatCursorSilent(it._techRow)
-        commit(true)
-        HandlerStack.removeByName(SEARCH_MENU_NAME, false)
-    end, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_SHIFT_ENTER")
-    menu.bindings[#menu.bindings + 1] =
-        bind(Keys.VK_ESCAPE, MOD_NONE, dismissSearchMenu, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_CLOSE")
-    menu.bindings[#menu.bindings + 1] = bind(Keys.VK_F6, MOD_NONE, closer, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_F6")
+    BaseMenuHelp.addScreenBinding(
+        menu,
+        bind(Keys.VK_RETURN, MOD_SHIFT, function()
+            local it = menu.currentItem()
+            if it == nil or it._techRow == nil then
+                return
+            end
+            seatCursorSilent(it._techRow)
+            commit(true)
+            HandlerStack.removeByName(SEARCH_MENU_NAME, false)
+        end, HELP.SHIFT_ENTER)
+    )
+    menu.bindings[#menu.bindings + 1] = bind(Keys.VK_ESCAPE, MOD_NONE, dismissSearchMenu, BaseMenuHelp.CLOSE)
+    menu.bindings[#menu.bindings + 1] = bind(Keys.VK_F6, MOD_NONE, closer, HELP.F6)
     _searchMenu = menu
     HandlerStack.push(menu)
     -- onActivate ran silent (silentFirstOpen); speak the focused result now,
@@ -664,105 +684,44 @@ end
 
 -- ===== Tree tab =====
 
--- Static help entries shared by both modes (everything except the arrow
--- description). withModeNav prepends the mode-specific arrow entry to
--- this list.
-local function buildBaseHelpEntries()
-    return {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ALT_UP_DOWN",
-            description = "TXT_KEY_CIVVACCESS_HELP_DESC_REVIEW_SECTIONS",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ALT_HOME_END",
-            description = "TXT_KEY_CIVVACCESS_HELP_DESC_REVIEW_FIRST_LAST",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_TOGGLE_MODE",
-            description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_TOGGLE_MODE",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_ENTER",
-            description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_ENTER",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_SHIFT_ENTER",
-            description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_SHIFT_ENTER",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_PEDIA",
-            description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_PEDIA",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_SEARCH",
-            description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_SEARCH",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_F6",
-            description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_F6",
-        },
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_CLOSE",
-            description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_CLOSE",
-        },
-    }
-end
-
-local function withModeNav(modeDescKey)
-    local out = {
-        {
-            keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_NAV",
-            description = modeDescKey,
-        },
-    }
-    for _, e in ipairs(buildBaseHelpEntries()) do
-        out[#out + 1] = e
-    end
-    return out
-end
-
 local function buildTreeTab()
-    _gridHelpEntries = withModeNav("TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_NAV_GRID")
-    _treeHelpEntries = withModeNav("TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_NAV_TREE")
     local tab = {
         tabName = "TXT_KEY_CIVVACCESS_TECHTREE_TAB_TREE",
+        -- The bindings order is the ? help order. Type-ahead letters and
+        -- Esc (the shell install's close) are handled outside bindings.
         bindings = {
-            -- The arrow descriptions on the binding entries are
-            -- informational metadata only; the ? help overlay reads
-            -- helpEntries (which we swap on mode toggle) for what the
-            -- user actually sees. Both descriptions point at the grid
-            -- variant so a stray binding-list reader sees the default.
-            bind(Keys.VK_UP, MOD_NONE, onUp, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_NAV_GRID"),
-            bind(Keys.VK_DOWN, MOD_NONE, onDown, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_NAV_GRID"),
-            bind(Keys.VK_LEFT, MOD_NONE, onLeft, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_NAV_GRID"),
-            bind(Keys.VK_RIGHT, MOD_NONE, onRight, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_NAV_GRID"),
-            bind(Keys.VK_DOWN, MOD_ALT, function()
-                BaseMenuItems.SectionReview.next(_review)
-            end, "TXT_KEY_CIVVACCESS_HELP_DESC_REVIEW_SECTIONS"),
+            bind(Keys.VK_UP, MOD_NONE, onUp, HELP.NAV),
+            bind(Keys.VK_DOWN, MOD_NONE, onDown, HELP.NAV),
+            bind(Keys.VK_LEFT, MOD_NONE, onLeft, HELP.NAV),
+            bind(Keys.VK_RIGHT, MOD_NONE, onRight, HELP.NAV),
             bind(Keys.VK_UP, MOD_ALT, function()
                 BaseMenuItems.SectionReview.prev(_review)
-            end, "TXT_KEY_CIVVACCESS_HELP_DESC_REVIEW_SECTIONS"),
+            end, BaseMenuHelp.REVIEW_SECTIONS),
+            bind(Keys.VK_DOWN, MOD_ALT, function()
+                BaseMenuItems.SectionReview.next(_review)
+            end, BaseMenuHelp.REVIEW_SECTIONS),
             bind(Keys.VK_HOME, MOD_ALT, function()
                 BaseMenuItems.SectionReview.first(_review)
-            end, "TXT_KEY_CIVVACCESS_HELP_DESC_REVIEW_FIRST_LAST"),
+            end, BaseMenuHelp.REVIEW_FIRST_LAST),
             bind(Keys.VK_END, MOD_ALT, function()
                 BaseMenuItems.SectionReview.last(_review)
-            end, "TXT_KEY_CIVVACCESS_HELP_DESC_REVIEW_FIRST_LAST"),
+            end, BaseMenuHelp.REVIEW_FIRST_LAST),
             -- Space toggle. Search-active Space is consumed by
             -- handleSearchInput first (InputRouter walks search before
             -- bindings), so this only fires when the search buffer is
             -- empty -- exactly the moment a mode swap is unambiguous.
-            bind(Keys.VK_SPACE, MOD_NONE, onToggleMode, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_TOGGLE_MODE"),
+            bind(Keys.VK_SPACE, MOD_NONE, onToggleMode, HELP.TOGGLE_MODE),
             bind(Keys.VK_RETURN, MOD_NONE, function()
                 commit(false)
-            end, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_ENTER"),
+            end, HELP.ENTER),
             bind(Keys.VK_RETURN, MOD_SHIFT, function()
                 commit(true)
-            end, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_SHIFT_ENTER"),
-            bind(Keys.VK_F6, MOD_NONE, closer, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_F6"),
-            bind(Keys.I, MOD_CTRL, openPediaForCurrent, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_PEDIA"),
+            end, HELP.SHIFT_ENTER),
+            bind(Keys.I, MOD_CTRL, openPediaForCurrent, HELP.PEDIA),
+            HandlerStack.helpOnly(HELP.SEARCH),
+            bind(Keys.VK_F6, MOD_NONE, closer, HELP.F6),
+            HandlerStack.helpOnly(HELP.CLOSE),
         },
-        helpEntries = _gridHelpEntries,
         handleSearchInput = treeHandleSearchInput,
         -- announce=false on first-open: shell already spoke displayName,
         -- queue preamble + landing under it. announce=true on Tab cycle:
@@ -867,11 +826,8 @@ local function buildQueueTab()
             },
         },
     })
-    tab.bindings[#tab.bindings + 1] = bind(Keys.VK_F6, MOD_NONE, closer, "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_F6")
-    BaseMenuHelp.addScreenKey(tab, {
-        keyLabel = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_KEY_F6",
-        description = "TXT_KEY_CIVVACCESS_TECHTREE_HELP_DESC_F6",
-    })
+    -- tab.bindings is the menu's own bindings table; listed first in help.
+    table.insert(tab.bindings, 1, bind(Keys.VK_F6, MOD_NONE, closer, HELP.F6))
     -- Rebuild items on every activate so Tab cycling into Queue reflects a
     -- post-commit Network.SendResearch that fired from the Tree tab. Wraps
     -- TabbedShell.menuTab's existing onTabActivated which handles the
@@ -957,15 +913,6 @@ local function wrappedPriorShowHide(bIsHide, bIsInit)
         _navMode = "grid"
         _prevEraID = nil
         _intendedGridY = nil
-        _shellHandler = nil
-        -- Restore the tree tab's help to the grid-mode set so the
-        -- subsequent resetTabsForNextOpen-time rebuildExposed (which
-        -- runs after this hook) composes shell.helpEntries with the
-        -- right entries for the next open. We run before TabbedShell's
-        -- own hide bookkeeping per install's priorShowHide ordering.
-        if _treeTab ~= nil and _gridHelpEntries ~= nil then
-            _treeTab.helpEntries = _gridHelpEntries
-        end
     end
 end
 
@@ -996,7 +943,6 @@ TabbedShell.install(ContextPtr, {
     priorInput = priorInput,
     priorShowHide = wrappedPriorShowHide,
     onShow = function(handler)
-        _shellHandler = handler
         -- Title carries the rival's civ name in the spy view; reset otherwise
         -- (the field persists across opens).
         if _espionageView and _viewPlayerID >= 0 then

@@ -32,10 +32,13 @@ end
 -- CLAUDE.md "Never cache game state"); it returns the Eras.Type string of
 -- the era just entered, else nil.
 function EraDescription.bindF2(handler, getTypeFn)
-    handler.bindings[#handler.bindings + 1] = {
+    BaseMenuHelp.addScreenBinding(handler, {
         key = Keys.VK_F2 or 113,
         mods = 0,
-        description = "Describe era splash",
+        help = {
+            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F2",
+            description = "TXT_KEY_CIVVACCESS_HELP_DESC_IMAGE_DESC",
+        },
         fn = function()
             local ok, eraType = pcall(getTypeFn)
             if not ok then
@@ -45,10 +48,6 @@ function EraDescription.bindF2(handler, getTypeFn)
             end
             EraDescription.speakForType(eraType)
         end,
-    }
-    BaseMenuHelp.addScreenKey(handler, {
-        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F2",
-        description = "TXT_KEY_CIVVACCESS_HELP_DESC_IMAGE_DESC",
     })
 end
 

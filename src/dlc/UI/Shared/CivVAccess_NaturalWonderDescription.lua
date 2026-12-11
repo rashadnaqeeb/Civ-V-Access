@@ -31,10 +31,13 @@ end
 -- CLAUDE.md "Never cache game state"); it returns the Features.Type
 -- string of the displayed wonder, else nil.
 function NaturalWonderDescription.bindF2(handler, getTypeFn)
-    handler.bindings[#handler.bindings + 1] = {
+    BaseMenuHelp.addScreenBinding(handler, {
         key = Keys.VK_F2 or 113,
         mods = 0,
-        description = "Describe wonder portrait",
+        help = {
+            keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F2",
+            description = "TXT_KEY_CIVVACCESS_HELP_DESC_IMAGE_DESC",
+        },
         fn = function()
             local ok, featureType = pcall(getTypeFn)
             if not ok then
@@ -44,10 +47,6 @@ function NaturalWonderDescription.bindF2(handler, getTypeFn)
             end
             NaturalWonderDescription.speakForType(featureType)
         end,
-    }
-    BaseMenuHelp.addScreenKey(handler, {
-        keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_F2",
-        description = "TXT_KEY_CIVVACCESS_HELP_DESC_IMAGE_DESC",
     })
 end
 

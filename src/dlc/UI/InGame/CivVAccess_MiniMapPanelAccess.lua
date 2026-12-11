@@ -252,15 +252,14 @@ local function toggleMenu()
     })
     -- Ctrl+M self-toggles closed, mirroring how Settings closes on F12 and
     -- chat closes on backslash.
-    handler.bindings[#handler.bindings + 1] = {
+    BaseMenuHelp.addScreenBinding(handler, {
         key = Keys.M,
         mods = MOD_CTRL,
-        description = "Close map settings",
+        help = {
+            keyLabel = "TXT_KEY_CIVVACCESS_MAP_SETTINGS_HOTKEY_HELP_KEY",
+            description = "TXT_KEY_CIVVACCESS_MAP_SETTINGS_HELP_DESC_CLOSE",
+        },
         fn = closeMenu,
-    }
-    BaseMenuHelp.addScreenKey(handler, {
-        keyLabel = "TXT_KEY_CIVVACCESS_MAP_SETTINGS_HOTKEY_HELP_KEY",
-        description = "TXT_KEY_CIVVACCESS_MAP_SETTINGS_HELP_DESC_CLOSE",
     })
     currentHandler = handler
     HandlerStack.push(handler)
