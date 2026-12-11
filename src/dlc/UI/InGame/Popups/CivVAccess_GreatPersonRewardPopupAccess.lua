@@ -15,6 +15,7 @@ local function descriptionFragments()
 end
 
 local handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "GreatPersonRewardPopup",
     displayName = Text.key("TXT_KEY_POP_GREAT_PERSON_BORN"),
     preamble = function()

@@ -53,6 +53,7 @@ local function preamble()
 end
 
 local handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "NaturalWonderPopup",
     displayName = Text.key("TXT_KEY_POP_NATURAL_WONDER_FOUND"),
     preamble = preamble,

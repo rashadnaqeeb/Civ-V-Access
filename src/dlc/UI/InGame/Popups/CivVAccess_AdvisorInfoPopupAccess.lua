@@ -109,6 +109,7 @@ local function buildItems()
 end
 
 local handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "AdvisorInfoPopup",
     displayName = Text.key("TXT_KEY_ADVISOR_INFORMATION"),
     preamble = buildPreamble,

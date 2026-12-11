@@ -14,6 +14,7 @@ local function descriptionFragments()
 end
 
 local handler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "GoldenAgePopup",
     displayName = Text.key("TXT_KEY_POP_GOLDEN_AGE_BEGIN"),
     preamble = function()

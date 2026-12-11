@@ -42,6 +42,7 @@ if
     and ContextPtr:GetID() ~= "EndGameDemographics"
 then
     local handler = BaseMenu.install(ContextPtr, {
+        escapeHelp = BaseMenuHelp.CLOSE,
         name = "Demographics",
         displayName = Text.key("TXT_KEY_DEMOGRAPHICS_TITLE"),
         items = DemographicsRows.buildItems(),

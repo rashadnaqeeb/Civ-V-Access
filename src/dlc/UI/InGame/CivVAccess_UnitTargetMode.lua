@@ -1315,12 +1315,15 @@ function UnitTargetMode.enter(actor, iAction, mode, opts)
         description = "TXT_KEY_CIVVACCESS_TARGET_HELP_DESC_CANCEL",
     })
     -- Tab leaves target mode for the unit action menu, the same menu
-    -- Baseline's Tab opens; Baseline's Tab line already describes it.
+    -- Baseline's Tab opens, so it carries the same line.
     self.bindings[#self.bindings + 1] = bind(Keys.VK_TAB, MOD_NONE, function()
         HandlerStack.removeByName("UnitTargetMode", false)
         restoreSelection()
         UnitActionMenu.open(actor)
-    end, false)
+    end, {
+        keyLabel = "TXT_KEY_CIVVACCESS_UNIT_HELP_KEY_TAB",
+        description = "TXT_KEY_CIVVACCESS_UNIT_HELP_DESC_TAB",
+    })
     -- Block Baseline's Alt+QAZEDC direct-move and Alt+letter quick-actions
     -- (fortify / heal / pillage / wake / etc.) while the engine is mid-target
     -- mode; without the blocks a stray Alt+key commits against the actor and

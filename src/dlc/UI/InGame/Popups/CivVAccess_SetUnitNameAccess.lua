@@ -41,6 +41,7 @@ local textfieldItem = BaseMenuItems.Textfield({
 })
 
 BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CANCEL,
     name = "SetUnitName",
     displayName = Text.key("TXT_KEY_NAME_UNIT_TITLE"),
     priorInput = priorInput,

@@ -25,17 +25,21 @@ local function setup()
     HandlerStack.commonHelpEntries = {}
 end
 
+local nextFakeKey = 1000
+
 local function makeHandler(name, opts)
     opts = opts or {}
     local h = { name = name, activate = 0, deactivate = 0, suspend = 0 }
     h.capturesAllInput = opts.capturesAllInput or false
     h.exclusivePicker = opts.exclusivePicker or nil
     h.bindings = opts.bindings
-    -- opts.help: one keyed binding per help line, in order.
+    -- opts.help: one keyed binding per help line, in order, each on a chord
+    -- no other test handler binds so none shadows another.
     if opts.help ~= nil then
         h.bindings = {}
         for i, line in ipairs(opts.help) do
-            h.bindings[i] = HandlerStack.bind(1000 + i, 0, function() end, line)
+            nextFakeKey = nextFakeKey + 1
+            h.bindings[i] = HandlerStack.bind(nextFakeKey, 0, function() end, line)
         end
     end
     h.onActivate = function(self)
@@ -546,6 +550,90 @@ function M.test_collectHelpEntries_throwing_description_drops_row_and_logs()
     HandlerStack.push(a)
     T.eq(#HandlerStack.collectHelpEntries(), 0)
     T.truthy(#errors > 0, "the failure is logged rather than swallowed")
+end
+
+local function labelsOf(entries)
+    local out = {}
+    for _, e in ipairs(entries) do
+        out[e.keyLabel] = true
+    end
+    return out
+end
+
+function M.test_collectHelpEntries_drops_line_whose_chords_are_all_bound_above()
+    setup()
+    local nav = { keyLabel = "Up/Down", description = "nav" }
+    local lower = makeHandler("lower", {
+        bindings = {
+            HandlerStack.bind(1, 0, function() end, nav),
+            HandlerStack.bind(2, 0, function() end, nav),
+        },
+    })
+    -- help = false no-ops still take the keys, so they shadow too.
+    local upper = makeHandler("upper", {
+        bindings = {
+            HandlerStack.bind(1, 0, function() end, false),
+            HandlerStack.bind(2, 0, function() end, false),
+        },
+    })
+    HandlerStack.push(lower)
+    HandlerStack.push(upper)
+    T.falsy(labelsOf(HandlerStack.collectHelpEntries())["Up/Down"], "neither key reaches the lower handler")
+end
+
+function M.test_collectHelpEntries_keeps_line_with_one_chord_still_reaching_it()
+    setup()
+    local activate = { keyLabel = "Enter/Space", description = "activate" }
+    local lower = makeHandler("lower", {
+        bindings = {
+            HandlerStack.bind(1, 0, function() end, activate),
+            HandlerStack.bind(2, 0, function() end, activate),
+        },
+    })
+    local upper = makeHandler("upper", { bindings = { HandlerStack.bind(1, 0, function() end, false) } })
+    HandlerStack.push(lower)
+    HandlerStack.push(upper)
+    T.truthy(labelsOf(HandlerStack.collectHelpEntries())["Enter/Space"], "key 2 still reaches it")
+end
+
+function M.test_collectHelpEntries_drops_later_duplicate_chord_in_same_handler()
+    setup()
+    local a = makeHandler("a", {
+        bindings = {
+            HandlerStack.bind(1, 0, function() end, { keyLabel = "First", description = "f" }),
+            HandlerStack.bind(1, 0, function() end, { keyLabel = "Dead", description = "d" }),
+        },
+    })
+    HandlerStack.push(a)
+    local labels = labelsOf(HandlerStack.collectHelpEntries())
+    T.truthy(labels["First"])
+    T.falsy(labels["Dead"], "the first binding for a chord wins dispatch")
+end
+
+function M.test_collectHelpEntries_helpOnly_chord_is_shadowed_but_chordless_row_is_not()
+    setup()
+    local lower = makeHandler("lower", {
+        bindings = {
+            HandlerStack.helpOnly({ keyLabel = "Escape", description = "close" }, 27, 0),
+            HandlerStack.helpOnly({ keyLabel = "Numpad", description = "mirror" }),
+        },
+    })
+    local upper = makeHandler("upper", { bindings = { HandlerStack.bind(27, 0, function() end, false) } })
+    HandlerStack.push(lower)
+    HandlerStack.push(upper)
+    local labels = labelsOf(HandlerStack.collectHelpEntries())
+    T.falsy(labels["Escape"])
+    T.truthy(labels["Numpad"])
+end
+
+function M.test_collectHelpEntries_typeAhead_row_only_for_top_handler()
+    setup()
+    local search = { keyLabel = "Letters", description = "search" }
+    local lower = makeHandler("lower", { bindings = { HandlerStack.typeAheadHelp(search) } })
+    HandlerStack.push(lower)
+    T.truthy(labelsOf(HandlerStack.collectHelpEntries())["Letters"], "listed while on top")
+    HandlerStack.push(makeHandler("upper", { bindings = {} }))
+    T.falsy(labelsOf(HandlerStack.collectHelpEntries())["Letters"], "type-ahead reaches only the top handler")
 end
 
 function M.test_push_warns_when_binding_has_no_help_decision()

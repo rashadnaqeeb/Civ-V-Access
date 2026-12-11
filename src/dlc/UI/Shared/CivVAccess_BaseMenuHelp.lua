@@ -77,4 +77,24 @@ function BaseMenuHelp.addScreenBinding(handler, binding)
     table.insert(handler.bindings, idx, binding)
 end
 
+-- Give a base navigation binding the screen's own line for what the key does
+-- here, moving it among the screen's keys (see addScreenBinding). line =
+-- false keeps the key working but leaves it out of help, for a second key
+-- that does the same as a retitled one.
+function BaseMenuHelp.retitleBinding(handler, key, mods, line)
+    for i, b in ipairs(handler.bindings) do
+        if b.key == key and (b.mods or 0) == mods then
+            if line then
+                table.remove(handler.bindings, i)
+                b.help = line
+                BaseMenuHelp.addScreenBinding(handler, b)
+            else
+                b.help = false
+            end
+            return
+        end
+    end
+    error("BaseMenuHelp.retitleBinding: '" .. tostring(handler.name) .. "' has no binding for key " .. tostring(key))
+end
+
 return BaseMenuHelp

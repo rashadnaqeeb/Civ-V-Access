@@ -126,6 +126,10 @@ local function composeBindings(self)
     for _, b in ipairs(filterTabBindings(tab.bindings or {})) do
         out[#out + 1] = b
     end
+    -- install's close-on-Esc binding goes last so ? help ends with it.
+    if self._closeBinding ~= nil then
+        out[#out + 1] = self._closeBinding
+    end
     return out
 end
 
@@ -491,6 +495,8 @@ end
 --                     cross-Context tab switches (F4 Relations to Deals)
 --                     to keep Scanner from saying "map mode" in the gap
 --                     between this panel hiding and the sibling pushing.
+--   escapeHelp        help line for Esc, which closes the screen. Default
+--                     BaseMenuHelp.CLOSE ("Escape: Close").
 function TabbedShell.install(ContextPtr, spec)
     local handler = TabbedShell.create(spec)
     local priorShowHide = spec.priorShowHide
@@ -544,9 +550,7 @@ function TabbedShell.install(ContextPtr, spec)
     -- so every TabbedShell screen (Culture Overview, Trade Route Overview,
     -- F2-F8 advisors) is immune. filterTabBindings strips Esc from tab
     -- bindings already, so this never collides with a tab-authored binding.
-    -- Left out of help like every screen's close-on-Esc (BaseMenu.install
-    -- screens close through priorInput, never a binding).
-    table.insert(handler._shellBindings, HandlerStack.bind(Keys.VK_ESCAPE, 0, handleEscape, false))
+    handler._closeBinding = HandlerStack.bind(Keys.VK_ESCAPE, 0, handleEscape, spec.escapeHelp or BaseMenuHelp.CLOSE)
     rebuildExposed(handler)
 
     -- Sub-handlers above the shell when a Ctrl+I pedia trip hid it; see
@@ -652,7 +656,7 @@ function TabbedShell.install(ContextPtr, spec)
                 -- Esc on the shell itself: route through the shared
                 -- handleEscape so the type-ahead-buffer-first / onEscape /
                 -- priorInput flow stays identical between this branch and
-                -- the _shellBindings binding consulted by dispatch.
+                -- the close binding consulted by dispatch.
                 return handleEscape(msg, wp, lp)
             end
             local mods = InputRouter.currentModifierMask()

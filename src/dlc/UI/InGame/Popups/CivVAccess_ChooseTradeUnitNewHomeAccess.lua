@@ -126,6 +126,7 @@ local function cityDetail(pPlayer, pUnit, city)
 end
 
 local mainHandler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "ChooseTradeUnitNewHome",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_CHOOSE_TRADE_UNIT_NEW_HOME"),
     preamble = preambleText,

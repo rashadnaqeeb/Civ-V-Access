@@ -112,6 +112,7 @@ local function buildItems()
 end
 
 BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "VoteResultsPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_VOTE_RESULTS"),
     preamble = buildPreamble,

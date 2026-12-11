@@ -145,6 +145,7 @@ local function buildItems()
 end
 
 BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "WhosWinningPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_WHOS_WINNING"),
     preamble = buildPreamble,

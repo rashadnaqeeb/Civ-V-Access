@@ -206,6 +206,56 @@ function M.test_install_hide_reactivates_underneath_by_default()
     T.eq(activated, 1, "hide reactivates underneath by default")
 end
 
+function M.test_install_escapeHelp_lists_escape_last_until_a_sub_binds_it()
+    -- Esc closes an installed screen through priorInput, outside the
+    -- bindings walk; escapeHelp lists it, and a sub above that binds Esc
+    -- hides it because the key no longer reaches the screen.
+    setup()
+    setCtrls({ "A" })
+    local ctx = makeContextPtr()
+    local closeLine = { keyLabel = "TXT_KEY_CIVVACCESS_HELP_KEY_ESC", description = "SCREEN_CLOSE" }
+    BaseMenu.install(ctx, { name = "S", displayName = "Screen", items = buttonSpec({ "A" }), escapeHelp = closeLine })
+    ctx._sh(false, false)
+    local entries = HandlerStack.collectHelpEntries()
+    local escIndex, lastOwn = nil, 0
+    for i, e in ipairs(entries) do
+        if e.description == "SCREEN_CLOSE" then
+            escIndex = i
+        end
+        if
+            e.keyLabel ~= "TXT_KEY_CIVVACCESS_HELP_KEY_F12"
+            and e.keyLabel ~= "TXT_KEY_CIVVACCESS_HELP_KEY_CTRL_SHIFT_F12"
+        then
+            lastOwn = i
+        end
+    end
+    T.eq(escIndex, lastOwn, "Escape is the screen's last line")
+    HandlerStack.push({
+        name = "Sub",
+        bindings = { HandlerStack.bind(Keys.VK_ESCAPE, 0, function() end, false) },
+    })
+    for _, e in ipairs(HandlerStack.collectHelpEntries()) do
+        T.truthy(e.description ~= "SCREEN_CLOSE", "shadowed by the sub's Esc")
+    end
+end
+
+function M.test_retitleBinding_replaces_base_activate_line()
+    -- A screen whose Enter does something specific lists that line among
+    -- its own keys instead of the generic "Enter or space: Activate".
+    setup()
+    setCtrls({ "A" })
+    local menu = BaseMenu.create({ name = "R", displayName = "R", items = buttonSpec({ "A" }) })
+    local research = { keyLabel = "ENTER_KEY", description = "RESEARCH" }
+    BaseMenuHelp.retitleBinding(menu, Keys.VK_RETURN, 0, research)
+    BaseMenuHelp.retitleBinding(menu, Keys.VK_SPACE, 0, false)
+    HandlerStack.push(menu)
+    local entries = HandlerStack.collectHelpEntries()
+    T.eq(entries[1].description, "RESEARCH", "listed first, among the screen's keys")
+    for _, e in ipairs(entries) do
+        T.truthy(e.keyLabel ~= "TXT_KEY_CIVVACCESS_HELP_KEY_ENTER_SPACE", "generic activate line gone")
+    end
+end
+
 function M.test_install_suppressReactivateOnHide_skips_reactivation()
     setup()
     setCtrls({ "A" })

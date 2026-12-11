@@ -27,15 +27,26 @@
 --                      share one line table to merge chords ("Up/Down").
 --                      Entries without a key are help rows rather than
 --                      bindings; dispatch never matches them:
---                        HandlerStack.helpOnly(line)  a key handled outside
---                          bindings (type-ahead letters, engine passthrough
---                          keys, the InputRouter numpad mirror).
+--                        HandlerStack.helpOnly(line, key?, mods?)  a key
+--                          handled outside bindings (engine passthrough keys,
+--                          the InputRouter numpad mirror, an installed
+--                          screen's Esc through priorInput). key / mods name
+--                          the chord when there is one, so a higher handler
+--                          binding it hides the row.
+--                        HandlerStack.typeAheadHelp(line)  the type-ahead
+--                          letters, listed only while the handler is the top
+--                          of the stack (InputRouter feeds type-ahead to the
+--                          top handler only).
 --                        HandlerStack.helpSlot(name)  list the help of the
 --                          reachable handler named `name` at this point
 --                          instead of at that handler's own stack position.
 --                      ? help lists each handler's lines in bindings order,
 --                      one row per keyLabel, so the bindings array also sets
---                      the help order. See HandlerStack.collectHelpEntries.
+--                      the help order. A line is left out when every chord
+--                      it covers is bound by a handler above it (or earlier
+--                      in the same handler), help = false no-ops included,
+--                      since those keys never reach it. See
+--                      HandlerStack.collectHelpEntries.
 --   onActivate         (fn(self), optional) fired on push / re-exposure
 --                      (becomes top of stack).
 --   onSuspend          (fn(self), optional) fired when this handler stops being
@@ -148,9 +159,17 @@ end
 
 -- Help row for a key handled outside the bindings walk. Sits in the bindings
 -- array so it takes its place in the help order; it has no key, so dispatch
--- never matches it.
-function HandlerStack.helpOnly(line)
-    return { help = line }
+-- never matches it. key / mods, when given, name the chord the row describes
+-- so a handler above that binds the chord hides it, as for a binding.
+function HandlerStack.helpOnly(line, key, mods)
+    return { help = line, helpKey = key, helpMods = mods }
+end
+
+-- Help row for the type-ahead letters. InputRouter routes printable keys to
+-- the top handler's handleSearchInput only, so the row is listed only while
+-- its handler is the top of the stack.
+function HandlerStack.typeAheadHelp(line)
+    return { help = line, typeAhead = true }
 end
 
 -- Help row that lists the help of the reachable handler named `name` at this
@@ -731,9 +750,10 @@ end
 -- Walk the stack top-to-bottom (mirroring InputRouter's dispatch walk),
 -- collecting each reachable handler's help lines from its bindings, in
 -- bindings order. Stops after the first capturesAllInput handler
--- (inclusive). Deduplicates by the keyLabel string -- the topmost handler
--- wins, so a lower handler's different meaning for the same chord is dropped
--- (it wouldn't fire anyway); bindings sharing one line collapse to one row.
+-- (inclusive). A line whose chords are all bound higher up is dropped, since
+-- none of its keys reach it. Deduplicates by the keyLabel string -- the
+-- topmost handler wins, so a lower handler's different meaning for the same
+-- label is dropped; bindings sharing one line collapse to one row.
 -- A helpSlot row splices the named reachable handler's lines in at that
 -- point instead. Returns {keyLabel, description} rows with descriptions
 -- resolved to TXT_KEYs.
@@ -767,6 +787,42 @@ function HandlerStack.collectHelpEntries()
         end
     end
 
+    -- Which lines can still fire. Walked in dispatch order (top down), so
+    -- a chord a handler above binds, or an earlier binding in the same
+    -- handler, claims it first. A line stays live while any chord it covers
+    -- is unclaimed; a line with no chord (a plain help-only row) stays live.
+    local claimed = {}
+    local lineStates = {}
+    for _, h in ipairs(reachable) do
+        local states = {}
+        local mine = {}
+        if type(h.bindings) == "table" then
+            for _, b in ipairs(h.bindings) do
+                local key = b.key or b.helpKey
+                if key ~= nil then
+                    local chord = tostring(key) .. "/" .. tostring(b.mods or b.helpMods or 0)
+                    if b.help then
+                        local st = states[b.help] or {}
+                        if not claimed[chord] and not mine[chord] then
+                            st.live = true
+                        end
+                        states[b.help] = st
+                    end
+                    mine[chord] = true
+                elseif b.help then
+                    local st = states[b.help] or {}
+                    st.live = true
+                    states[b.help] = st
+                end
+            end
+        end
+        for chord in pairs(mine) do
+            claimed[chord] = true
+        end
+        lineStates[h] = states
+    end
+    local top = reachable[1]
+
     local seen = {}
     local out = {}
     local function take(line)
@@ -793,7 +849,7 @@ function HandlerStack.collectHelpEntries()
                 if expandSlots and target ~= nil and target ~= h then
                     takeHandler(target, false)
                 end
-            elseif b.help then
+            elseif b.help and lineStates[h][b.help].live and (not b.typeAhead or h == top) then
                 take(b.help)
             end
         end

@@ -23,6 +23,7 @@ local IDEOLOGY_BRANCHES = {
 }
 
 local mainHandler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "ChooseIdeologyPopup",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_CHOOSE_IDEOLOGY"),
     priorInput = priorInput,

@@ -84,6 +84,7 @@ local function buildItems()
 end
 
 BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "HallOfFame",
     displayName = Text.key("TXT_KEY_HALL_OF_FAME"),
     items = buildItems(),

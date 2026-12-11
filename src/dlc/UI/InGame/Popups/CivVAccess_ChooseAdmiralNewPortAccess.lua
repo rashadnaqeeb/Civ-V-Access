@@ -21,6 +21,7 @@ local function preambleText()
 end
 
 local mainHandler = BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "ChooseAdmiralNewPort",
     displayName = Text.key("TXT_KEY_CIVVACCESS_SCREEN_CHOOSE_ADMIRAL_NEW_PORT"),
     preamble = preambleText,

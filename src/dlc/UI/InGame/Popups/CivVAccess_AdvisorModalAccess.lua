@@ -32,6 +32,7 @@ local function buildPreamble()
 end
 
 BaseMenu.install(ContextPtr, {
+    escapeHelp = BaseMenuHelp.CLOSE,
     name = "AdvisorModal",
     displayName = Text.key("TXT_KEY_ADVISOR_MODAL_TITLE"),
     preamble = buildPreamble,
